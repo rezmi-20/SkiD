@@ -52,10 +52,12 @@ export default function MobileNav({ role }: MobileNavProps) {
   }, []);
 
   const isHome = pathname === `/${role}/dashboard`;
-  const isCommunity = pathname?.includes("/community");
-  const isSearch = pathname?.includes("/search") || pathname?.includes("/gigs");
+  const isCommunity = pathname?.startsWith(`/${role}/community`);
+  const isSearch =
+    pathname?.startsWith(role === "worker" ? "/worker/gigs" : "/client/search") ||
+    pathname?.startsWith("/worker/jobs");
   const isMessages = pathname === `/${role}/messages`;
-  const isProfile = pathname?.includes("/profile");
+  const isProfile = pathname?.startsWith(`/${role}/profile`);
 
   // Completely hide bottom nav inside active chat threads so the message input bar is flush and unobstructed
   const isInsideActiveChat = Boolean(
@@ -74,7 +76,6 @@ export default function MobileNav({ role }: MobileNavProps) {
       href: `/${role}/dashboard`,
       icon: Home,
       isActive: isHome,
-      isCenter: false,
     },
     {
       id: "community",
@@ -83,7 +84,6 @@ export default function MobileNav({ role }: MobileNavProps) {
       href: `/${role}/community`,
       icon: Users,
       isActive: isCommunity,
-      isCenter: false,
     },
     {
       id: "search",
@@ -92,17 +92,15 @@ export default function MobileNav({ role }: MobileNavProps) {
       href: role === "worker" ? "/worker/gigs" : "/client/search",
       icon: role === "worker" ? Briefcase : Search,
       isActive: isSearch,
-      isCenter: true,
     },
     {
       id: "messages",
       tourId: "tour-chat",
-      label: t("nav.chat") || "Messages",
+      label: t("nav.chat") || "Chat",
       href: `/${role}/messages`,
       icon: MessageSquare,
       isActive: isMessages,
       badge: unreadCount,
-      isCenter: false,
     },
     {
       id: "profile",
@@ -111,87 +109,61 @@ export default function MobileNav({ role }: MobileNavProps) {
       href: `/${role}/profile`,
       icon: User,
       isActive: isProfile,
-      isCenter: false,
     },
   ];
 
   return (
     <nav className="lg:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center pointer-events-none select-none px-2.5 xs:px-3">
-      <div className="pointer-events-auto relative w-full max-w-[365px] sm:max-w-[430px] md:max-w-[480px] h-[54px] xs:h-[58px] sm:h-[62px] px-1.5 xs:px-2 sm:px-2.5 rounded-full bg-[#121316]/95 dark:bg-[#0c0d10]/95 backdrop-blur-2xl border border-white/10 dark:border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.45)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.7)] flex items-center justify-between">
+      <div
+        className={cx(
+          "pointer-events-auto relative w-full max-w-[375px] sm:max-w-[440px] md:max-w-[500px]",
+          "h-[56px] xs:h-[60px] px-1.5 xs:px-2 sm:px-2.5 rounded-full backdrop-blur-2xl",
+          "bg-white/95 dark:bg-[#1e2229]/95",
+          "border border-zinc-200/90 dark:border-white/15",
+          "shadow-[0_12px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_18px_44px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]",
+          "flex items-center justify-between gap-1"
+        )}
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.isActive;
 
-          // ── Pattern B: Elevated Circular Center Hero Button ──
-          if (item.isCenter) {
-            return (
-              <Link
-                key={item.id}
-                id={item.tourId}
-                href={item.href}
-                aria-label={item.label}
-                title={item.label}
-                className="relative -top-2.5 xs:-top-3 sm:-top-3.5 flex flex-col items-center justify-center shrink-0 transition-transform active:scale-90 touch-manipulation select-none group"
-              >
-                <div
-                  className={cx(
-                    "w-11 h-11 xs:w-12 xs:h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center transition-colors duration-150 border-[3.5px] border-[#121316] dark:border-[#0c0d10]",
-                    isActive
-                      ? "bg-[#134e27] text-[#a4fe47] shadow-[0_8px_24px_rgba(19,78,39,0.55)] ring-2 ring-[#a4fe47]/40 scale-105"
-                      : "bg-[#1d1f24] text-zinc-400 hover:bg-[#262930] hover:text-zinc-100 shadow-[0_6px_18px_rgba(0,0,0,0.4)]"
-                  )}
-                >
-                  <Icon
-                    className={cx(
-                      "h-5 w-5 sm:h-5.5 sm:w-5.5 transition-colors",
-                      isActive ? "stroke-[2.4]" : "stroke-[1.9]"
-                    )}
-                  />
-                </div>
-              </Link>
-            );
-          }
-
-          // ── Pattern A: Standard Tabs with Active Pill Expansion ──
           return (
             <Link
               key={item.id}
               id={item.tourId}
               href={item.href}
               aria-label={item.label}
+              aria-current={isActive ? "page" : undefined}
               title={item.label}
               className={cx(
-                "relative flex items-center justify-center rounded-full transition-all touch-manipulation select-none group",
+                "relative flex items-center justify-center rounded-full transition-colors duration-150 touch-manipulation select-none group",
                 isActive
-                  ? "px-2.5 xs:px-3 sm:px-3.5 py-1.5 sm:py-2 text-white"
-                  : "w-9 h-9 xs:w-10 xs:h-10 sm:w-11 sm:h-11 text-zinc-400 hover:text-zinc-100 active:scale-95"
+                  ? "px-3 xs:px-3.5 sm:px-4 h-10 xs:h-11 text-white"
+                  : "w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-11 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 active:scale-95"
               )}
             >
               {isActive && (
                 <motion.div
                   layoutId="floatingNavActivePill"
-                  transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                  className="absolute inset-0 rounded-full bg-white/15 dark:bg-white/12 border border-white/10 shadow-inner"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-[#134e27] dark:bg-[#165c2e] border border-emerald-500/35 dark:border-[#a4fe47]/35 shadow-sm"
                 />
               )}
 
               <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
                 <Icon
                   className={cx(
-                    "h-5 w-5 shrink-0 transition-colors",
-                    isActive ? "text-white stroke-[2.2]" : "text-zinc-400 group-hover:text-zinc-100 stroke-[1.8]"
+                    "h-[19px] w-[19px] shrink-0 transition-colors",
+                    isActive
+                      ? "text-[#a4fe47] stroke-[2.2]"
+                      : "text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 stroke-[1.85]"
                   )}
                 />
                 {isActive && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -4 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -4 }}
-                    transition={{ duration: 0.18 }}
-                    className="text-xs sm:text-sm font-semibold text-white tracking-tight whitespace-nowrap"
-                  >
+                  <span className="text-xs sm:text-sm font-semibold text-white dark:text-[#ecfdf5] tracking-tight whitespace-nowrap">
                     {item.label}
-                  </motion.span>
+                  </span>
                 )}
                 {!isActive && Boolean(item.badge && item.badge > 0) && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-emerald-500 text-white font-black text-[8px] flex items-center justify-center shadow-xs">

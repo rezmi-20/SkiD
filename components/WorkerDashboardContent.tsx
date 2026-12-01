@@ -8,7 +8,6 @@ import { acceptJob, rejectJob } from "@/lib/actions/jobs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
-import { Switch } from "@/components/base/switch/switch";
 import EmptyStateIllustration from "@/components/illustrations/EmptyStateIllustration";
 import {
   RiNotification3Line,
@@ -304,36 +303,48 @@ export default function WorkerDashboardContent({
             </p>
           </div>
 
-          {/* Action CTA & Online Availability Switch */}
-          <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
-            <div className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/8 px-3.5 py-2 backdrop-blur-xs">
-              <div className="flex items-center gap-2">
+          {/* Action CTA & Online Availability Switch (inline side-by-side on mobile & desktop) */}
+          <div className="relative z-10 flex flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isOnline}
+              aria-label={isOnline ? "Online — click to go offline" : "Offline — click to go online"}
+              disabled={updatingAvailability}
+              onClick={() => handleToggleAvailability(!isOnline)}
+              className={`group inline-flex items-center gap-2 sm:gap-2.5 h-10 px-3 sm:px-3.5 rounded-full border transition-colors duration-150 cursor-pointer active:scale-[0.97] disabled:opacity-60 shrink-0 ${
+                isOnline
+                  ? "border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/20 text-emerald-200"
+                  : "border-white/15 bg-white/8 hover:bg-white/12 text-zinc-300"
+              }`}
+            >
+              <span
+                className={`size-2 rounded-full shrink-0 transition-colors ${
+                  isOnline
+                    ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                    : "bg-zinc-500"
+                }`}
+              />
+              <span className="text-xs font-semibold tracking-tight whitespace-nowrap">
+                {updatingAvailability ? "Saving..." : isOnline ? "Online" : "Offline"}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ${
+                  isOnline ? "bg-emerald-500" : "bg-zinc-600"
+                }`}
+              >
                 <span
-                  className={`size-2.5 rounded-full shrink-0 ${
-                    isOnline ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]" : "bg-zinc-500"
+                  className={`size-4 rounded-full bg-white shadow-xs transition-transform duration-150 ${
+                    isOnline ? "translate-x-4 rtl:-translate-x-4" : "translate-x-0"
                   }`}
                 />
-                <div className="leading-tight">
-                  <span className="block text-[11px] font-bold text-white whitespace-nowrap">
-                    {isOnline ? "Online" : "Offline"}
-                  </span>
-                  <span className="block text-[10px] text-zinc-400 whitespace-nowrap">
-                    {isOnline ? "Available for hire" : "Requests paused"}
-                  </span>
-                </div>
-              </div>
-              <Switch
-                aria-label="Toggle online availability"
-                isSelected={isOnline}
-                isDisabled={updatingAvailability}
-                onChange={handleToggleAvailability}
-                size="md"
-              />
-            </div>
+              </span>
+            </button>
 
             <a
               href="#gig-offers"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 font-semibold text-xs sm:text-sm transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center h-10 px-4 sm:px-5 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 font-semibold text-xs sm:text-sm transition-colors shadow-sm active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
             >
               See New Offers
             </a>
