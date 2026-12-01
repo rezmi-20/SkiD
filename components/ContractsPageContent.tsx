@@ -233,7 +233,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
     <div className="w-full min-h-screen bg-[#f8fafc] dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 pb-10 sm:pb-14 transition-colors">
       
       {/* ── Page Header & Top CTA ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6">
+      <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6">
         
         {/* Breadcrumb & Actions Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -395,7 +395,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
 
         {/* ── Contracts Grid Section (Dashboard Vibe with Sparkline Curves) ── */}
         {filteredContracts.length > 0 ? (
-          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
             <AnimatePresence mode="popLayout">
               {filteredContracts.map((contract, index) => {
                 const status = contract.contract_status || contract.job_status;
@@ -434,7 +434,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                       <div className="relative z-10 space-y-4">
                         
                         {/* 1. Header: Partner Avatar, Identity & Status Chip */}
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
                           <div className="flex items-center gap-3 min-w-0">
                             {/* Circular Partner Avatar with System Fallback */}
                             <div className="relative w-11 h-11 rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-zinc-700 shrink-0">

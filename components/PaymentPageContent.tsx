@@ -17,7 +17,7 @@ import {
   RiCheckboxCircleFill,
   RiLock2Fill
 } from "@remixicon/react";
-import { getChapaReceiptUrl } from "@/lib/config";
+import { getPaymentReceiptHref } from "@/lib/config";
 
 /* ── 1. draw-svg Skill: Telebirr Brand Badge Emblem ── */
 function TelebirrBadgeSvg({ className = "w-6 h-6" }: { className?: string }) {
@@ -82,6 +82,7 @@ export interface PaymentPageContentProps {
   alreadyPaid: boolean;
   paymentId?: string | null;
   existingTxRef?: string;
+  existingChapaReference?: string | null;
   isDemoMode?: boolean;
 }
 
@@ -131,6 +132,7 @@ export default function PaymentPageContent({
   alreadyPaid,
   paymentId,
   existingTxRef,
+  existingChapaReference,
   isDemoMode = false,
 }: PaymentPageContentProps) {
   const router = useRouter();
@@ -148,7 +150,7 @@ export default function PaymentPageContent({
     alreadyPaid
       ? {
         paymentId: paymentId || "PAY-CONFIRMED",
-        chapaReference: existingTxRef || "DS-CHAPA-REC",
+        chapaReference: existingChapaReference ?? null,
         breakdown: { amount, commissionAmount, netAmount },
       }
       : null
@@ -531,16 +533,25 @@ export default function PaymentPageContent({
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <a
-                  href={getChapaReceiptUrl(confirmedData.chapaReference || txRef)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs sm:text-sm font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98]"
-                >
-                  <RiFileTextLine className="w-4 h-4 text-emerald-500" />
-                  <span>Official Chapa Receipt</span>
-                  <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
-                </a>
+                {(() => {
+                  const receiptHref = getPaymentReceiptHref({
+                    paymentId: confirmedData.paymentId || paymentId,
+                    chapaReference: confirmedData.chapaReference || existingChapaReference,
+                  });
+                  if (!receiptHref) return null;
+                  return (
+                    <a
+                      href={receiptHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs sm:text-sm font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98]"
+                    >
+                      <RiFileTextLine className="w-4 h-4 text-emerald-500" />
+                      <span>Official Chapa Receipt</span>
+                      <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
+                    </a>
+                  );
+                })()}
 
                 <button
                   type="button"
@@ -556,18 +567,25 @@ export default function PaymentPageContent({
           {/* Already-paid Screen */}
           {step === "paid" && (
             <div className="flex flex-col gap-3 border-t border-border-button-default/70 pt-5 sm:flex-row">
-              {(existingTxRef || txRef) && (
-                <a
-                  href={getChapaReceiptUrl(existingTxRef || txRef)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98]"
-                >
-                  <RiFileTextLine className="w-4 h-4 text-emerald-500" />
-                  <span>Official Receipt</span>
-                  <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
-                </a>
-              )}
+              {(() => {
+                const receiptHref = getPaymentReceiptHref({
+                  paymentId: confirmedData?.paymentId || paymentId,
+                  chapaReference: confirmedData?.chapaReference || existingChapaReference,
+                });
+                if (!receiptHref) return null;
+                return (
+                  <a
+                    href={receiptHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98]"
+                  >
+                    <RiFileTextLine className="w-4 h-4 text-emerald-500" />
+                    <span>Official Receipt</span>
+                    <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
+                  </a>
+                );
+              })()}
               <button
                 type="button"
                 onClick={() => window.print()}

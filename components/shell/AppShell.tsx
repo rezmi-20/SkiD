@@ -76,6 +76,7 @@ export default function AppShell({
   if (!mounted) return null;
 
   const isProfilePage = pathname === "/client/profile" || pathname === "/worker/profile";
+  const isChatRoute = /^\/(?:client|worker)\/messages(?:\/|$)/.test(pathname);
   const isFullBleedPage =
     isProfilePage ||
     /^\/(client\/worker\/|client\/messages(\/|$)|worker\/messages(\/|$)|contracts\/|client\/search(\/|$))/.test(pathname);
@@ -107,7 +108,12 @@ export default function AppShell({
   const sidebarW = collapsed ? "lg:ml-[68px]" : "lg:ml-64";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div
+      className={cn(
+        "text-foreground",
+        isChatRoute ? "h-dvh overflow-hidden bg-background-full" : "min-h-screen bg-background"
+      )}
+    >
       <ContractSetupPrompt
         completed={contractSetupComplete}
         setupHref={contractSetupHref || (role === "worker" ? "/worker/contract-setup" : "/client/contract-setup")}
@@ -122,12 +128,19 @@ export default function AppShell({
       />
 
       {/* ── Content area shifts right to make room for fixed sidebar ── */}
-      <div className={cn("flex flex-col min-h-screen transition-all duration-300", sidebarW)}>
+      <div
+        className={cn(
+          "flex flex-col transition-all duration-300",
+          isChatRoute ? "h-full min-h-0" : "min-h-screen",
+          sidebarW
+        )}
+      >
 
         {/* ── Auto-Hiding Top Header (Hides when scrolling down, reappears when scrolling back up) ── */}
         <header
           className={cn(
-            "sticky top-0 z-30 w-full bg-background/95 backdrop-blur-xl border-b border-border/80 transition-transform duration-300 ease-in-out will-change-transform",
+            "sticky top-0 z-30 w-full backdrop-blur-xl border-b border-border/80 transition-transform duration-300 ease-in-out will-change-transform",
+            isChatRoute ? "bg-background-full/95 border-separator-border" : "bg-background/95",
             headerVisible ? "translate-y-0" : "-translate-y-full"
           )}
         >
@@ -227,13 +240,23 @@ export default function AppShell({
         </header>
 
         {/* ── Main Content ── */}
-        <main className="flex-1 w-full overflow-x-clip flex flex-col">
+        <main
+          className={cn(
+            "flex-1 w-full overflow-x-clip flex flex-col",
+            isChatRoute && "min-h-0 overflow-hidden"
+          )}
+        >
           {isFullBleedPage ? (
-            <div className="w-full flex-1 flex flex-col pb-20 sm:pb-24 lg:pb-0">
+            <div
+              className={cn(
+                "w-full flex-1 flex flex-col",
+                isChatRoute ? "min-h-0 pb-0" : "pb-20 sm:pb-24 lg:pb-0"
+              )}
+            >
               {children}
             </div>
           ) : (
-            <div className="w-full px-3.5 sm:px-6 lg:px-8 xl:px-10 pt-1.5 pb-20 sm:pb-24 lg:py-8">
+            <div className="w-full max-w-[1600px] mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 xl:px-10 pt-1.5 pb-20 sm:pb-24 lg:py-8">
               {children}
             </div>
           )}

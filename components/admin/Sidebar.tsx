@@ -13,7 +13,7 @@ import {
   FileText, DollarSign, Scale, Megaphone,
   BarChart2, Gavel, ChevronLeft, ChevronRight, ChevronDown, LogOut, Crown,
   LifeBuoy, ClipboardList, AlertTriangle, FileCheck, Sun, Moon,
-  Settings, FolderKanban, Star
+  Settings, FolderKanban, Star, X
 } from "lucide-react";
 import type { AdminPermission, AdminRole } from "@/lib/admin-authorization";
 
@@ -46,6 +46,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const isSuperAdmin = adminRole === "super_admin";
 
   const can = (permission: AdminPermission) => permissions.includes(permission);
@@ -220,6 +221,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
 
   useEffect(() => {
     setMounted(true);
+    setMobileOpen(false);
     const saved = localStorage.getItem("admin-sidebar-collapsed");
     if (saved === "true") setCollapsed(true);
 
@@ -232,6 +234,12 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
       }
     });
   }, [pathname]);
+
+  useEffect(() => {
+    const handleToggle = () => setMobileOpen((prev) => !prev);
+    window.addEventListener("admin-sidebar:toggle", handleToggle);
+    return () => window.removeEventListener("admin-sidebar:toggle", handleToggle);
+  }, []);
 
   const toggleGroup = (id: string) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -259,6 +267,85 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
   const isDark = mounted ? theme === "dark" || theme === "grayscale" : false;
 
   return (
+    <>
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 flex flex-col w-[260px] max-w-[85vw] h-full bg-sidebar border-e border-sidebar-border shadow-2xl">
+            <div className="flex items-center justify-between h-14 px-3.5 border-b border-sidebar-border shrink-0">
+              <DireSkillLogo variant="color" iconSize={24} showWordmark={true} />
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent cursor-pointer"
+                aria-label="Close navigation"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-2">
+              {navGroups.map((group) => {
+                const visibleItems = group.items.filter((item) => item.visible);
+                if (visibleItems.length === 0) return null;
+                return (
+                  <div key={group.id} className="space-y-0.5">
+                    <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                      {group.title}
+                    </p>
+                    {visibleItems.map(({ href, icon, label, badge }) => {
+                      const isActive = pathname === href || (href !== "/admin/dashboard" && pathname?.startsWith(href));
+                      return (
+                        <Link
+                          key={href}
+                          href={href}
+                          onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            "relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                            isActive
+                              ? "bg-slate-900/[0.08] dark:bg-white/[0.08] text-sidebar-foreground font-semibold"
+                              : "text-muted-foreground hover:text-sidebar-foreground hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04]"
+                          )}
+                        >
+                          <span className={cn("shrink-0 [&>svg]:w-4 [&>svg]:h-4", isActive && "text-[#45BA50]")}>
+                            {icon}
+                          </span>
+                          <span className="truncate flex-1">{label}</span>
+                          {badge && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
+                              {badge}
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </nav>
+            <div className="p-3 border-t border-sidebar-border flex items-center justify-between gap-2">
+              <Link
+                href="/admin/profile"
+                onClick={() => setMobileOpen(false)}
+                className="text-xs font-semibold text-sidebar-foreground truncate hover:text-[#45BA50]"
+              >
+                {adminName || userEmail || "Admin"}
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer"
+                aria-label="Sign out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
     <aside
       className={cn(
         "relative hidden lg:flex flex-col shrink-0 h-full transition-all duration-300 ease-out select-none z-30",
@@ -521,5 +608,6 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
         )}
       </div>
     </aside>
+    </>
   );
 }

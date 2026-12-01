@@ -25,6 +25,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { computeContractsSummary, filterContracts, triggerCsvDownload } from "@/lib/admin-analytics";
 import { ContractDetailDrawer, ContractDrawerItem } from "./contracts/ContractDetailDrawer";
+import { CopyBadge } from "./ui/CopyBadge";
 import { AdminUnauthorizedNoticeModal, UnauthorizedNoticeData } from "@/components/admin/modals/AdminUnauthorizedNoticeModal";
 
 export interface ContractData {
@@ -351,9 +352,12 @@ export function ContractsOversightClient({ initialContracts }: Props) {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-[10px] text-muted-foreground bg-secondary px-2 py-0.5 rounded border border-border">
-                          #{c.id.slice(0, 8)}
-                        </span>
+                        <CopyBadge
+                          value={c.id}
+                          display={`#${c.id.slice(0, 8)}`}
+                          label="contract ID"
+                          className="bg-secondary border-border"
+                        />
                         <span
                           className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${isExecuted
                               ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"

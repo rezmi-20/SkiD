@@ -3,17 +3,83 @@ import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isActiveVerifiedWorker } from "@/lib/identity-lifecycle";
 import { getAdminPrincipal, hasAdminPermission } from "@/lib/admin-authorization";
-import { getChapaReceiptUrl } from "@/lib/config";
+import { isChapaTestMode } from "@/lib/config";
+import { verifyChapaPayment } from "@/lib/chapa";
 
 export const dynamic = "force-dynamic";
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function cleanChapaReference(value: unknown): string | null {
+  const ref = typeof value === "string" ? value.trim() : "";
+  if (!ref || ref.startsWith("DIRESKILL-") || ref.startsWith("DS-")) {
+    return null;
+  }
+  return ref;
+}
+
+const ALLOWED_CHAPA_RECEIPT_HOSTS = new Set(["checkout.chapa.co", "chapa.link", "receipt.chapa.co"]);
+
+function extractDirectReceiptUrl(payload: any): string | null {
+  const candidates = [
+    payload?.data?.receipt_url,
+    payload?.data?.receiptUrl,
+    payload?.receipt_url,
+    payload?.receiptUrl,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "https:" && ALLOWED_CHAPA_RECEIPT_HOSTS.has(parsed.hostname)) {
+        return parsed.toString();
+      }
+    } catch {
+      // Ignore malformed candidate URLs.
+    }
+  }
+  return null;
+}
+
+function buildOfficialReceiptCandidates(reference: string | null, directReceiptUrl: string | null): string[] {
+  const candidates: string[] = [];
+  if (directReceiptUrl) candidates.push(directReceiptUrl);
+
+  if (reference) {
+    const encoded = encodeURIComponent(reference);
+    const testUrl = `https://checkout.chapa.co/checkout/test-payment-receipt/${encoded}`;
+    const liveUrl = `https://chapa.link/payment-receipt/${encoded}`;
+    if (isChapaTestMode()) {
+      candidates.push(testUrl, liveUrl);
+    } else {
+      candidates.push(liveUrl, testUrl);
+    }
+  }
+
+  return Array.from(new Set(candidates));
+}
+
+async function resolveReachableChapaUrl(candidates: string[]): Promise<string | null> {
+  for (const url of candidates) {
+    try {
+      let res = await fetch(url, {
+        method: "HEAD",
+        redirect: "follow",
+        cache: "no-store",
+      });
+      if (res.status === 405) {
+        res = await fetch(url, {
+          method: "GET",
+          redirect: "follow",
+          cache: "no-store",
+        });
+      }
+      if (res.ok) {
+        return url;
+      }
+    } catch {
+      // Try next official Chapa receipt endpoint candidate.
+    }
+  }
+  return null;
 }
 
 export async function GET(
@@ -30,31 +96,21 @@ export async function GET(
     const rows = await sql`
       SELECT
         p.id as payment_id,
-        p.amount,
-        p.commission_amount,
-        p.net_amount,
         p.status,
         p.chapa_status,
         p.chapa_ref,
         p.chapa_reference,
-        p.created_at,
-        j.title as job_title,
+        p.chapa_response,
         j.client_id,
-        j.worker_id,
-        COALESCE(cp.full_name, cu.email, 'Client') as client_name,
-        COALESCE(wp.full_name, wu.email, 'Worker') as worker_name
+        j.worker_id
       FROM payments p
       JOIN jobs j ON p.job_id = j.id
-      JOIN users cu ON j.client_id = cu.id
-      JOIN users wu ON j.worker_id = wu.id
-      LEFT JOIN client_profiles cp ON cp.user_id = j.client_id
-      LEFT JOIN worker_profiles wp ON wp.user_id = j.worker_id
       WHERE p.id = ${paymentId}
       LIMIT 1
     `;
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
+      return NextResponse.json({ error: "Payment record not found" }, { status: 404 });
     }
 
     const payment = rows[0];
@@ -71,56 +127,103 @@ export async function GET(
 
     if (payment.status !== "released" || String(payment.chapa_status || "").toLowerCase() !== "success") {
       return NextResponse.json(
-        { error: "Receipt is available only after verified payment release by Chapa." },
+        { error: "Official Chapa receipt is available only after verified Chapa settlement." },
         { status: 409 },
       );
     }
 
-    const reference = payment.chapa_reference || payment.chapa_ref;
-    const chapaReceiptUrl = getChapaReceiptUrl(reference);
+    let storedResponse: any = null;
+    if (payment.chapa_response && typeof payment.chapa_response === "object") {
+      storedResponse = payment.chapa_response;
+    } else if (typeof payment.chapa_response === "string") {
+      try {
+        storedResponse = JSON.parse(payment.chapa_response);
+      } catch {
+        storedResponse = null;
+      }
+    }
+
+    let chapaReference =
+      cleanChapaReference(payment.chapa_reference) ||
+      cleanChapaReference(storedResponse?.data?.reference) ||
+      cleanChapaReference(storedResponse?.reference);
+    let directReceiptUrl = extractDirectReceiptUrl(storedResponse);
+
+    // Always verify against Chapa if the Chapa internal reference isn't captured yet.
+    if ((!chapaReference || !directReceiptUrl) && payment.chapa_ref) {
+      try {
+        const verified = await verifyChapaPayment(payment.chapa_ref);
+        const verifiedData = (verified as any)?.data ?? {};
+        const fetchedRef = cleanChapaReference(verifiedData?.reference);
+        const fetchedReceiptUrl = extractDirectReceiptUrl(verified);
+
+        if (fetchedRef) chapaReference = fetchedRef;
+        if (fetchedReceiptUrl) directReceiptUrl = fetchedReceiptUrl;
+
+        if (fetchedRef && fetchedRef !== payment.chapa_reference) {
+          await sql`
+            UPDATE payments
+            SET chapa_reference = ${fetchedRef},
+                chapa_response = COALESCE(chapa_response, ${JSON.stringify(verified)}::jsonb),
+                updated_at = NOW()
+            WHERE id = ${payment.payment_id}
+          `.catch(async () => {
+            await sql`
+              UPDATE payments
+              SET chapa_reference = ${fetchedRef},
+                  updated_at = NOW()
+              WHERE id = ${payment.payment_id}
+            `;
+          });
+        }
+      } catch (verifyErr) {
+        console.warn("[RECEIPT_CHAPA_VERIFY_WARN]", verifyErr instanceof Error ? verifyErr.message : "VerifyFailed");
+      }
+    }
+
+    const candidates = buildOfficialReceiptCandidates(chapaReference, directReceiptUrl);
+    const resolvedUrl = await resolveReachableChapaUrl(candidates);
+    const chapaReceiptUrl = resolvedUrl || candidates[0] || null;
 
     if (req.nextUrl.searchParams.get("format") === "json") {
+      if (!chapaReceiptUrl) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Chapa did not return an official receipt reference for this transaction.",
+            txRef: payment.chapa_ref,
+          },
+          { status: 404 },
+        );
+      }
       return NextResponse.json({
         success: true,
         provider: "chapa",
-        reference,
-        receiptUrl: chapaReceiptUrl || null,
-        nonCustodialNotice: "DireSkill is a marketplace platform and does not hold client funds or provide payment processing. All payments, settlements, and official payment receipts are provided directly by Chapa.",
+        txRef: payment.chapa_ref,
+        reference: chapaReference,
+        receiptUrl: chapaReceiptUrl,
+        reachableOnChapa: Boolean(resolvedUrl),
       });
     }
 
-    if (!chapaReceiptUrl) {
-      const jobTitle = escapeHtml(payment.job_title);
-      const amount = escapeHtml(payment.amount);
-      const safeReference = escapeHtml(reference || "N/A");
-      return new NextResponse(
-        `<!DOCTYPE html>
-<html>
-<head><title>Chapa Payment Receipt</title><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="font-family: system-ui, sans-serif; background: #0b0f17; color: #fff; padding: 2rem; display: flex; justify-content: center; align-items: center; min-height: 100vh;">
-  <div style="max-width: 480px; background: #161b22; border: 1px solid #30363d; border-radius: 1.5rem; padding: 2rem; text-align: center;">
-    <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.5rem; color: #10b981;">Chapa Gateway Payment Record</h2>
-    <p style="font-size: 0.875rem; color: #8b949e; line-height: 1.5;">Payment for <strong>${jobTitle}</strong> was processed directly via Chapa Gateway.</p>
-    <div style="background: #0d1117; border-radius: 0.75rem; padding: 1rem; margin: 1.5rem 0; text-align: left; font-size: 0.8125rem;">
-      <p style="margin: 0.25rem 0; color: #8b949e;">Amount: <strong style="color: #fff;">${amount} ETB</strong></p>
-      <p style="margin: 0.25rem 0; color: #8b949e;">Gateway Ref: <strong style="color: #58a6ff;">${safeReference}</strong></p>
-      <p style="margin: 0.25rem 0; color: #8b949e;">Status: <strong style="color: #10b981;">SUCCESS</strong></p>
-    </div>
-    <p style="font-size: 0.75rem; color: #6e7681; line-height: 1.4;">Non-Custodial Notice: DireSkill is a marketplace matching platform and does not hold funds or provide payment processing. All payment settlements and receipts are provided by Chapa Financial Technologies.</p>
-  </div>
-</body>
-</html>`,
-        { headers: { "Content-Type": "text/html" } }
+    if (!chapaReceiptUrl || !resolvedUrl) {
+      return NextResponse.json(
+        {
+          error:
+            "Chapa's official hosted receipt is currently unavailable for this transaction reference. Note: older sandbox test receipts expire on Chapa servers.",
+          txRef: payment.chapa_ref,
+          chapaReference,
+        },
+        { status: 404 },
       );
     }
 
-    // Direct users to the official Chapa payment receipt
-    return NextResponse.redirect(chapaReceiptUrl, 307);
+    return NextResponse.redirect(resolvedUrl, 307);
   } catch (error) {
     console.error("[RECEIPT_API_ERROR]", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json(
-      { error: "Failed to fetch Chapa receipt. Please try again." },
-      { status: 500 }
+      { error: "Failed to fetch official Chapa receipt." },
+      { status: 500 },
     );
   }
 }

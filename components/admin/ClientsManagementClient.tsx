@@ -33,6 +33,7 @@ import { setSuspendedStatus } from "@/lib/actions/super-admin";
 import FadeContent from "@/components/ui/fade-content";
 import { ClientDetailDrawer, ClientDrawerItem } from "./clients/ClientDetailDrawer";
 import { useFeedback } from "@/components/ui/feedback";
+import { CopyBadge } from "./ui/CopyBadge";
 
 interface ClientData {
   userId: string;
@@ -422,11 +423,19 @@ export function ClientsManagementClient({
                       </div>
                       <div className="min-w-0">
                         <h3 className="text-sm font-bold text-foreground truncate">{client.fullName}</h3>
-                        <p className="text-xs text-muted-foreground truncate">{client.email}</p>
+                        <CopyBadge
+                          value={client.email}
+                          label="email"
+                          className="-ms-1.5 max-w-full font-sans text-xs text-muted-foreground"
+                        />
                         {client.phone && (
-                          <p className="text-[11px] font-mono text-muted-foreground mt-0.5 truncate">
-                            +251 {client.phone}
-                          </p>
+                          <div className="mt-0.5">
+                            <CopyBadge
+                              value={`+251 ${client.phone}`}
+                              label="phone"
+                              className="-ms-1.5 max-w-full text-[11px] text-muted-foreground"
+                            />
+                          </div>
                         )}
                       </div>
                     </div>

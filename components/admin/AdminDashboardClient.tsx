@@ -54,6 +54,7 @@ export function AdminDashboardClient({
   const [selectedTrade, setSelectedTrade] = useState("All");
   const verifiedPercentage =
     workerCount > 0 ? Math.round((verifiedWorkerCount / workerCount) * 100) : 100;
+  const volumeSparkline = monthlyTrend.map((m) => m.escrow);
 
   return (
     <div className="space-y-6">
@@ -67,6 +68,8 @@ export function AdminDashboardClient({
           icon={DollarSign}
           delay={0}
           highlight={true}
+          href="/admin/reports"
+          sparkline={volumeSparkline}
         />
         <AdminMetricCard
           title={t("admin.dashboard.kpi.artisans")}
@@ -75,6 +78,7 @@ export function AdminDashboardClient({
           changeType="positive"
           icon={ShieldCheck}
           delay={1}
+          href="/admin/workers"
         />
         <AdminMetricCard
           title={t("admin.dashboard.kpi.contracts")}
@@ -83,6 +87,7 @@ export function AdminDashboardClient({
           changeType="positive"
           icon={FileText}
           delay={2}
+          href="/admin/contracts"
         />
         <AdminMetricCard
           title={t("admin.dashboard.kpi.kyc")}
@@ -91,6 +96,7 @@ export function AdminDashboardClient({
           changeType={pendingVerifCount === 0 ? "positive" : "neutral"}
           icon={Clock}
           delay={3}
+          href="/admin/verify"
         />
       </div>
 

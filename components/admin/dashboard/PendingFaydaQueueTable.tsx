@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +15,8 @@ import {
 import { WorkerReviewDrawer, WorkerQueueItem } from "./WorkerReviewDrawer";
 import { toggleWorkerVerification } from "@/lib/actions/admin";
 import { useFeedback } from "@/components/ui/feedback";
+import { useLanguage } from "@/context/LanguageContext";
+import { CopyBadge } from "../ui/CopyBadge";
 
 interface PendingFaydaQueueTableProps {
   workers: WorkerQueueItem[];
@@ -44,6 +46,7 @@ export function PendingFaydaQueueTable({
   onTradeChange,
 }: PendingFaydaQueueTableProps) {
   const router = useRouter();
+  const { t } = useLanguage();
   const { toast, promptDialog } = useFeedback();
   const [workers, setWorkers] = useState<WorkerQueueItem[]>(initialWorkers);
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,6 +55,7 @@ export function PendingFaydaQueueTable({
   const setSelectedTrade = onTradeChange ?? setInternalTrade;
   const [selectedWorker, setSelectedWorker] = useState<WorkerQueueItem | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [cursorIndex, setCursorIndex] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const handleQuickAction = async (userId: string, approve: boolean) => {
@@ -109,9 +113,33 @@ export function PendingFaydaQueueTable({
     return nameMatch && tradeMatch;
   });
 
+  useEffect(() => {
+    setCursorIndex(0);
+  }, [searchQuery, selectedTrade]);
+
+  const handleQueueKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || drawerOpen || filteredWorkers.length === 0) return;
+
+    if (e.key === "j" || e.key === "ArrowDown") {
+      e.preventDefault();
+      setCursorIndex((prev) => Math.min(filteredWorkers.length - 1, prev + 1));
+    } else if (e.key === "k" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setCursorIndex((prev) => Math.max(0, prev - 1));
+    } else if (e.key === "Enter" && filteredWorkers[cursorIndex]) {
+      e.preventDefault();
+      handleOpenReview(filteredWorkers[cursorIndex]);
+    }
+  };
+
   return (
     <>
-      <div className="bg-card border border-border rounded-xl p-5 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
+      <div
+        tabIndex={0}
+        onKeyDown={handleQueueKeyDown}
+        className="bg-card border border-border rounded-xl p-5 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      >
         {/* Card Header & Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
@@ -119,8 +147,20 @@ export function PendingFaydaQueueTable({
               <h3 className="text-base font-semibold text-foreground">
                 Fayda Identity Queue
               </h3>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning tabular-nums">
                 {workers.length} Pending
+              </span>
+              {selectedTrade !== "All" && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTrade("All")}
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent hover:bg-accent/25 transition"
+                >
+                  Trade: {selectedTrade} ×
+                </button>
+              )}
+              <span className="hidden lg:inline text-[11px] text-muted-foreground font-mono">
+                · J/K navigate · ↵ review
               </span>
             </div>
             <p className="text-sm text-muted-foreground mt-0.5">
@@ -189,12 +229,15 @@ export function PendingFaydaQueueTable({
                   return (
                     <tr
                       key={worker.user_id}
-                      className="hover:bg-secondary/50 transition-colors duration-150 group"
+                      onMouseEnter={() => setCursorIndex(index)}
+                      className={`transition-colors duration-150 group ${
+                        index === cursorIndex ? "bg-secondary/70" : "hover:bg-secondary/50"
+                      }`}
                     >
                       {/* Artisan Identity */}
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center text-xs font-semibold text-muted-foreground group-hover:bg-accent/10 group-hover:text-accent transition-all duration-200 shrink-0 overflow-hidden">
+                          <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center text-xs font-semibold text-muted-foreground group-hover:bg-accent/10 group-hover:text-accent transition-colors duration-150 shrink-0 overflow-hidden">
                             {worker.avatar_url ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -214,9 +257,13 @@ export function PendingFaydaQueueTable({
                             >
                               {worker.full_name}
                             </button>
-                            <p className="text-xs text-muted-foreground">
-                              {worker.phone || "No phone"}
-                            </p>
+                            <div>
+                              {worker.phone ? (
+                                <CopyBadge value={worker.phone} label="phone" className="-ml-1.5" />
+                              ) : (
+                                <p className="text-xs text-muted-foreground">No phone</p>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -266,7 +313,7 @@ export function PendingFaydaQueueTable({
                             className="px-2.5 py-1 rounded-md bg-secondary hover:bg-secondary/80 text-foreground text-xs font-medium transition flex items-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Review</span>
+                            <span>{canReview ? t("admin.action.review" as any) : t("admin.dashboard.viewDetails" as any)}</span>
                           </button>
 
                           {canApprove && (

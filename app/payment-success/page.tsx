@@ -11,7 +11,7 @@ import {
   RiExternalLinkLine,
   RiShieldCheckFill
 } from "@remixicon/react";
-import { getChapaReceiptUrl } from "@/lib/config";
+import { getPaymentReceiptHref } from "@/lib/config";
 
 export const metadata = {
   title: "Payment Status | DireSkill",
@@ -170,23 +170,30 @@ export default async function PaymentSuccessPage({
             </div>
           </div>
 
-          {result.success && (
-            <div className="border-t border-border-button-default/70 pt-5 space-y-2">
-              <a
-                href={getChapaReceiptUrl(result.chapaReference || txRef)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-xs sm:text-sm font-bold uppercase tracking-wider text-text-primary transition active:scale-[0.98]"
-              >
-                <RiFileTextLine className="w-4 h-4 text-emerald-500" />
-                <span>Official Chapa Receipt</span>
-                <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
-              </a>
-              <p className="text-[10px] text-center text-text-tertiary">
-                Official payment receipt is issued and hosted directly by Chapa Payment Gateway.
-              </p>
-            </div>
-          )}
+          {result.success && (() => {
+            const receiptHref = getPaymentReceiptHref({
+              paymentId: result.paymentId,
+              chapaReference: result.chapaReference,
+            });
+            if (!receiptHref) return null;
+            return (
+              <div className="border-t border-border-button-default/70 pt-5 space-y-2">
+                <a
+                  href={receiptHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-xs sm:text-sm font-bold uppercase tracking-wider text-text-primary transition active:scale-[0.98]"
+                >
+                  <RiFileTextLine className="w-4 h-4 text-emerald-500" />
+                  <span>Official Chapa Receipt</span>
+                  <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
+                </a>
+                <p className="text-[10px] text-center text-text-tertiary">
+                  Official payment receipt is fetched directly from Chapa Payment Gateway.
+                </p>
+              </div>
+            );
+          })()}
         </section>
 
         {/* Breakdown Card */}

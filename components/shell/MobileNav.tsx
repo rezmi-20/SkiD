@@ -116,8 +116,8 @@ export default function MobileNav({ role }: MobileNavProps) {
   ];
 
   return (
-    <nav className="lg:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center pointer-events-none select-none px-3">
-      <div className="pointer-events-auto relative w-full max-w-[365px] sm:max-w-[410px] h-[58px] sm:h-[62px] px-2 sm:px-2.5 rounded-full bg-[#121316]/95 dark:bg-[#0c0d10]/95 backdrop-blur-2xl border border-white/10 dark:border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.45)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.7)] flex items-center justify-between">
+    <nav className="lg:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-0 z-50 flex justify-center pointer-events-none select-none px-2.5 xs:px-3">
+      <div className="pointer-events-auto relative w-full max-w-[365px] sm:max-w-[430px] md:max-w-[480px] h-[54px] xs:h-[58px] sm:h-[62px] px-1.5 xs:px-2 sm:px-2.5 rounded-full bg-[#121316]/95 dark:bg-[#0c0d10]/95 backdrop-blur-2xl border border-white/10 dark:border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.45)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.7)] flex items-center justify-between">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.isActive;
@@ -131,20 +131,20 @@ export default function MobileNav({ role }: MobileNavProps) {
                 href={item.href}
                 aria-label={item.label}
                 title={item.label}
-                className="relative -top-3 sm:-top-3.5 flex flex-col items-center justify-center shrink-0 transition-transform active:scale-90 touch-manipulation select-none group"
+                className="relative -top-2.5 xs:-top-3 sm:-top-3.5 flex flex-col items-center justify-center shrink-0 transition-transform active:scale-90 touch-manipulation select-none group"
               >
                 <div
                   className={cx(
-                    "w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center transition-all duration-300 border-[3.5px] border-[#121316] dark:border-[#0c0d10]",
+                    "w-11 h-11 xs:w-12 xs:h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center transition-colors duration-150 border-[3.5px] border-[#121316] dark:border-[#0c0d10]",
                     isActive
                       ? "bg-[#134e27] text-[#a4fe47] shadow-[0_8px_24px_rgba(19,78,39,0.55)] ring-2 ring-[#a4fe47]/40 scale-105"
-                      : "bg-white text-zinc-950 hover:bg-zinc-100 shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+                      : "bg-[#1d1f24] text-zinc-400 hover:bg-[#262930] hover:text-zinc-100 shadow-[0_6px_18px_rgba(0,0,0,0.4)]"
                   )}
                 >
                   <Icon
                     className={cx(
                       "h-5 w-5 sm:h-5.5 sm:w-5.5 transition-colors",
-                      isActive ? "stroke-[2.4]" : "stroke-[2.2]"
+                      isActive ? "stroke-[2.4]" : "stroke-[1.9]"
                     )}
                   />
                 </div>
@@ -163,8 +163,8 @@ export default function MobileNav({ role }: MobileNavProps) {
               className={cx(
                 "relative flex items-center justify-center rounded-full transition-all touch-manipulation select-none group",
                 isActive
-                  ? "px-3 sm:px-3.5 py-1.5 sm:py-2 text-white"
-                  : "w-10 h-10 sm:w-11 sm:h-11 text-zinc-400 hover:text-zinc-100 active:scale-95"
+                  ? "px-2.5 xs:px-3 sm:px-3.5 py-1.5 sm:py-2 text-white"
+                  : "w-9 h-9 xs:w-10 xs:h-10 sm:w-11 sm:h-11 text-zinc-400 hover:text-zinc-100 active:scale-95"
               )}
             >
               {isActive && (

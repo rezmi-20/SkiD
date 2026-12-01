@@ -8,6 +8,7 @@ import { acceptJob, rejectJob } from "@/lib/actions/jobs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
+import { Switch } from "@/components/base/switch/switch";
 import EmptyStateIllustration from "@/components/illustrations/EmptyStateIllustration";
 import {
   RiNotification3Line,
@@ -147,6 +148,44 @@ export default function WorkerDashboardContent({
   const [accepting, setAccepting] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [activeTabJob, setActiveTabJob] = useState<any | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    String(worker.availability || "available").toLowerCase() !== "offline"
+  );
+  const [updatingAvailability, setUpdatingAvailability] = useState(false);
+
+  const handleToggleAvailability = async (nextOnline: boolean) => {
+    if (updatingAvailability) return;
+    const previous = isOnline;
+    setIsOnline(nextOnline);
+    setUpdatingAvailability(true);
+    try {
+      const res = await fetch("/api/worker/availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          availability: nextOnline ? "available" : "offline",
+          reason: nextOnline ? "Switched online from worker dashboard" : "Switched offline from worker dashboard",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setIsOnline(previous);
+        toast.error(data.error || "Failed to update availability.");
+        return;
+      }
+      toast.success(
+        nextOnline
+          ? "You are now Online and open for new job offers."
+          : "You are now Offline. New discovery requests are paused."
+      );
+      router.refresh();
+    } catch {
+      setIsOnline(previous);
+      toast.error("Network error while updating availability.");
+    } finally {
+      setUpdatingAvailability(false);
+    }
+  };
 
   const initials = worker.fullName
     .split(" ")
@@ -241,7 +280,7 @@ export default function WorkerDashboardContent({
     worker.latestReviews && worker.latestReviews.length > 0 ? worker.latestReviews[0] : null;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 pb-10 sm:py-6 space-y-6 md:space-y-8 font-['Inter',system-ui,sans-serif] text-zinc-900 dark:text-zinc-100">
+    <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 pt-2 pb-10 sm:py-6 space-y-6 md:space-y-8 font-['Inter',system-ui,sans-serif] text-zinc-900 dark:text-zinc-100">
       
       {/* ───────────────────────────────────────────────────────────────────
           1. TOP ROW: WELCOME HERO + MINI PROFILE & NOTIFICATIONS
@@ -265,8 +304,33 @@ export default function WorkerDashboardContent({
             </p>
           </div>
 
-          {/* Action CTA Button */}
-          <div className="relative z-10 shrink-0">
+          {/* Action CTA & Online Availability Switch */}
+          <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
+            <div className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/8 px-3.5 py-2 backdrop-blur-xs">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`size-2.5 rounded-full shrink-0 ${
+                    isOnline ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]" : "bg-zinc-500"
+                  }`}
+                />
+                <div className="leading-tight">
+                  <span className="block text-[11px] font-bold text-white whitespace-nowrap">
+                    {isOnline ? "Online" : "Offline"}
+                  </span>
+                  <span className="block text-[10px] text-zinc-400 whitespace-nowrap">
+                    {isOnline ? "Available for hire" : "Requests paused"}
+                  </span>
+                </div>
+              </div>
+              <Switch
+                aria-label="Toggle online availability"
+                isSelected={isOnline}
+                isDisabled={updatingAvailability}
+                onChange={handleToggleAvailability}
+                size="md"
+              />
+            </div>
+
             <a
               href="#gig-offers"
               className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 font-semibold text-xs sm:text-sm transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
@@ -278,7 +342,7 @@ export default function WorkerDashboardContent({
         </div>
 
         {/* Right: Worker Mini Profile Card & Dark Notification Bell */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap xs:flex-nowrap items-center gap-3 shrink-0">
           
           {/* Mini Profile Card */}
           <Link
@@ -409,14 +473,14 @@ export default function WorkerDashboardContent({
                   </div>
                 )}
 
-                {/* ── Full Desktop Row OR Mobile Expanded View ── */}
+                {/* ── Full Desktop/Tablet Grid OR Mobile Expanded View ── */}
                 <div
                   className={`${
-                    isSelected ? "flex" : "hidden md:flex"
-                  } flex-col md:flex-row md:items-center justify-between gap-4 w-full`}
+                    isSelected ? "grid" : "hidden md:grid"
+                  } grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(0,0.9fr)_auto_auto] items-start lg:items-center gap-3 sm:gap-4 w-full`}
                 >
                   {/* Column 1: Date & Time */}
-                  <div className="min-w-[170px]">
+                  <div className="min-w-0">
                     <p className={`text-sm sm:text-base font-bold ${isSelected ? "text-white" : "text-zinc-900 dark:text-white"}`}>
                       {offer.dateLabel}
                     </p>
@@ -426,17 +490,17 @@ export default function WorkerDashboardContent({
                   </div>
 
                   {/* Column 2: Rate / Budget & Trade */}
-                  <div className="min-w-[180px]">
+                  <div className="min-w-0">
                     <p className={`text-sm sm:text-base font-extrabold ${isSelected ? "text-emerald-400" : "text-zinc-900 dark:text-white"}`}>
                       {offer.budgetDisplay}
                     </p>
-                    <p className={`text-xs ${isSelected ? "text-zinc-400" : "text-zinc-500 dark:text-zinc-400"} font-medium mt-0.5`}>
+                    <p className={`text-xs ${isSelected ? "text-zinc-400" : "text-zinc-500 dark:text-zinc-400"} font-medium mt-0.5 truncate`}>
                       {offer.tradeLabel}
                     </p>
                   </div>
 
                   {/* Column 3: Location */}
-                  <div className="min-w-[190px]">
+                  <div className="min-w-0">
                     <p className={`text-xs sm:text-sm font-medium ${isSelected ? "text-zinc-200" : "text-zinc-700 dark:text-zinc-300"} flex items-center gap-1.5`}>
                       <RiMapPin2Line className={`size-3.5 shrink-0 ${isSelected ? "text-emerald-400" : "text-zinc-400"}`} />
                       <span className="truncate">{offer.location}</span>
@@ -444,21 +508,21 @@ export default function WorkerDashboardContent({
                   </div>
 
                   {/* Column 4: Client / Company */}
-                  <div className="min-w-[160px]">
+                  <div className="min-w-0">
                     <p className={`text-xs sm:text-sm ${isSelected ? "text-zinc-300" : "text-zinc-600 dark:text-zinc-400"} truncate`}>
                       {offer.clientName}
                     </p>
                   </div>
 
                   {/* Column 5: Countdown */}
-                  <div className="min-w-[90px]">
+                  <div className="min-w-0">
                     <span className={`text-xs font-mono font-semibold ${isSelected ? "text-zinc-400" : "text-zinc-400 dark:text-zinc-500"}`}>
                       {offer.countdown}
                     </span>
                   </div>
 
                   {/* Column 6: Action Buttons (Check & Cross) */}
-                  <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-zinc-800">
+                  <div className="sm:col-span-2 lg:col-span-1 flex items-center gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-zinc-800/40">
                     {/* Accept Button */}
                     <button
                       type="button"
@@ -626,7 +690,7 @@ export default function WorkerDashboardContent({
             </Link>
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-5 flex items-center justify-between shadow-sm">
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 flex flex-col xs:flex-row xs:items-center justify-between gap-3 shadow-sm">
             <div className="flex items-center gap-3.5">
               <FaydaBiometricSealSvg className="size-9 shrink-0" />
               <div>

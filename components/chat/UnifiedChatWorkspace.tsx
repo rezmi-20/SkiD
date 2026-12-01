@@ -606,10 +606,10 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     : "DS";
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] w-full bg-background-primary-default overflow-hidden text-text-primary">
-      {/* ── PANE 1: Left Panel (Messages List matching Image 1: Mengobrol UI) ── */}
+    <div className="flex flex-1 h-full min-h-0 w-full bg-background-full overflow-hidden text-text-primary">
+      {/* ── PANE 1: Left Panel (Messages List) ── */}
       <div
-        className={`w-full md:w-[360px] lg:w-[390px] flex flex-col border-r border-border-button-default bg-background-primary-default shrink-0 transition-all ${
+        className={`w-full md:w-[290px] lg:w-[360px] 2xl:w-[420px] min-h-0 flex flex-col border-e border-separator-border bg-background-full shrink-0 transition-colors ${
           conversationId ? "hidden md:flex" : "flex"
         }`}
       >
@@ -627,7 +627,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 return !open;
               });
             }}
-            className="w-10 h-10 rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+            className="w-10 h-10 rounded-full border border-border-button-default bg-background-primary-default text-text-primary hover:bg-background-primary-hover flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
             aria-label="Search messages"
           >
             {isSearchOpen ? <RiCloseLine className="w-5 h-5" /> : <RiSearch2Line className="w-5 h-5" />}
@@ -637,7 +637,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
         {/* Expandable Search Input */}
         {isSearchOpen && (
           <div className="px-5 pb-3">
-            <div className="relative flex items-center rounded-full border border-border-button-default bg-background-secondary-default px-4 py-1.5 shadow-inner">
+            <div className="relative flex items-center rounded-full border border-border-button-default bg-background-primary-default px-4 py-1.5 shadow-xs">
               <RiSearch2Line className="w-4 h-4 text-text-tertiary shrink-0" />
               <input
                 ref={searchInputRef}
@@ -724,8 +724,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
           </button>
         </div>
 
-        {/* ── Conversations List Rows (Matching Image 1) ── */}
-        <div className="flex-1 overflow-y-auto divide-y divide-border-button-default/40 pb-20 lg:pb-0">
+        {/* ── Conversations List Rows ── */}
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-separator-border/60 pb-24 lg:pb-2">
           {loadingList ? (
             Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="p-4 flex items-center gap-3.5 animate-pulse">
@@ -752,15 +752,15 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                   key={conv.id}
                   type="button"
                   onClick={() => router.push(`/${role}/messages/${conv.id}`)}
-                  className={`w-full px-5 py-3.5 flex items-center gap-3.5 text-left transition-all active:bg-background-secondary-hover/70 cursor-pointer ${
+                  className={`w-full px-5 py-3.5 flex items-center gap-3.5 text-start transition-colors active:bg-background-primary-default/80 cursor-pointer ${
                     isActive
-                      ? "bg-background-secondary-default"
-                      : "hover:bg-background-secondary-default/50"
+                      ? "bg-background-primary-default"
+                      : "hover:bg-background-primary-default/60"
                   }`}
                 >
                   {/* Big Circular Avatar with Online Dot */}
                   <div className="relative shrink-0">
-                    <div className="w-12 h-12 rounded-full overflow-hidden border border-border-button-default bg-background-secondary-default shadow-xs">
+                    <div className="w-12 h-12 rounded-full overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
                       {conv.other_avatar ? (
                         <img src={conv.other_avatar} alt="" className="w-full h-full object-cover" />
                       ) : (
@@ -769,7 +769,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         </div>
                       )}
                     </div>
-                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-background-primary-default" />
+                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-background-full" />
                   </div>
 
                   {/* Contact Info & Snippet */}
@@ -814,38 +814,23 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
             })
           )}
         </div>
-
-        {/* Floating Bottom Action Pill (Matching Image 1) */}
-        <div className="p-4 border-t border-border-button-default/60 flex items-center justify-center shrink-0 sm:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              if (role === "client") router.push("/client/search");
-              else router.push("/worker/jobs");
-            }}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-all"
-          >
-            <RiAddLine className="w-4 h-4" />
-            <span>New Chat</span>
-          </button>
-        </div>
       </div>
 
-      {/* ── PANE 2: Middle Panel (Chat Message Thread matching Image 2) ── */}
+      {/* ── PANE 2: Middle Panel (Chat Message Thread) ── */}
       <div
-        className={`flex-1 flex flex-col bg-background-primary-default transition-all ${
+        className={`flex-1 min-w-0 min-h-0 flex flex-col bg-background-full transition-colors ${
           !conversationId ? "hidden md:flex" : "flex"
         }`}
       >
         {conversationId ? (
           <>
-            {/* Header: Back button + Avatar + Name + Online + Call Icons */}
-            <div className="h-16 border-b border-border-button-default bg-background-primary-default/95 backdrop-blur-md px-4 flex items-center justify-between shrink-0 z-10">
+            {/* Header: Back button + Avatar + Name + Online + Details Icon */}
+            <div className="h-14 sm:h-16 border-b border-separator-border bg-background-secondary-default/95 backdrop-blur-md px-3.5 sm:px-4 flex items-center justify-between shrink-0 z-10">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => router.push(`/${role}/messages`)}
-                  className="md:hidden w-9 h-9 rounded-full border border-border-button-default flex items-center justify-center text-text-primary hover:bg-background-secondary-default active:scale-95 transition shrink-0"
+                  className="md:hidden w-9 h-9 rounded-full border border-border-button-default bg-background-primary-default flex items-center justify-center text-text-primary hover:bg-background-primary-hover active:scale-95 transition shrink-0"
                   aria-label="Back to messages"
                 >
                   <RiArrowLeftLine className="w-5 h-5" />
@@ -856,7 +841,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                   className="flex items-center gap-3 min-w-0 cursor-pointer group"
                 >
                   <div className="relative shrink-0">
-                    <div className="w-10 h-10 rounded-full overflow-hidden border border-border-button-default bg-background-secondary-default">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-border-button-default bg-background-primary-default">
                       {currentConv?.other_avatar ? (
                         <img src={currentConv.other_avatar} alt="" className="w-full h-full object-cover" />
                       ) : (
@@ -865,7 +850,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         </div>
                       )}
                     </div>
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-background-primary-default" />
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-background-secondary-default" />
                   </div>
 
                   <div className="min-w-0">
@@ -890,10 +875,10 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 <button
                   type="button"
                   onClick={() => setShowRightPane(!showRightPane)}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition active:scale-95 cursor-pointer ${
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition active:scale-95 cursor-pointer ${
                     showRightPane
-                      ? "bg-zinc-950 dark:bg-white text-white dark:text-zinc-950"
-                      : "hover:bg-background-secondary-default text-text-secondary hover:text-text-primary"
+                      ? "bg-primary text-on-primary"
+                      : "hover:bg-background-primary-default text-text-secondary hover:text-text-primary"
                   }`}
                   title="Participant Profile"
                 >
@@ -902,11 +887,11 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
               </div>
             </div>
 
-            {/* ── Message Area (Matching Image 2) ── */}
-            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-3.5 bg-background-primary-default">
+            {/* ── Message Area ── */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-3.5 bg-background-full">
               {/* Date Separator Pill: Today */}
               <div className="flex justify-center pb-2">
-                <span className="px-4 py-1 rounded-full bg-background-secondary-default text-[11px] font-bold text-text-tertiary uppercase tracking-wider">
+                <span className="px-4 py-1 rounded-full bg-background-primary-default border border-border-button-default/60 text-[11px] font-bold text-text-tertiary uppercase tracking-wider">
                   Today
                 </span>
               </div>
@@ -936,21 +921,21 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     const eventDesc = meta.description || msg.body;
 
                     return (
-                      <div key={msg.id} className="my-5 flex justify-center w-full px-2">
-                        <div className="w-full max-w-sm sm:max-w-md rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 shadow-xs text-center flex flex-col items-center">
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black tracking-wider uppercase mb-2">
+                      <div key={msg.id} className="my-4 flex justify-center w-full px-1 sm:px-2">
+                        <div className="w-full max-w-sm sm:max-w-md rounded-2xl border border-border-button-default border-l-4 border-l-emerald-500 bg-background-primary-default p-4 sm:p-5 shadow-xs text-center flex flex-col items-center">
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10px] font-black tracking-wider uppercase mb-2">
                             <RiScales3Line className="w-3.5 h-3.5" />
                             <span>DireSkill Milestone Event</span>
                           </div>
                           <h4 className="text-sm font-bold text-text-primary mb-1">{eventTitle}</h4>
-                          <p className="text-xs text-text-secondary leading-relaxed mb-3">{eventDesc}</p>
+                          <p className="text-xs text-text-secondary leading-relaxed mb-3.5">{eventDesc}</p>
                           {actionUrl && (
                             <Link
                               href={actionUrl}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-bold shadow-sm active:scale-95 transition"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-xs font-bold shadow-xs active:scale-95 transition"
                             >
                               <span>View Contract</span>
-                              <RiExternalLinkLine className="w-3.5 h-3.5" />
+                              <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
                             </Link>
                           )}
                         </div>
@@ -991,17 +976,17 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         className={`relative px-4.5 py-3 rounded-3xl text-sm leading-relaxed max-w-[85%] sm:max-w-[72%] shadow-xs transition-all cursor-pointer ${
                           isMe
                             ? "bg-[#f5b300] dark:bg-[#eab308] text-zinc-950 rounded-tr-sm font-medium"
-                            : "bg-background-secondary-default text-text-primary rounded-tl-sm border border-border-button-default/50"
+                            : "bg-background-primary-default text-text-primary rounded-tl-sm border border-border-button-default/70"
                         }`}
                         title="Click to reply"
                       >
-                        {/* Quoted Reply Sub-bubble (Matching Image 2) */}
+                        {/* Quoted Reply Sub-bubble */}
                         {quoteSnippet && (
                           <div
                             className={`mb-2 pl-3 py-1 border-l-2 text-xs rounded-r-lg ${
                               isMe
                                 ? "border-zinc-900/40 bg-black/10 text-zinc-900"
-                                : "border-emerald-500 bg-background-primary-default text-text-secondary"
+                                : "border-emerald-500 bg-background-secondary-default text-text-secondary"
                             }`}
                           >
                             <p className="line-clamp-2 italic">{quoteSnippet}</p>
@@ -1073,8 +1058,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
               <div ref={bottomRef} />
             </div>
 
-            {/* ── Input Footer (Matching Image 2: + Pill Bar) ── */}
-            <div className="p-3 sm:p-4 border-t border-border-button-default bg-background-primary-default shrink-0">
+            {/* ── Input Footer ── */}
+            <div className="px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 border-t border-separator-border bg-background-secondary-default/95 backdrop-blur-md shrink-0">
               {/* Anti-Circumvention Policy Warning */}
               {isBlocked && (
                 <div className="mb-2.5 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-start gap-2.5 text-xs text-amber-500">
@@ -1290,8 +1275,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       onClick={() => setIsAttachMenuOpen((prev) => !prev)}
                       className={`w-11 h-11 rounded-full border border-border-button-default flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer ${
                         isAttachMenuOpen
-                          ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 rotate-45"
-                          : "bg-background-secondary-default hover:bg-background-secondary-hover text-text-primary"
+                          ? "bg-primary text-on-primary rotate-45"
+                          : "bg-background-primary-default hover:bg-background-primary-hover text-text-primary"
                       }`}
                       title="Attach photo, video or file"
                     >
@@ -1306,7 +1291,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         onChange={(e) => setText(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Write a message..."
-                        className="w-full h-12 bg-background-secondary-default border border-border-button-default rounded-full px-5 text-sm font-medium text-text-primary placeholder:text-text-placeholder outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring transition-all"
+                        className="w-full h-11 sm:h-12 bg-background-primary-default border border-border-button-default rounded-full px-4 sm:px-5 text-sm font-medium text-text-primary placeholder:text-text-placeholder outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring transition-colors"
                       />
                     </div>
 
@@ -1316,7 +1301,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         type="button"
                         onClick={sendMessage}
                         disabled={sending || uploading}
-                        className="w-12 h-12 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0 active:scale-95 transition shadow-sm hover:scale-105 cursor-pointer disabled:opacity-50"
+                        className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition shadow-sm hover:opacity-90 cursor-pointer disabled:opacity-50"
                         aria-label="Send message"
                       >
                         {sending || uploading ? (
@@ -1329,7 +1314,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       <button
                         type="button"
                         onClick={startVoiceRecording}
-                        className="w-12 h-12 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover text-text-secondary hover:text-text-primary flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer"
+                        className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-background-primary-default hover:bg-background-primary-hover border border-border-button-default text-text-secondary hover:text-text-primary flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer"
                         title="Record Voice Note"
                       >
                         <RiMicLine className="w-5 h-5" />
@@ -1358,29 +1343,29 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       <AnimatePresence>
         {showRightPane && currentConv && (
           <>
-            {/* Mobile Backdrop */}
+            {/* Mobile & Tablet Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowRightPane(false)}
-              className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs"
+              className="xl:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs"
             />
 
-            {/* Sliding Drawer: Full screen width on mobile (100% width, sliding right-to-left), Fixed sidebar on desktop */}
+            {/* Sliding Drawer: Overlay below xl so tablet/foldable chat threads never get squished */}
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 300 }}
-              className="fixed inset-y-0 right-0 w-full sm:max-w-md md:static md:w-[340px] md:translate-x-0 border-l border-border-button-default bg-background-primary-default p-6 space-y-6 overflow-y-auto z-50 md:z-20 shrink-0 shadow-2xl md:shadow-none flex flex-col"
+              className="fixed inset-y-0 right-0 w-full sm:max-w-md xl:static xl:w-[340px] xl:translate-x-0 border-s border-separator-border bg-background-secondary-default p-6 space-y-6 overflow-y-auto z-50 xl:z-20 shrink-0 shadow-2xl xl:shadow-none flex flex-col"
             >
               <div className="flex items-center justify-between pb-3 border-b border-border-button-default">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowRightPane(false)}
-                    className="md:hidden p-1.5 -ml-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-background-secondary-default"
+                    className="xl:hidden p-1.5 -ml-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-background-secondary-default"
                     aria-label="Back to chat"
                   >
                     <RiArrowLeftLine className="w-5 h-5" />

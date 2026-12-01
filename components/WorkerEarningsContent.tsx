@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import FadeContent from "@/components/ui/fade-content";
-import { getChapaReceiptUrl } from "@/lib/config";
+import { getPaymentReceiptHref } from "@/lib/config";
 import {
   RiDownload2Line,
   RiBankCardLine,
@@ -403,19 +403,26 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
                       Ref: {tx.chapaRef}
                     </p>
                   )}
-                  {tx.status === "released" && (
-                    <div className="mt-2">
-                      <a
-                        href={getChapaReceiptUrl(tx.chapaRef)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
-                      >
-                        <RiReceiptLine className="size-3.5" />
-                        <span>Chapa Official Receipt</span>
-                      </a>
-                    </div>
-                  )}
+                  {tx.status === "released" && (() => {
+                    const receiptHref = getPaymentReceiptHref({
+                      paymentId: tx.id,
+                      chapaReference: tx.chapaReference,
+                    });
+                    if (!receiptHref) return null;
+                    return (
+                      <div className="mt-2">
+                        <a
+                          href={receiptHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        >
+                          <RiReceiptLine className="size-3.5" />
+                          <span>Chapa Official Receipt</span>
+                        </a>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div>

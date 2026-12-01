@@ -41,11 +41,11 @@ export default async function AdminLayout({
       {/* ── Main Full-Window Workspace (100% Edge-to-Edge) ── */}
       <div className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
         {/* Integrated Top Navigation */}
-        <TopBar adminName={adminName} adminRole={admin.role} />
+        <TopBar adminName={adminName} adminRole={admin.role} permissions={admin.permissions} />
 
         {/* Dynamic Scrollable Workspace */}
-        <main className="flex-1 w-full overflow-y-auto no-scrollbar p-4 sm:p-6 bg-background">
-          <div className="w-full">
+        <main className="flex-1 w-full overflow-y-auto no-scrollbar p-3 sm:p-5 lg:p-6 bg-background">
+          <div className="w-full max-w-[1680px] mx-auto">
             {children}
           </div>
         </main>

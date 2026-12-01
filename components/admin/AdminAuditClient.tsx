@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
 import { triggerCsvDownload } from "@/lib/admin-analytics";
+import { CopyBadge } from "./ui/CopyBadge";
 import {
   ShieldCheck,
   Search,
@@ -404,9 +405,16 @@ export function AdminAuditClient({
 
                       <td className="px-4 py-3">
                         <div className="space-y-0.5">
-                          <span className="font-mono text-[11px] font-semibold text-foreground">
-                            {entry.target_id ? `#${String(entry.target_id).slice(0, 8)}` : "—"}
-                          </span>
+                          {entry.target_id ? (
+                            <CopyBadge
+                              value={String(entry.target_id)}
+                              display={`#${String(entry.target_id).slice(0, 8)}`}
+                              label="target ID"
+                              className="-ms-1.5 font-semibold text-foreground"
+                            />
+                          ) : (
+                            <span className="font-mono text-[11px] font-semibold text-foreground">—</span>
+                          )}
                           {entry.target_type && (
                             <p className="text-[10px] text-muted-foreground capitalize">{entry.target_type}</p>
                           )}

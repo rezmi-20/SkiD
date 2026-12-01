@@ -266,7 +266,7 @@ function ContractCard({
 /* ── Subcomponent: Top Trades 8-Item Grid ── */
 function TopTradesGrid() {
   return (
-    <div className="grid grid-cols-4 gap-y-5 gap-x-2 sm:gap-x-4">
+    <div className="grid grid-cols-2 min-[320px]:grid-cols-4 gap-y-4 xs:gap-y-5 gap-x-2 sm:gap-x-4">
       {TOP_TRADES.map((trade) => {
         const Icon = trade.icon;
         if (trade.isComingSoon) {
@@ -431,13 +431,13 @@ export default function ClientDashboardContent({
   }, [timeFilter, userData.totalSpent, payments, filterCutoff, filteredContracts, totalBudget]);
 
   return (
-    <div className="w-full max-w-lg mx-auto lg:max-w-none lg:mx-0 space-y-6 lg:space-y-8 pb-10 lg:pb-12 select-none">
+    <div className="w-full max-w-2xl md:max-w-4xl mx-auto lg:max-w-none 2xl:max-w-[1600px] 2xl:mx-auto space-y-6 lg:space-y-8 pb-10 lg:pb-12 select-none">
       
       {/* ── 1. TOTAL SPEND HEADER ── */}
-      {/* 1A. Mobile View: Exact Sixpay Visual Match with Dynamic Time Filter (< lg) */}
+      {/* 1A. Mobile & Tablet View: Responsive Spend Header (< lg) */}
       <section className="lg:hidden px-1 sm:px-2 pt-1">
         {/* Total Spend Label + Currency Switch Pill */}
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
             <span className="text-caption-1-semibold text-zinc-600 dark:text-zinc-300 font-bold uppercase tracking-wide text-[11px]">
               {timeFilter === "all" ? "Total Spend" : timeFilter === "month" ? "Spend This Month" : "Spend Last 3 Mo"}

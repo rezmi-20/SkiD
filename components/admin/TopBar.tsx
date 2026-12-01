@@ -7,6 +7,7 @@ import {
   Calendar,
   Plus,
   Search,
+  Menu,
   User,
   Settings,
   LogOut,
@@ -25,9 +26,9 @@ import {
   Sparkles,
   ClipboardList,
 } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
 import type { Language } from "@/lib/translations";
-import type { AdminRole } from "@/lib/admin-authorization";
+import type { AdminPermission, AdminRole } from "@/lib/admin-authorization";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +52,7 @@ import {
 interface TopBarProps {
   adminName: string;
   adminRole: AdminRole;
+  permissions?: AdminPermission[];
 }
 
 const LANGS: { code: Language; label: string }[] = [
@@ -62,32 +64,41 @@ const LANGS: { code: Language; label: string }[] = [
 interface SearchResultItem {
   id: string;
   title: string;
-  category: string;
-  href: string;
+  category: "Directory & Identity" | "Operations & Reviews" | "Governance & Settings" | "Quick Actions";
+  href?: string;
+  actionId?: "new_note" | "profile";
+  requiredPermission?: AdminPermission;
+  superAdminOnly?: boolean;
   keywords: string[];
 }
 
 const SEARCH_DATABASE: SearchResultItem[] = [
-  { id: "disputes", title: "Disputes & Mediation Studio", category: "Legal & Escrow", href: "/admin/disputes", keywords: ["disp", "dispute", "claim", "arbitration", "mediation", "refund"] },
-  { id: "workers", title: "Workers & Skilled Artisans", category: "Directory", href: "/admin/workers", keywords: ["work", "worker", "artisan", "plumber", "electrician", "painter", "mason"] },
-  { id: "clients", title: "Employer Clients Directory", category: "Directory", href: "/admin/clients", keywords: ["cli", "client", "employer", "customer", "hirer"] },
-  { id: "verify", title: "KYC Verification Queue", category: "Identity", href: "/admin/verify", keywords: ["veri", "verify", "kyc", "fayda", "national id", "fin", "approval"] },
-  { id: "photos", title: "Photo & Avatar Requests", category: "Identity", href: "/admin/worker-avatar-requests", keywords: ["photo", "avatar", "picture", "headshot"] },
-  { id: "payments", title: "Payment Cases & Settlement Logs", category: "Finance", href: "/admin/payments", keywords: ["pay", "payment", "chapa", "cbe", "telebirr", "escrow", "fee"] },
-  { id: "contracts", title: "Contracts Oversight Registry", category: "Operations", href: "/admin/contracts", keywords: ["cont", "contract", "agreement", "milestone", "pin", "signature"] },
-  { id: "jobs", title: "Marketplace Jobs Oversight", category: "Operations", href: "/admin/jobs", keywords: ["job", "gig", "task", "post", "listing"] },
-  { id: "reports", title: "Analytics & Executive Reports", category: "System", href: "/admin/reports", keywords: ["repo", "report", "analytics", "stats", "volume", "metrics"] },
-  { id: "settings", title: "Platform Settings & Gateways", category: "System", href: "/admin/settings", keywords: ["sett", "settings", "simulator", "gateway", "commission", "sandbox"] },
-  { id: "support", title: "User Support Tickets", category: "Operations", href: "/admin/support", keywords: ["supp", "support", "ticket", "help", "customer care"] },
-  { id: "audit", title: "System Audit Logs", category: "Security", href: "/admin/audit", keywords: ["audi", "audit", "logs", "security", "activity", "event"] },
-  { id: "users", title: "Staff & Role Clearances", category: "Governance", href: "/admin/users", keywords: ["user", "staff", "role", "clearance", "employee", "admin"] },
-  { id: "profile", title: "Admin Profile & Credentials", category: "Account", href: "/admin/profile", keywords: ["prof", "profile", "password", "2fa", "security", "credentials"] },
-  { id: "appeals", title: "Appeals Adjudication", category: "Legal", href: "/admin/appeals", keywords: ["appe", "appeal", "overturn", "reconsider"] },
-  { id: "evidence", title: "Court Evidence Vault", category: "Legal", href: "/admin/court-evidence", keywords: ["court", "evidence", "legal", "vault", "r2"] },
-  { id: "community", title: "Community Feed Moderation", category: "Operations", href: "/admin/community", keywords: ["comm", "community", "post", "moderation", "forum"] },
+  { id: "dashboard", title: "Admin Overview Dashboard", category: "Operations & Reviews", href: "/admin/dashboard", keywords: ["home", "overview", "dashboard", "kpi", "metrics"] },
+  { id: "verify", title: "KYC Verification Queue", category: "Directory & Identity", href: "/admin/verify", requiredPermission: "verification.read", keywords: ["veri", "verify", "kyc", "fayda", "national id", "fin", "approval"] },
+  { id: "workers", title: "Workers & Skilled Artisans", category: "Directory & Identity", href: "/admin/workers", requiredPermission: "verification.read", keywords: ["work", "worker", "artisan", "plumber", "electrician", "painter", "mason"] },
+  { id: "clients", title: "Employer Clients Directory", category: "Directory & Identity", href: "/admin/clients", requiredPermission: "verification.read", keywords: ["cli", "client", "employer", "customer", "hirer"] },
+  { id: "photos", title: "Photo & Avatar Requests", category: "Directory & Identity", href: "/admin/worker-avatar-requests", requiredPermission: "verification.read", keywords: ["photo", "avatar", "picture", "headshot"] },
+  { id: "reviews", title: "Reviews & Reputation Moderation", category: "Operations & Reviews", href: "/admin/reviews", requiredPermission: "reviews.read", keywords: ["revi", "review", "rating", "stars", "flag", "moderation"] },
+  { id: "community", title: "Community & Broadcast Administration", category: "Operations & Reviews", href: "/admin/community", requiredPermission: "content.read", keywords: ["comm", "community", "post", "broadcast", "announcement", "faq"] },
+  { id: "contracts", title: "Contracts Oversight Registry", category: "Operations & Reviews", href: "/admin/contracts", requiredPermission: "reports.read", keywords: ["cont", "contract", "agreement", "signature", "csv", "pdf"] },
+  { id: "jobs", title: "Marketplace Jobs Oversight", category: "Operations & Reviews", href: "/admin/jobs", requiredPermission: "reports.read", keywords: ["job", "gig", "task", "post", "listing"] },
+  { id: "disputes", title: "Disputes & Escalated Cases", category: "Operations & Reviews", href: "/admin/disputes", requiredPermission: "disputes.read", keywords: ["disp", "dispute", "escalated", "claim", "mediation"] },
+  { id: "support", title: "User Support Tickets", category: "Operations & Reviews", href: "/admin/support", requiredPermission: "support.read", keywords: ["supp", "support", "ticket", "help", "escalation"] },
+  { id: "payments", title: "Payment Cases & Logs", category: "Operations & Reviews", href: "/admin/payments", requiredPermission: "payment_cases.read", keywords: ["pay", "payment", "chapa", "cbe", "telebirr"] },
+  { id: "appeals", title: "Appeals & Escalated Governance Queue", category: "Governance & Settings", href: "/admin/appeals", requiredPermission: "appeals.read", superAdminOnly: true, keywords: ["appe", "appeal", "escalated", "overturn"] },
+  { id: "misconduct", title: "Admin Misconduct Reviews", category: "Governance & Settings", href: "/admin/misconduct", requiredPermission: "admin_misconduct.review", superAdminOnly: true, keywords: ["misc", "misconduct", "ethics", "violation"] },
+  { id: "evidence", title: "Court Evidence Vault", category: "Governance & Settings", href: "/admin/court-evidence", superAdminOnly: true, keywords: ["court", "evidence", "legal", "vault"] },
+  { id: "reports", title: "Analytics & Executive Reports", category: "Governance & Settings", href: "/admin/reports", requiredPermission: "reports.read", keywords: ["repo", "report", "analytics", "stats", "metrics"] },
+  { id: "audit", title: "System Audit Logs", category: "Governance & Settings", href: "/admin/audit", requiredPermission: "audit.read", keywords: ["audi", "audit", "logs", "security", "activity", "csv"] },
+  { id: "users", title: "Staff & Role Clearances", category: "Governance & Settings", href: "/admin/users", requiredPermission: "admin_accounts.read", superAdminOnly: true, keywords: ["user", "staff", "role", "clearance", "employee", "admin"] },
+  { id: "settings", title: "Platform Settings & Governance", category: "Governance & Settings", href: "/admin/settings", superAdminOnly: true, keywords: ["sett", "settings", "governance", "rules", "policy"] },
+  { id: "categories", title: "Service Categories Master Data", category: "Governance & Settings", href: "/admin/settings/categories", superAdminOnly: true, keywords: ["cat", "category", "trades", "electrician", "plumber", "painter"] },
+  { id: "zones", title: "Dire Dawa Neighborhood Zones", category: "Governance & Settings", href: "/admin/settings/zones", superAdminOnly: true, keywords: ["zone", "kezira", "gende kore", "sabian", "location", "map"] },
+  { id: "profile", title: "Admin Profile & Credentials", category: "Quick Actions", href: "/admin/profile", actionId: "profile", keywords: ["prof", "profile", "password", "2fa", "credentials"] },
+  { id: "new-note", title: "Create Field Observation Note", category: "Quick Actions", actionId: "new_note", keywords: ["note", "observation", "report", "memo", "new"] },
 ];
 
-export function TopBar({ adminName, adminRole }: TopBarProps) {
+export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
@@ -95,11 +106,11 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
   const [currentTime, setCurrentTime] = useState("");
   const [activeRange, setActiveRange] = useState("This month");
 
-  // Search state
+  // Search / Command Palette state
   const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchFocused, setSearchFocused] = useState(false);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const commandInputRef = useRef<HTMLInputElement>(null);
 
   // Profile Dropdown state
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -129,21 +140,45 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
     );
 
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
-        setIsSearchOpen(false);
-      }
       if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
         setIsProfileMenuOpen(false);
       }
     };
 
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setIsCommandOpen(false);
+      }
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+    };
   }, []);
 
-  // Filter search database
+  useEffect(() => {
+    if (isCommandOpen) {
+      setSelectedIndex(0);
+      setTimeout(() => commandInputRef.current?.focus(), 20);
+    } else {
+      setSearchQuery("");
+    }
+  }, [isCommandOpen]);
+
+  const allowedItems = SEARCH_DATABASE.filter((item) => {
+    if (item.superAdminOnly && adminRole !== "super_admin") return false;
+    if (item.requiredPermission && !permissions.includes(item.requiredPermission)) return false;
+    return true;
+  });
+
   const searchResults = searchQuery.trim()
-    ? SEARCH_DATABASE.filter((item) => {
+    ? allowedItems.filter((item) => {
         const q = searchQuery.toLowerCase().trim();
         return (
           item.title.toLowerCase().includes(q) ||
@@ -151,7 +186,28 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
           item.keywords.some((k) => k.includes(q))
         );
       })
-    : [];
+    : allowedItems.slice(0, 10);
+
+  const groupedCommandResults = (["Quick Actions", "Directory & Identity", "Operations & Reviews", "Governance & Settings"] as const)
+    .map((group) => ({
+      group,
+      items: searchResults.filter((i) => i.category === group),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  const flattenedResults = groupedCommandResults.flatMap((g) => g.items);
+
+  const executeCommandItem = (item: SearchResultItem) => {
+    setIsCommandOpen(false);
+    setSearchQuery("");
+    if (item.actionId === "new_note") {
+      handleOpenReportModal();
+      return;
+    }
+    if (item.href) {
+      router.push(item.href);
+    }
+  };
 
   const handleRangeSelect = (range: string) => {
     setActiveRange(range);
@@ -174,12 +230,15 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
     if (pathname.includes("/admin/payments")) return { title: t("admin.sidebar.payments"), category: "Escrow & Settlements" };
     if (pathname.includes("/admin/disputes")) return { title: t("admin.sidebar.disputes"), category: "Dispute Adjudication" };
     if (pathname.includes("/admin/community")) return { title: t("admin.sidebar.community"), category: "Community Operations" };
+    if (pathname.includes("/admin/reviews")) return { title: "Reviews & Ratings", category: "Reputation Moderation" };
     if (pathname.includes("/admin/support")) return { title: t("admin.sidebar.support"), category: "User Support" };
     if (pathname.includes("/admin/appeals")) return { title: t("admin.sidebar.appeals"), category: "Legal Governance" };
     if (pathname.includes("/admin/misconduct")) return { title: t("admin.sidebar.misconduct"), category: "Governance & Ethics" };
     if (pathname.includes("/admin/court-evidence")) return { title: t("admin.sidebar.courtEvidence"), category: "Legal Vault" };
     if (pathname.includes("/admin/audit")) return { title: t("admin.sidebar.audit"), category: "System Security" };
     if (pathname.includes("/admin/reports")) return { title: t("admin.sidebar.reports"), category: "System Telemetry" };
+    if (pathname.includes("/admin/settings/categories")) return { title: "Service Categories", category: "Master Data" };
+    if (pathname.includes("/admin/settings/zones")) return { title: "Dire Dawa Zones", category: "Master Data" };
     if (pathname.includes("/admin/settings")) return { title: t("admin.sidebar.settings"), category: "Platform Governance" };
     if (pathname.includes("/admin/users")) return { title: t("admin.sidebar.users"), category: "Access Roles" };
     if (pathname.includes("/admin/profile")) return { title: t("admin.sidebar.profile"), category: "Account Security" };
@@ -297,10 +356,19 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-card/90 backdrop-blur-sm border-b border-border px-4 md:px-6 flex items-center justify-between gap-4 shrink-0 transition-colors duration-200">
-      {/* ── Left: Dynamic Page Title + Segmented Time Control ── */}
-      <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-        <h1 className="text-lg font-semibold tracking-tight text-foreground truncate">
+    <header className="sticky top-0 z-30 h-14 bg-card/90 backdrop-blur-sm border-b border-border px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0 transition-colors duration-200">
+      {/* ── Left: Mobile Drawer Trigger + Dynamic Page Title + Segmented Time Control ── */}
+      <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("admin-sidebar:toggle"))}
+          className="lg:hidden inline-flex items-center justify-center w-8.5 h-8.5 rounded-lg border border-border bg-secondary/70 text-foreground hover:bg-secondary shrink-0 cursor-pointer"
+          aria-label="Open admin navigation"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+
+        <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
           {pageInfo.title}
         </h1>
 
@@ -325,84 +393,112 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
         </div>
       </div>
 
-      {/* ── Center / Right: Global Omni-Search ── */}
-      <div ref={searchContainerRef} className="relative flex-1 max-w-xs hidden sm:block">
-        <div
-          className={`relative flex items-center transition-all duration-200 ${
-            searchFocused ? "w-full" : "w-64"
-          }`}
+      {/* ── Center / Right: Linear/Stripe Command Palette Trigger (⌘K) ── */}
+      <div className="relative flex-1 max-w-sm hidden sm:block">
+        <button
+          type="button"
+          onClick={() => setIsCommandOpen(true)}
+          className="w-full h-8.5 px-3 rounded-lg bg-secondary/80 hover:bg-secondary border border-border text-xs text-muted-foreground hover:text-foreground flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer"
         >
-          <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setIsSearchOpen(true);
-            }}
-            onFocus={() => {
-              setSearchFocused(true);
-              setIsSearchOpen(true);
-            }}
-            onBlur={() => setSearchFocused(false)}
-            placeholder={t("admin.topbar.searchPlaceholder")}
-            className="w-full h-8.5 pl-9 pr-3 rounded-lg bg-secondary border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setIsSearchOpen(false);
-              }}
-              className="absolute right-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Live Search Recommendations Dropdown */}
-        {isSearchOpen && searchQuery.trim() && (
-          <div className="absolute left-0 top-10 w-80 bg-popover border border-border rounded-xl shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1">
-            <div className="px-2 py-1 text-[11px] font-semibold text-muted-foreground border-b border-border/50 flex items-center justify-between">
-              <span>{t("admin.topbar.matchingSections")}</span>
-              <span>{searchResults.length} {t("admin.topbar.sectionsFound")}</span>
-            </div>
-
-            <div className="max-h-64 overflow-y-auto no-scrollbar py-1 space-y-0.5">
-              {searchResults.length > 0 ? (
-                searchResults.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      router.push(item.href);
-                      setIsSearchOpen(false);
-                      setSearchQuery("");
-                    }}
-                    className="w-full flex items-center justify-between p-2 rounded-lg text-left text-xs hover:bg-secondary transition group cursor-pointer"
-                  >
-                    <div>
-                      <p className="font-semibold text-foreground group-hover:text-accent">
-                        {item.title}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{item.category}</p>
-                    </div>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {t("admin.topbar.jump")} →
-                    </Badge>
-                  </button>
-                ))
-              ) : (
-                <div className="p-4 text-center text-xs text-muted-foreground">
-                  {t("admin.topbar.noMatches")}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+          <span className="flex items-center gap-2 truncate">
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t("admin.topbar.searchPlaceholder") || "Jump to queue, page, or action..."}</span>
+          </span>
+          <kbd className="hidden md:inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground shrink-0">
+            Ctrl K
+          </kbd>
+        </button>
       </div>
+
+      <Dialog open={isCommandOpen} onOpenChange={setIsCommandOpen}>
+        <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden bg-popover border-border">
+          <DialogTitle className="sr-only">Admin Command Palette</DialogTitle>
+          <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
+            <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+            <input
+              ref={commandInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSelectedIndex(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setSelectedIndex((prev) =>
+                    flattenedResults.length > 0 ? (prev + 1) % flattenedResults.length : 0,
+                  );
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSelectedIndex((prev) =>
+                    flattenedResults.length > 0
+                      ? (prev - 1 + flattenedResults.length) % flattenedResults.length
+                      : 0,
+                  );
+                } else if (e.key === "Enter" && flattenedResults[selectedIndex]) {
+                  e.preventDefault();
+                  executeCommandItem(flattenedResults[selectedIndex]);
+                }
+              }}
+              placeholder="Search queues, verification, reviews, categories, zones, or actions..."
+              className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-80 overflow-y-auto p-2 space-y-3">
+            {groupedCommandResults.length > 0 ? (
+              groupedCommandResults.map((group) => (
+                <div key={group.group} className="space-y-1">
+                  <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {group.group}
+                  </p>
+                  {group.items.map((item) => {
+                    const flatIdx = flattenedResults.findIndex((x) => x.id === item.id);
+                    const isSelected = flatIdx === selectedIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setSelectedIndex(flatIdx)}
+                        onClick={() => executeCommandItem(item)}
+                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer ${
+                          isSelected
+                            ? "bg-secondary text-foreground font-semibold"
+                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                        }`}
+                      >
+                        <span>{item.title}</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {item.actionId === "new_note" ? "Action" : "Open ↵"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))
+            ) : (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                {t("admin.topbar.noMatches") || "No matching admin pages or actions."}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border bg-secondary/40 px-3.5 py-2 text-[10px] text-muted-foreground">
+            <span>↑ ↓ navigate · ↵ select · Esc close</span>
+            <span className="font-mono capitalize">{adminRole.replaceAll("_", " ")}</span>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Right Actions: Language, + New Report (Note Taker), Profile ── */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -414,7 +510,7 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
         )}
 
         {/* Language Switcher Segmented Control */}
-        <div className="flex items-center bg-secondary rounded-lg p-0.5 border border-border/40">
+        <div className="hidden xs:flex items-center bg-secondary rounded-lg p-0.5 border border-border/40">
           {LANGS.map(({ code, label }) => (
             <button
               key={code}
@@ -430,16 +526,28 @@ export function TopBar({ adminName, adminRole }: TopBarProps) {
           ))}
         </div>
 
+        {/* Compact Mobile Command Palette Button (< sm) */}
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={() => setIsCommandOpen(true)}
+          className="sm:hidden h-8.5 w-8.5 border-border bg-card hover:bg-secondary shadow-2xs cursor-pointer shrink-0"
+          aria-label="Search queues and actions"
+        >
+          <Search className="w-3.5 h-3.5" />
+        </Button>
+
         {/* ── Contextual + New Report (Observation Note) Button ── */}
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={handleOpenReportModal}
-          className="h-8.5 gap-1.5 text-xs font-semibold border-border bg-card hover:bg-secondary shadow-2xs cursor-pointer"
+          className="h-8.5 gap-1.5 px-2.5 sm:px-3 text-xs font-semibold border-border bg-card hover:bg-secondary shadow-2xs cursor-pointer shrink-0"
         >
           <Plus className="w-3.5 h-3.5 text-accent" />
-          <span>{t("admin.topbar.newReport")}</span>
+          <span className="hidden sm:inline">{t("admin.topbar.newReport")}</span>
         </Button>
 
         {/* ── Profile Dropdown Button (Replaces Verification Button) ── */}

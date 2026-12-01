@@ -13,7 +13,7 @@ import {
   RiAlertLine,
   RiFlashlightFill,
 } from "@remixicon/react";
-import { getChapaReceiptUrl } from "@/lib/config";
+import { getPaymentReceiptHref } from "@/lib/config";
 import { cx } from "@/utils/cx";
 
 interface PaymentRecord {
@@ -26,6 +26,7 @@ interface PaymentRecord {
   jobStatus: string;
   paymentStatus: string;
   chapaRef?: string | null;
+  chapaReference?: string | null;
   createdAt: string | Date;
 }
 
@@ -158,7 +159,77 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile & Foldable Card Stack (< md) */}
+          <div className="md:hidden divide-y divide-separator-border">
+            {displayList.map((payment) => {
+              const canPay =
+                ["completed", "payment_pending"].includes(payment.jobStatus) &&
+                payment.paymentStatus !== "released";
+              const receiptHref = getPaymentReceiptHref({
+                paymentId: payment.paymentId,
+                chapaReference: payment.chapaReference,
+              });
+
+              return (
+                <div key={`${payment.jobId}-${payment.paymentId ?? "unpaid"}-card`} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-text-primary text-sm truncate">{payment.jobTitle}</p>
+                      <p className="text-caption-2 text-text-secondary mt-0.5">
+                        {payment.workerName} · {formatDate(payment.createdAt)}
+                      </p>
+                    </div>
+                    <StatusBadge status={payment.paymentStatus} />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 rounded-2xl bg-background-secondary-default p-3 text-xs">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-text-tertiary block">Total</span>
+                      <span className="font-bold text-text-primary tabular-nums">{formatMoney(payment.total)}</span>
+                    </div>
+                    <div className="text-end">
+                      <span className="text-[10px] uppercase tracking-wider text-text-tertiary block">Worker Net</span>
+                      <span className="font-semibold text-text-secondary tabular-nums">{formatMoney(payment.netAmount)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    {payment.paymentStatus === "released" && receiptHref ? (
+                      <a
+                        href={receiptHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-accent-600 hover:underline"
+                      >
+                        <RiReceiptLine className="size-3.5" />
+                        <span>Chapa Receipt</span>
+                      </a>
+                    ) : (
+                      <span className="font-mono text-[10px] text-text-tertiary truncate">
+                        {payment.chapaRef || "Awaiting verification"}
+                      </span>
+                    )}
+
+                    {canPay ? (
+                      <Link
+                        href={`/client/pay/${payment.jobId}`}
+                        className="inline-flex items-center gap-1 rounded-xl bg-accent-600 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition shrink-0"
+                      >
+                        <span>Pay</span>
+                        <RiArrowRightLine className="size-3.5" />
+                      </Link>
+                    ) : (
+                      <span className="text-caption-2 text-text-tertiary shrink-0">Settled</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tablet, Desktop & Smart Display Table (md and up) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-start text-caption-1-semibold">
               <thead className="bg-background-secondary-default border-b border-separator-border text-[10px] uppercase tracking-wider text-text-tertiary">
                 <tr>
@@ -174,6 +245,10 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                   const canPay =
                     ["completed", "payment_pending"].includes(payment.jobStatus) &&
                     payment.paymentStatus !== "released";
+                  const receiptHref = getPaymentReceiptHref({
+                    paymentId: payment.paymentId,
+                    chapaReference: payment.chapaReference,
+                  });
 
                   return (
                     <tr
@@ -189,9 +264,9 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                           {payment.chapaRef && (
                             <p className="font-mono text-[10px] text-text-tertiary">{payment.chapaRef}</p>
                           )}
-                          {payment.paymentStatus === "released" && (
+                          {payment.paymentStatus === "released" && receiptHref && (
                             <a
-                              href={getChapaReceiptUrl(payment.chapaRef || "")}
+                              href={receiptHref}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-accent-600 hover:underline pt-0.5"
@@ -234,6 +309,7 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

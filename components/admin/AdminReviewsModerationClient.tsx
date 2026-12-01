@@ -226,12 +226,12 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
         {filtered.map((r) => (
           <div
             key={r.id}
-            className={`rounded-xl border p-4 bg-card shadow-xs space-y-3 ${
+            className={`rounded-xl border border-border p-4 bg-card shadow-xs space-y-3 transition-colors duration-150 ${
               r.isHidden
-                ? "border-destructive/30 bg-destructive/5"
+                ? "border-l-4 border-l-destructive"
                 : r.isFlagged
-                  ? "border-warning/40"
-                  : "border-border"
+                  ? "border-l-4 border-l-warning"
+                  : ""
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
