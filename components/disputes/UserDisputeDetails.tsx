@@ -21,7 +21,6 @@ import {
   RiFolderShield2Line,
 } from "@remixicon/react";
 import { GOVERNANCE_APPEAL_WINDOW_DAYS } from "@/lib/governance-constants";
-import ParticipantEvidenceExportButton from "@/components/contract/ParticipantEvidenceExportButton";
 import DisputeResponseForm from "@/components/disputes/DisputeResponseForm";
 import DisputeEvidenceUploadForm from "@/components/disputes/DisputeEvidenceUploadForm";
 import { addDisputeEvidence, submitDisputeResponse } from "@/lib/actions/disputes";
@@ -233,8 +232,20 @@ export default function UserDisputeDetails({
         </div>
 
         {dispute?.contract_id && (
-          <div className="pt-1">
-            <ParticipantEvidenceExportButton contractId={dispute.contract_id} />
+          <div className="rounded-2xl border border-border-button-default bg-background-secondary-default p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <RiFolderShield2Line className="size-4 text-text-secondary shrink-0 mt-0.5" />
+              <p className="text-caption-1-semibold text-text-secondary leading-relaxed">
+                Certified FDRE court evidentiary dossiers are issued exclusively by DireSkill Super Admin governance upon official legal or arbitration request.
+              </p>
+            </div>
+            <Link
+              href={`/${role}/support/new`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border-button-default bg-background-primary-default px-3.5 py-2 text-caption-1-semibold font-bold text-text-primary hover:bg-background-primary-hover transition shrink-0 self-start sm:self-auto"
+            >
+              <span>Request via Support</span>
+              <RiExternalLinkLine className="size-3.5 text-text-tertiary" />
+            </Link>
           </div>
         )}
       </div>

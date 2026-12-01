@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { getAdminPrincipal } from "@/lib/admin-authorization";
 import { sql } from "@/lib/db";
 import { generateEvidencePdfBuffer } from "@/lib/evidence-pdf-generator";
 import { recordAuditEvent } from "@/lib/audit-ledger";
@@ -11,37 +11,17 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    const admin = await getAdminPrincipal();
+    if (!admin || admin.role !== "super_admin") {
+      return NextResponse.json(
+        { error: "Certified court evidence dossiers may only be accessed by an authorized Super Admin." },
+        { status: 403 },
+      );
     }
 
     const { id: contractId } = await params;
     const { searchParams } = new URL(req.url);
     const recordId = searchParams.get("recordId");
-
-    // Verify contract access
-    const contractRows = await sql`
-      SELECT id, client_id, worker_id, status
-      FROM contracts
-      WHERE id = ${contractId}
-      LIMIT 1
-    `;
-
-    if (contractRows.length === 0) {
-      return NextResponse.json({ error: "Contract not found." }, { status: 404 });
-    }
-
-    const contract = contractRows[0];
-    const isParticipant =
-      contract.client_id === session.user.id || contract.worker_id === session.user.id;
-
-    if (!isParticipant) {
-      return NextResponse.json(
-        { error: "Access denied. You are not a participant in this contract." },
-        { status: 403 },
-      );
-    }
 
     let recordRows: any[] = [];
     if (recordId) {
@@ -63,7 +43,7 @@ export async function GET(
 
     if (recordRows.length === 0) {
       return NextResponse.json(
-        { error: "No evidence dossier found. Please generate an evidence package first." },
+        { error: "No certified court evidence dossier found for this contract." },
         { status: 404 },
       );
     }
@@ -75,11 +55,6 @@ export async function GET(
       pdfBuffer = Buffer.from(record.pdf_base64, "base64");
     } else if (record.evidence_manifest) {
       pdfBuffer = await generateEvidencePdfBuffer(record.evidence_manifest as any);
-      await sql`
-        UPDATE court_evidence_records
-        SET pdf_base64 = ${pdfBuffer.toString("base64")}
-        WHERE id = ${record.id}
-      `;
     } else {
       return NextResponse.json({ error: "Evidence dossier contents missing." }, { status: 500 });
     }
@@ -88,9 +63,10 @@ export async function GET(
     const filename = `DireSkill-Evidence-Package-${safeCase}.pdf`;
 
     await recordAuditEvent({
-      actorType: "user",
-      userId: session.user.id,
-      action: "participant_evidence_pdf_downloaded",
+      actorType: "admin_employee",
+      adminEmployeeId: admin.id,
+      adminRole: admin.role,
+      action: "court_evidence_pdf_downloaded",
       module: "legal_compliance",
       targetType: "contract",
       targetId: contractId,
@@ -110,7 +86,7 @@ export async function GET(
       },
     });
   } catch (error: any) {
-    console.error("[PARTICIPANT_PDF_DOWNLOAD_ERROR]", error);
+    console.error("[EVIDENCE_PDF_DOWNLOAD_ERROR]", error);
     return NextResponse.json(
       { error: error?.message || "Failed to download evidence package." },
       { status: 500 },

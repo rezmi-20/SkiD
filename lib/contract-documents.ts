@@ -618,3 +618,52 @@ export async function activateContractAfterFullSignature(contractId: string) {
 
   return updatedRows[0];
 }
+
+export async function buildRedactedParticipantContractPdfBuffer(
+  contractId: string,
+  viewerRole: "client" | "worker",
+): Promise<Buffer | null> {
+  const rows = await sql`
+    SELECT
+      c.*,
+      j.client_id,
+      j.worker_id,
+      j.budget,
+      COALESCE(wp.skills[1], 'Skilled Professional') as worker_occupation,
+      cp.full_name as client_name,
+      cp.is_verified as client_verified,
+      cp.fin_last4 as client_fin_last4,
+      wp.full_name as worker_name,
+      wp.is_verified as worker_verified,
+      wp.fin_last4 as worker_fin_last4
+    FROM contracts c
+    JOIN jobs j ON c.job_id = j.id
+    LEFT JOIN client_profiles cp ON j.client_id = cp.user_id
+    LEFT JOIN worker_profiles wp ON j.worker_id = wp.user_id
+    WHERE c.id = ${contractId}
+    LIMIT 1
+  `;
+
+  if (rows.length === 0) return null;
+  const contract = rows[0];
+  if (!contract.qr_code_data_url || !contract.document_hash) return null;
+
+  const signatures = await sql`
+    SELECT cs.*, COALESCE(cp.full_name, wp.full_name, u.email) as name
+    FROM contract_signatures cs
+    JOIN users u ON cs.user_id = u.id
+    LEFT JOIN client_profiles cp ON cs.user_id = cp.user_id
+    LEFT JOIN worker_profiles wp ON cs.user_id = wp.user_id
+    WHERE cs.contract_id = ${contractId}
+    ORDER BY cs.signed_at ASC
+  `;
+
+  const redactedContract = {
+    ...contract,
+    client_phone: "Protected (Job ended)",
+    worker_phone: "Protected (Job ended)",
+    work_location: viewerRole === "worker" ? "Dire Dawa (Protected after completion)" : contract.work_location,
+  };
+
+  return buildContractPdfBuffer(redactedContract, signatures, contract.qr_code_data_url, contract.document_hash);
+}

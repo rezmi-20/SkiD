@@ -245,7 +245,19 @@ export async function getWorkerJobs() {
     // Fetch worker jobs, join client profiles and contracts
     return await sql`
       SELECT 
-        j.*,
+        j.id,
+        j.client_id,
+        j.worker_id,
+        j.title,
+        j.description,
+        j.budget,
+        j.status,
+        j.rejection_reason,
+        j.requested_date,
+        j.created_at,
+        j.updated_at,
+        CASE WHEN j.status IN ('completed', 'payment_pending', 'paid', 'closed', 'cancelled')
+          THEN 'Protected after job completion' ELSE j.location END as location,
         cp.full_name as client_name,
         CASE WHEN COALESCE(cp.is_verified, FALSE) = TRUE
           AND cp.verification_status = 'approved'

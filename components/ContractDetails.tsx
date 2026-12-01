@@ -42,7 +42,6 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
 import dynamic from "next/dynamic";
-import ParticipantEvidenceExportButton from "@/components/contract/ParticipantEvidenceExportButton";
 import { cx } from "@/utils/cx";
 
 const JobSiteMap = dynamic(() => import("@/components/contract/JobSiteMap"), {
@@ -478,6 +477,11 @@ export default function ContractDetails({ contract, userId }: Props) {
   const userHasSigned = isClient ? hasClientSigned : hasWorkerSigned;
   const signatureStatus = contract.signature_status || (isFullySigned ? "active" : hasClientSigned ? "pending_worker" : "pending_client");
   const contractStatus = contract.status || signatureStatus || "DRAFT";
+  const isJobEnded =
+    Boolean(contract.is_job_ended) ||
+    ["completed", "payment_pending", "paid", "closed", "cancelled"].includes(
+      String(contract.job_status || "").toLowerCase(),
+    );
   const termsStatus = contract.terms_status || "draft";
   const canSign =
     contractStatus === "READY_FOR_SIGNATURE" ||
@@ -878,7 +882,7 @@ export default function ContractDetails({ contract, userId }: Props) {
             </div>
             <div className="min-w-0 z-10">
               <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
-                {draftForm.workLocation || "Dire Dawa, ET"}
+                {!isClient && isJobEnded ? "Protected (Job Ended)" : draftForm.workLocation || "Dire Dawa, ET"}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate mt-0.5">
                 Physical Worksite
@@ -921,7 +925,7 @@ export default function ContractDetails({ contract, userId }: Props) {
         </section>
 
         {/* ── Active On-Site Location & Direct Call Banner ────────────────── */}
-        {contractStatus === "ACTIVE" && (
+        {contractStatus === "ACTIVE" && !isJobEnded && (
           <section className="rounded-3xl border border-[#45BA50]/30 bg-emerald-500/[0.06] dark:bg-[#45BA50]/10 p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1003,8 +1007,10 @@ export default function ContractDetails({ contract, userId }: Props) {
                   {contract.client_name || "Client"}
                 </p>
                 <p className="font-mono text-[10px] text-slate-400 dark:text-zinc-500">
-                  {contractStatus === "ACTIVE" && contract.client_phone
+                  {contractStatus === "ACTIVE" && !isJobEnded && contract.client_phone
                     ? `Tel: ${contract.client_phone}`
+                    : isJobEnded
+                    ? "Contact hidden (Job ended)"
                     : contract.client_masked_fin
                     ? `FIN: ${contract.client_masked_fin}`
                     : "Phone protected until signing"}
@@ -1046,8 +1052,10 @@ export default function ContractDetails({ contract, userId }: Props) {
                   {contract.worker_name || "Skilled Artisan"}
                 </p>
                 <p className="font-mono text-[10px] text-slate-400 dark:text-zinc-500">
-                  {contractStatus === "ACTIVE" && contract.worker_phone
+                  {contractStatus === "ACTIVE" && !isJobEnded && contract.worker_phone
                     ? `Tel: ${contract.worker_phone}`
+                    : isJobEnded
+                    ? "Contact hidden (Job ended)"
                     : contract.worker_masked_fin
                     ? `FIN: ${contract.worker_masked_fin}`
                     : "Phone protected until signing"}
@@ -1634,9 +1642,6 @@ export default function ContractDetails({ contract, userId }: Props) {
               qrCodeDataUrl={contract.qr_code_data_url}
               activatedAt={contract.activated_at}
             />
-
-            {/* Legal Evidence Export Package */}
-            <ParticipantEvidenceExportButton contractId={contract.id} />
           </aside>
 
         </section>

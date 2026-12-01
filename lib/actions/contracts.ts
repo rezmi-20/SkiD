@@ -716,9 +716,28 @@ export async function getContractForSigning(contractId: string) {
     const clientSigned = !!contract.client_signed_at;
     const workerSigned = !!contract.worker_signed_at;
     const contractStatus = contract.status || "DRAFT";
+    const isJobEnded = ["completed", "payment_pending", "paid", "closed", "cancelled"].includes(
+      String(contract.job_status || "").toLowerCase(),
+    );
+    const allowDirectSiteAccess = contractStatus === "ACTIVE" && !isJobEnded;
+
+    const sanitizedSnapshot =
+      isJobEnded && isWorker && contract.finalized_snapshot && typeof contract.finalized_snapshot === "object"
+        ? { ...contract.finalized_snapshot, workLocation: "Protected after job completion" }
+        : contract.finalized_snapshot;
 
     return {
       ...contract,
+      final_pdf_base64: undefined,
+      finalized_snapshot: sanitizedSnapshot,
+      client_phone: allowDirectSiteAccess ? contract.client_phone : null,
+      worker_phone: allowDirectSiteAccess ? contract.worker_phone : null,
+      client_latitude: allowDirectSiteAccess ? contract.client_latitude : null,
+      client_longitude: allowDirectSiteAccess ? contract.client_longitude : null,
+      worker_latitude: allowDirectSiteAccess ? contract.worker_latitude : null,
+      worker_longitude: allowDirectSiteAccess ? contract.worker_longitude : null,
+      work_location: isJobEnded && isWorker ? "Protected after job completion" : contract.work_location,
+      is_job_ended: isJobEnded,
       client_fin_last4: undefined,
       worker_fin_last4: undefined,
       client_masked_fin: maskFinLast4(contract.client_fin_last4),

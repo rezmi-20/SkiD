@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getAdminPrincipal, hasAdminPermission } from "@/lib/admin-authorization";
-import { ensureStoredContractPdf } from "@/lib/contract-documents";
+import { ensureStoredContractPdf, buildRedactedParticipantContractPdfBuffer } from "@/lib/contract-documents";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +68,8 @@ export async function GET(
         c.final_pdf_base64,
         c.document_hash,
         j.client_id,
-        j.worker_id
+        j.worker_id,
+        j.status as job_status
       FROM contracts c
       JOIN jobs j ON c.job_id = j.id
       WHERE c.id = ${id}
@@ -120,7 +121,23 @@ export async function GET(
       );
     }
 
-    const pdfBuffer = Buffer.from(contract.final_pdf_base64, "base64");
+    const isAdminViewer = Boolean(
+      admin && (admin.role === "super_admin" || hasAdminPermission(admin, "reports.read") || hasAdminPermission(admin, "disputes.read")),
+    );
+    const isEndedForParticipant =
+      !isAdminViewer &&
+      ["completed", "payment_pending", "paid", "closed", "cancelled"].includes(
+        String(contract.job_status || "").toLowerCase(),
+      );
+
+    let pdfBuffer: Buffer | null = null;
+    if (isEndedForParticipant) {
+      const viewerRole = session?.user?.id === contract.worker_id ? "worker" : "client";
+      pdfBuffer = await buildRedactedParticipantContractPdfBuffer(id, viewerRole);
+    }
+    if (!pdfBuffer) {
+      pdfBuffer = Buffer.from(contract.final_pdf_base64, "base64");
+    }
     const body = pdfBuffer.buffer.slice(pdfBuffer.byteOffset, pdfBuffer.byteOffset + pdfBuffer.byteLength) as ArrayBuffer;
 
     return new NextResponse(body, {

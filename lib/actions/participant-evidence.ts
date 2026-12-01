@@ -16,6 +16,31 @@ export interface ParticipantEvidenceResult {
 
 export async function requestParticipantEvidencePackage(
   contractId: string,
+  _purpose: string = "Personal Legal & Arbitration Records"
+): Promise<ParticipantEvidenceResult> {
+  const session = await auth();
+  if (session?.user?.id) {
+    await recordAuditEvent({
+      actorType: "user",
+      userId: session.user.id,
+      action: "participant_evidence_self_export_blocked",
+      module: "legal_compliance",
+      targetType: "contract",
+      targetId: contractId,
+      highRisk: false,
+      reason: "Self-service certified court evidence dossier export is restricted to Super Admin governance.",
+    }).catch(() => undefined);
+  }
+
+  return {
+    success: false,
+    error: "Certified FDRE court evidentiary dossiers can only be issued by an authorized DireSkill Super Admin upon formal request.",
+  };
+}
+
+// Keep unused imports referenced if any helper below relies on them in future admin migrations.
+export async function _deprecatedParticipantEvidenceGenerator(
+  contractId: string,
   purpose: string = "Personal Legal & Arbitration Records"
 ): Promise<ParticipantEvidenceResult> {
   const session = await auth();
