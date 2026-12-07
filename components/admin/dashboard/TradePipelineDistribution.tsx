@@ -36,7 +36,7 @@ export function TradePipelineDistribution({
   const items = stages && stages.length > 0 ? stages : defaultStages;
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoaded(true), 200);
+    const timer = setTimeout(() => setIsLoaded(true), 150);
     return () => clearTimeout(timer);
   }, []);
 
@@ -53,7 +53,7 @@ export function TradePipelineDistribution({
       className="h-full bg-card border border-border rounded-2xl shadow-xs p-5 flex flex-col justify-between animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100"
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 mb-4">
+      <div className="flex items-start justify-between gap-2 mb-5">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-7 h-7 rounded-lg bg-secondary text-muted-foreground flex items-center justify-center shrink-0">
             <BarChart2 className="w-4 h-4" />
@@ -82,13 +82,19 @@ export function TradePipelineDistribution({
       </div>
 
       {/* Horizontal Bars Plot Area */}
-      <div className="flex-1 flex flex-col justify-center">
-        {/* Top Percentage Axis */}
-        <div className="grid grid-cols-[106px_1fr_36px] items-end mb-2">
+      <div className="flex-1 flex flex-col justify-center py-1">
+        {/* Top Percentage Axis — ticks centered directly above vertical dashed gridlines */}
+        <div className="grid grid-cols-[120px_1fr_40px] sm:grid-cols-[152px_1fr_44px] items-end mb-2">
           <div />
-          <div className="flex items-center justify-between text-[10.5px] text-muted-foreground tabular-nums">
+          <div className="relative h-4">
             {ticks.map((tick) => (
-              <span key={tick}>{tick === 0 ? "0" : `${tick}%`}</span>
+              <span
+                key={tick}
+                style={{ left: `${tick}%` }}
+                className="absolute top-0 -translate-x-1/2 text-[10.5px] text-muted-foreground tabular-nums whitespace-nowrap"
+              >
+                {tick === 0 ? "0" : `${tick}%`}
+              </span>
             ))}
           </div>
           <div />
@@ -96,7 +102,7 @@ export function TradePipelineDistribution({
 
         {/* Bars & Vertical Dashed Gridlines */}
         <div className="relative">
-          <div className="grid grid-cols-[106px_1fr_36px] absolute inset-0 pointer-events-none">
+          <div className="grid grid-cols-[120px_1fr_40px] sm:grid-cols-[152px_1fr_44px] absolute inset-0 pointer-events-none">
             <div />
             <div className="relative border-l border-border">
               {ticks.slice(1).map((tick) => (
@@ -110,7 +116,7 @@ export function TradePipelineDistribution({
             <div />
           </div>
 
-          <div className="relative space-y-3 py-1.5">
+          <div className="relative space-y-3.5 py-2">
             {items.map((stage, index) => {
               const isSelected =
                 selectedTrade !== "All" &&
@@ -127,7 +133,7 @@ export function TradePipelineDistribution({
                   onMouseLeave={() => setHoveredTrade(null)}
                   onClick={() => onSelectTrade?.(isSelected ? "All" : stage.name)}
                   aria-pressed={isSelected}
-                  className={`w-full grid grid-cols-[106px_1fr_36px] items-center group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent,#0066CC)]/35 rounded-lg ${
+                  className={`w-full grid grid-cols-[120px_1fr_40px] sm:grid-cols-[152px_1fr_44px] items-center group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent,#0066CC)]/35 rounded-lg ${
                     onSelectTrade ? "cursor-pointer" : "cursor-default"
                   }`}
                 >
@@ -135,29 +141,29 @@ export function TradePipelineDistribution({
                     className={`text-[12px] pr-3 text-right truncate transition-colors ${
                       isSelected || isHovered
                         ? "text-[var(--admin-accent,#0066CC)] font-semibold"
-                        : "text-foreground/80 font-medium"
+                        : "text-foreground/85 font-medium"
                     }`}
                   >
                     {stage.name}
                   </span>
 
-                  <div className="relative h-6 flex items-center">
+                  <div className="relative h-7 flex items-center bg-secondary/20 rounded-r-lg">
                     <div
                       style={{
                         width: `${widthPercent}%`,
                         transitionDelay: `${index * 60}ms`,
                       }}
-                      className={`h-[21px] rounded-r-lg transition-all duration-500 ease-out ${
+                      className={`h-full rounded-r-lg transition-all duration-500 ease-out ${
                         isSelected
                           ? "bg-gradient-to-r from-[#45BA50] to-[#22C55E] shadow-[0_3px_10px_rgba(69,186,80,0.28)]"
                           : isHovered
                             ? "bg-gradient-to-r from-[var(--admin-accent,#0066CC)] to-[#60A5FA]"
-                            : "bg-gradient-to-r from-[var(--admin-accent,#0066CC)]/60 to-[#93C5FD]/85 dark:from-[var(--admin-accent,#4D9CFF)]/55 dark:to-[#60A5FA]/80"
+                            : "bg-gradient-to-r from-[var(--admin-accent,#0066CC)]/65 to-[#93C5FD]/90 dark:from-[var(--admin-accent,#4D9CFF)]/60 dark:to-[#60A5FA]/85"
                       }`}
                     />
                   </div>
 
-                  <span className="ps-2 text-[11px] font-semibold tabular-nums text-muted-foreground text-right">
+                  <span className="ps-2.5 text-[11.5px] font-semibold tabular-nums text-muted-foreground text-right">
                     {stage.value}%
                   </span>
                 </button>
@@ -169,22 +175,28 @@ export function TradePipelineDistribution({
 
       {/* Contextual Metric & Total Pipeline Value Footer */}
       <div className="mt-4 pt-3 border-t border-border space-y-2">
-        {activeMetric && (
-          <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-            <span className="font-semibold text-foreground truncate pr-2">
-              {activeMetric.name} ·{" "}
-              <span className="tabular-nums text-[var(--admin-accent,#0066CC)]">
-                {activeMetric.value}%
-              </span>{" "}
-              {t("adminExtra.dash.shareLabel")}
+        <div className="flex items-center justify-between text-[12px] text-muted-foreground min-h-[20px]">
+          {activeMetric ? (
+            <>
+              <span className="font-semibold text-foreground truncate pr-2">
+                {activeMetric.name} ·{" "}
+                <span className="tabular-nums text-[var(--admin-accent,#0066CC)]">
+                  {activeMetric.value}%
+                </span>{" "}
+                {t("adminExtra.dash.shareLabel")}
+              </span>
+              <span className="tabular-nums shrink-0 font-medium text-foreground">
+                {activeMetric.count === 1
+                  ? t("adminExtra.dash.proSingle", { count: activeMetric.count })
+                  : t("adminExtra.dash.prosCount", { count: activeMetric.count })}
+              </span>
+            </>
+          ) : (
+            <span className="text-[11.5px] text-muted-foreground">
+              {t("adminExtra.dash.tradesClickSub")}
             </span>
-            <span className="tabular-nums shrink-0">
-              {activeMetric.count === 1
-                ? t("adminExtra.dash.proSingle", { count: activeMetric.count })
-                : t("adminExtra.dash.prosCount", { count: activeMetric.count })}
-            </span>
-          </div>
-        )}
+          )}
+        </div>
         <div className="flex items-center justify-between">
           <span className="text-[12.5px] text-muted-foreground">
             {t("adminExtra.dash.activeContractsVal")}
