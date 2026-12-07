@@ -26,6 +26,7 @@ import {
   Clock,
 } from "lucide-react";
 import { LiquidWaveGauge } from "./charts/LiquidWaveGauge";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { useLanguage } from "@/context/LanguageContext";
 import { toClientDisplayStatus } from "@/lib/client-verification-shared";
 import { sendClientVerificationReminder } from "@/lib/client-verification-reminders";
@@ -308,44 +309,56 @@ export function ClientsManagementClient({
 
           {/* Breakdown cards - Zero fake dots */}
           <div className="md:col-span-7 grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-secondary/40 border border-border">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-foreground font-semibold">
-                  {t("admin.clients.breakdown.verifiedFayda")}
-                </span>
-                <span className="font-mono font-bold text-success text-sm">{counts.approved}</span>
+            <div className="relative overflow-hidden p-3.5 rounded-xl bg-secondary/40 border border-border">
+              <SidebarWaveBackdrop variant="brand" className="h-16 opacity-35 dark:opacity-20" />
+              <div className="relative z-10">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-foreground font-semibold">
+                    {t("admin.clients.breakdown.verifiedFayda")}
+                  </span>
+                  <span className="font-mono font-bold text-success text-sm">{counts.approved}</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.verifiedFaydaDesc")}</p>
               </div>
-              <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.verifiedFaydaDesc")}</p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-secondary/40 border border-border">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-foreground font-semibold">
-                  {t("admin.clients.breakdown.pendingKyc")}
-                </span>
-                <span className="font-mono font-bold text-warning text-sm">{counts.pending}</span>
+            <div className="relative overflow-hidden p-3.5 rounded-xl bg-secondary/40 border border-border">
+              <SidebarWaveBackdrop variant="admin" className="h-16 opacity-35 dark:opacity-20" />
+              <div className="relative z-10">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-foreground font-semibold">
+                    {t("admin.clients.breakdown.pendingKyc")}
+                  </span>
+                  <span className="font-mono font-bold text-warning text-sm">{counts.pending}</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.pendingKycDesc")}</p>
               </div>
-              <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.pendingKycDesc")}</p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-secondary/40 border border-border">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-foreground font-semibold">
-                  {t("admin.clients.breakdown.notStarted")}
-                </span>
-                <span className="font-mono font-bold text-muted-foreground text-sm">{counts.not_started}</span>
+            <div className="relative overflow-hidden p-3.5 rounded-xl bg-secondary/40 border border-border">
+              <SidebarWaveBackdrop variant="brand" className="h-16 opacity-35 dark:opacity-20" />
+              <div className="relative z-10">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-foreground font-semibold">
+                    {t("admin.clients.breakdown.notStarted")}
+                  </span>
+                  <span className="font-mono font-bold text-muted-foreground text-sm">{counts.not_started}</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.notStartedDesc")}</p>
               </div>
-              <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.notStartedDesc")}</p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-secondary/40 border border-border">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-foreground font-semibold">
-                  {t("admin.clients.breakdown.suspended")}
-                </span>
-                <span className="font-mono font-bold text-destructive text-sm">{counts.suspended}</span>
+            <div className="relative overflow-hidden p-3.5 rounded-xl bg-secondary/40 border border-border">
+              <SidebarWaveBackdrop variant="admin" className="h-16 opacity-35 dark:opacity-20" />
+              <div className="relative z-10">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-foreground font-semibold">
+                    {t("admin.clients.breakdown.suspended")}
+                  </span>
+                  <span className="font-mono font-bold text-destructive text-sm">{counts.suspended}</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.suspendedDesc")}</p>
               </div>
-              <p className="text-[11px] text-muted-foreground">{t("admin.clients.breakdown.suspendedDesc")}</p>
             </div>
           </div>
         </div>

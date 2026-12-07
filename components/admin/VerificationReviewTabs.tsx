@@ -247,45 +247,57 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
       {/* 2. Verification Metric Strip (Clean elevated cards) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.pendingReview")}</p>
-            <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{pendingTotal}</p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center">
-            <Clock className="w-4 h-4" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.verifiedAccounts")}</p>
-            <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{verifiedTotal}</p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-success/10 text-success flex items-center justify-center">
-            <ShieldCheck className="w-4 h-4" />
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.pendingReview")}</p>
+              <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{pendingTotal}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.faydaOnFile")}</p>
-            <p className="text-xl font-bold text-foreground mt-1 tabular-nums">
-              {faydaOnFile} / {totalAccounts}
-            </p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
-            <Fingerprint className="w-4 h-4" />
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.verifiedAccounts")}</p>
+              <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{verifiedTotal}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-success/10 text-success flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.reviewSla")}</p>
-            <p className="text-xl font-bold text-foreground mt-1">{t("adminExtra.verifTabs.slaVal")}</p>
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.faydaOnFile")}</p>
+              <p className="text-xl font-bold text-foreground mt-1 tabular-nums">
+                {faydaOnFile} / {totalAccounts}
+              </p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
+              <Fingerprint className="w-4 h-4" />
+            </div>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-secondary text-muted-foreground flex items-center justify-center">
-            <CheckCircle2 className="w-4 h-4" />
+        </div>
+
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.reviewSla")}</p>
+              <p className="text-xl font-bold text-foreground mt-1">{t("adminExtra.verifTabs.slaVal")}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-secondary text-muted-foreground flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
           </div>
         </div>
       </div>

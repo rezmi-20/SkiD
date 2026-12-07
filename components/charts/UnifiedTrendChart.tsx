@@ -1,8 +1,32 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { BarChart2 } from "lucide-react";
 import { SidebarWaveBackdrop } from "@/components/admin/SidebarWaveBackdrop";
+
+function useContainerWidth(defaultWidth = 760) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(defaultWidth);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const updateWidth = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) setWidth(next);
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
+
+  return { ref, width: Math.max(320, width) };
+}
 
 /**
  * Generates an SVG cubic bezier smooth curve path through valid points,
@@ -109,12 +133,12 @@ export function UnifiedBarSplineChart({
 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const { ref: containerRef, width } = useContainerWidth(820);
 
   const accentHex =
     barTheme === "brand" ? "#45BA50" : "var(--admin-accent, #0066CC)";
 
-  const width = 680;
-  const height = 224;
+  const height = 220;
   const hasRightAxis = Boolean(lineKey && !sharePrimaryAxis);
   const pad = { top: 18, right: hasRightAxis ? 42 : 18, bottom: 30, left: 48 };
   const plotW = width - pad.left - pad.right;
@@ -270,10 +294,12 @@ export function UnifiedBarSplineChart({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="w-full">
+          <div ref={containerRef} className="w-full">
             <svg
               viewBox={`0 0 ${width} ${height}`}
-              className="w-full h-auto block overflow-visible"
+              width="100%"
+              height={height}
+              className="block overflow-visible"
               role="img"
               aria-label={title}
             >
@@ -562,9 +588,9 @@ export function UnifiedGroupedBarChart({
   const uid = useId().replace(/:/g, "");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const { ref: containerRef, width } = useContainerWidth(560);
 
-  const width = 560;
-  const height = 224;
+  const height = 220;
   const pad = { top: 18, right: 16, bottom: 30, left: 50 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
@@ -627,10 +653,12 @@ export function UnifiedGroupedBarChart({
           </div>
         </div>
 
-        <div className="w-full">
+        <div ref={containerRef} className="w-full">
           <svg
             viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-auto block overflow-visible"
+            width="100%"
+            height={height}
+            className="block overflow-visible"
             role="img"
             aria-label={title}
           >

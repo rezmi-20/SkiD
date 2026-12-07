@@ -112,24 +112,36 @@ export function AdminSupportQueueClient({ initialTickets }: Props) {
 
       {/* 2. KPI Summary Cards (deals.tsx / forecasting.tsx pattern) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-muted-foreground">{t("admin.support.kpi.open")}</p>
-          <p className="text-2xl font-bold tracking-tight text-foreground font-mono mt-1">{counts.open}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-muted-foreground">{t("admin.support.kpi.open")}</p>
+            <p className="text-2xl font-bold tracking-tight text-foreground font-mono mt-1">{counts.open}</p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("admin.support.kpi.inProgress")}</p>
-          <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono mt-1">{counts.in_progress}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("admin.support.kpi.inProgress")}</p>
+            <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono mt-1">{counts.in_progress}</p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{t("admin.support.kpi.escalated")}</p>
-          <p className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400 font-mono mt-1">{counts.escalated}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{t("admin.support.kpi.escalated")}</p>
+            <p className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400 font-mono mt-1">{counts.escalated}</p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{t("admin.support.kpi.resolved")}</p>
-          <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono mt-1">{counts.resolved}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{t("admin.support.kpi.resolved")}</p>
+            <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono mt-1">{counts.resolved}</p>
+          </div>
         </div>
       </div>
 

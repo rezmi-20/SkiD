@@ -211,9 +211,10 @@ export function ContractsOversightClient({ initialContracts }: Props) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card
           onClick={() => setFilter("all")}
-          className={cn("border-border bg-card shadow-xs cursor-pointer transition hover:border-accent/40", filter === "all" && "ring-1 ring-accent/40")}
+          className={cn("relative overflow-hidden border-border bg-card shadow-xs cursor-pointer transition hover:border-accent/40", filter === "all" && "ring-1 ring-accent/40")}
         >
-          <CardContent className="p-4">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.contracts.kpi.total")}</p>
@@ -229,9 +230,10 @@ export function ContractsOversightClient({ initialContracts }: Props) {
 
         <Card
           onClick={() => setFilter("executed")}
-          className={cn("border-border bg-card shadow-xs cursor-pointer transition hover:border-emerald-500/40", filter === "executed" && "ring-1 ring-emerald-500/40")}
+          className={cn("relative overflow-hidden border-border bg-card shadow-xs cursor-pointer transition hover:border-emerald-500/40", filter === "executed" && "ring-1 ring-emerald-500/40")}
         >
-          <CardContent className="p-4">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.contracts.kpi.executed")}</p>
@@ -247,9 +249,10 @@ export function ContractsOversightClient({ initialContracts }: Props) {
 
         <Card
           onClick={() => setFilter("pending")}
-          className={cn("border-border bg-card shadow-xs cursor-pointer transition hover:border-amber-500/40", filter === "pending" && "ring-1 ring-amber-500/40")}
+          className={cn("relative overflow-hidden border-border bg-card shadow-xs cursor-pointer transition hover:border-amber-500/40", filter === "pending" && "ring-1 ring-amber-500/40")}
         >
-          <CardContent className="p-4">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.contracts.kpi.pending")}</p>
@@ -263,8 +266,9 @@ export function ContractsOversightClient({ initialContracts }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card shadow-xs">
-          <CardContent className="p-4">
+        <Card className="relative overflow-hidden border-border bg-card shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.contracts.kpi.escrow")}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -81,6 +81,25 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
   const [range, setRange] = useState<"6M" | "12M">("6M");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(720);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) setContainerWidth(next);
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
 
   const sourceData = data && data.length > 0 ? data : defaultData;
   const displayData = useMemo(() => {
@@ -88,8 +107,8 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
     return sourceData.slice(-12);
   }, [sourceData, range]);
 
-  const width = 680;
-  const height = 215;
+  const width = Math.max(320, containerWidth);
+  const height = 216;
   const pad = { top: 18, right: 42, bottom: 28, left: 46 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
@@ -184,12 +203,14 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
         </div>
       </div>
 
-      {/* Full-Width Responsive SVG Plot */}
+      {/* Full-Width Compact Responsive SVG Plot */}
       <div className="relative flex-1 flex flex-col justify-between gap-2">
-        <div className="w-full">
+        <div ref={containerRef} className="w-full">
           <svg
             viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-auto block overflow-visible"
+            width="100%"
+            height={height}
+            className="block overflow-visible"
             role="img"
             aria-label={t("adminExtra.dash.escrowTitle")}
           >

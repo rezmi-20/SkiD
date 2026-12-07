@@ -93,63 +93,75 @@ export default function AdminPaymentReportsContent({ report }: { report: AdminPa
       {/* 2. Top Summary KPI Cards (Reference layout) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Gross Escrow Volume */}
-        <div className="rounded-xl p-4 bg-card border border-accent/40 shadow-xs transition-all duration-200">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-medium">{t("admin.payments.kpi.grossVolume")}</span>
-            <div className="p-1.5 rounded-lg bg-accent/10 text-accent">
-              <Coins className="w-4 h-4" />
+        <div className="relative overflow-hidden rounded-xl p-4 bg-card border border-accent/40 shadow-xs transition-all duration-200">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-45 dark:opacity-25" />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between text-muted-foreground mb-2">
+              <span className="text-xs font-medium">{t("admin.payments.kpi.grossVolume")}</span>
+              <div className="p-1.5 rounded-lg bg-accent/10 text-accent">
+                <Coins className="w-4 h-4" />
+              </div>
             </div>
+            <div className="text-2xl font-bold text-foreground font-mono">
+              {formatMoney(report.totals.grossVolume)}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">{t("adminExtra.payments.throughput")}</p>
           </div>
-          <div className="text-2xl font-bold text-foreground font-mono">
-            {formatMoney(report.totals.grossVolume)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">{t("adminExtra.payments.throughput")}</p>
         </div>
 
         {/* Card 2: Artisan Payouts Released */}
-        <div className="rounded-xl p-4 bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-medium">{t("admin.payments.kpi.released")}</span>
-            <div className="p-1.5 rounded-lg bg-success/10 text-success">
-              <ShieldCheck className="w-4 h-4" />
+        <div className="relative overflow-hidden rounded-xl p-4 bg-card border border-border shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between text-muted-foreground mb-2">
+              <span className="text-xs font-medium">{t("admin.payments.kpi.released")}</span>
+              <div className="p-1.5 rounded-lg bg-success/10 text-success">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
             </div>
+            <div className="text-2xl font-bold text-foreground font-mono">
+              {formatMoney(report.totals.workerPayouts)}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {report.totals.releasedCount} settled releases
+            </p>
           </div>
-          <div className="text-2xl font-bold text-foreground font-mono">
-            {formatMoney(report.totals.workerPayouts)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {report.totals.releasedCount} settled releases
-          </p>
         </div>
 
         {/* Card 3: Platform Commission (10%) */}
-        <div className="rounded-xl p-4 bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-medium">{t("admin.payments.kpi.commission")}</span>
-            <div className="p-1.5 rounded-lg bg-accent/10 text-accent">
-              <TrendingUp className="w-4 h-4" />
+        <div className="relative overflow-hidden rounded-xl p-4 bg-card border border-border shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between text-muted-foreground mb-2">
+              <span className="text-xs font-medium">{t("admin.payments.kpi.commission")}</span>
+              <div className="p-1.5 rounded-lg bg-accent/10 text-accent">
+                <TrendingUp className="w-4 h-4" />
+              </div>
             </div>
+            <div className="text-2xl font-bold text-foreground font-mono">
+              {formatMoney(report.totals.commissionRevenue)}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">{t("adminExtra.pay.retained10")}</p>
           </div>
-          <div className="text-2xl font-bold text-foreground font-mono">
-            {formatMoney(report.totals.commissionRevenue)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">{t("adminExtra.pay.retained10")}</p>
         </div>
 
         {/* Card 4: In Escrow Custody */}
-        <div className="rounded-xl p-4 bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-medium">{t("admin.payments.kpi.inCustody")}</span>
-            <div className="p-1.5 rounded-lg bg-warning/10 text-warning">
-              <Clock className="w-4 h-4" />
+        <div className="relative overflow-hidden rounded-xl p-4 bg-card border border-border shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <div className="flex items-center justify-between text-muted-foreground mb-2">
+              <span className="text-xs font-medium">{t("admin.payments.kpi.inCustody")}</span>
+              <div className="p-1.5 rounded-lg bg-warning/10 text-warning">
+                <Clock className="w-4 h-4" />
+              </div>
             </div>
+            <div className="text-2xl font-bold text-foreground font-mono">
+              {formatMoney(inEscrowCustody)}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {report.totals.pendingCount} milestone holds
+            </p>
           </div>
-          <div className="text-2xl font-bold text-foreground font-mono">
-            {formatMoney(inEscrowCustody)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {report.totals.pendingCount} milestone holds
-          </p>
         </div>
       </div>
 

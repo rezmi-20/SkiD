@@ -132,19 +132,28 @@ export function AdminAppealsClient({
 
       {/* 2. KPI Summary Cards (deals.tsx / forecasting.tsx pattern) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-muted-foreground">{t("admin.appeals.kpi.total")}</p>
-          <p className="text-2xl font-bold tracking-tight text-foreground font-mono mt-1">{counts.all}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-muted-foreground">{t("admin.appeals.kpi.total")}</p>
+            <p className="text-2xl font-bold tracking-tight text-foreground font-mono mt-1">{counts.all}</p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("admin.appeals.kpi.pending")}</p>
-          <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono mt-1">{counts.pending}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("admin.appeals.kpi.pending")}</p>
+            <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono mt-1">{counts.pending}</p>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{t("admin.appeals.kpi.resolved")}</p>
-          <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono mt-1">{counts.resolved}</p>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10">
+            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{t("admin.appeals.kpi.resolved")}</p>
+            <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono mt-1">{counts.resolved}</p>
+          </div>
         </div>
       </div>
 

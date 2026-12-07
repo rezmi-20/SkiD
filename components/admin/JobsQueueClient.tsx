@@ -214,8 +214,9 @@ export function JobsQueueClient({ initialJobs }: Props) {
 
       {/* ── 2. Top KPI Summary Cards (deals.tsx & forecasting.tsx exact style) ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-border bg-card shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="relative overflow-hidden border-border bg-card shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.total")}</p>
               <p className="text-2xl font-bold font-mono text-foreground mt-0.5">{jobs.length}</p>
@@ -227,8 +228,9 @@ export function JobsQueueClient({ initialJobs }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="relative overflow-hidden border-border bg-card shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.active")}</p>
               <p className="text-2xl font-bold font-mono text-foreground mt-0.5">{counts.in_progress}</p>
@@ -240,8 +242,9 @@ export function JobsQueueClient({ initialJobs }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="relative overflow-hidden border-border bg-card shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.completed")}</p>
               <p className="text-2xl font-bold font-mono text-emerald-500 mt-0.5">{counts.completed}</p>
@@ -253,8 +256,9 @@ export function JobsQueueClient({ initialJobs }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="relative overflow-hidden border-border bg-card shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <CardContent className="relative z-10 p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.disputed")}</p>
               <p className="text-2xl font-bold font-mono text-rose-500 mt-0.5">{counts.disputed}</p>

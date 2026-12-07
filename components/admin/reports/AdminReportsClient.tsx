@@ -45,6 +45,7 @@ import {
   UnifiedBarSplineChart,
   UnifiedGroupedBarChart,
 } from "@/components/charts/UnifiedTrendChart";
+import { SidebarWaveBackdrop } from "../SidebarWaveBackdrop";
 
 export interface GovernanceData {
   period: string;
@@ -488,9 +489,13 @@ export function AdminReportsClient({
             trend: "-12%",
             trendUp: false,
           },
-        ].map((stat) => (
-          <Card key={stat.label} className="border-border bg-card shadow-xs">
-            <CardContent className="p-4">
+        ].map((stat, idx) => (
+          <Card key={stat.label} className="relative overflow-hidden border-border bg-card shadow-xs">
+            <SidebarWaveBackdrop
+              variant={idx % 2 === 1 ? "brand" : "admin"}
+              className="h-20 opacity-40 dark:opacity-22"
+            />
+            <CardContent className="relative z-10 p-4">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>

@@ -17,6 +17,7 @@ import FadeContent from "@/components/ui/fade-content";
 import { useFeedback } from "@/components/ui/feedback";
 import { moderateReviewAction, type AdminReviewRow } from "@/lib/actions/reviews";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 
 interface Props {
   initialReviews: AdminReviewRow[];
@@ -156,12 +157,18 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
           { key: "flagged", label: t("adminExtra.reviews.kpi.flagged"), val: counts.flagged },
           { key: "hidden", label: t("adminExtra.reviews.kpi.hidden"), val: counts.hidden },
           { key: "visible", label: t("adminExtra.reviews.kpi.visible"), val: counts.visible },
-        ].map((card) => (
-          <div key={card.key} className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {card.label}
-            </p>
-            <p className="text-2xl font-bold font-mono text-foreground mt-1">{card.val}</p>
+        ].map((card, idx) => (
+          <div key={card.key} className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+            <SidebarWaveBackdrop
+              variant={idx % 2 === 1 ? "brand" : "admin"}
+              className="h-20 opacity-40 dark:opacity-22"
+            />
+            <div className="relative z-10">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {card.label}
+              </p>
+              <p className="text-2xl font-bold font-mono text-foreground mt-1">{card.val}</p>
+            </div>
           </div>
         ))}
       </div>

@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
 import { triggerCsvDownload } from "@/lib/admin-analytics";
 import { CopyBadge } from "./ui/CopyBadge";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import {
   ShieldCheck,
   Search,
@@ -219,45 +220,54 @@ export function AdminAuditClient({
 
       {/* 2. Quick Stat Cards (deals.tsx metric cards style) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("admin.audit.kpi.total")}
-            </p>
-            <p className="text-2xl font-bold tracking-tight text-foreground mt-0.5">
-              {totalCount.toLocaleString()}
-            </p>
-          </div>
-          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
-            <FileText className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("admin.audit.table.module")}
-            </p>
-            <p className="text-2xl font-bold tracking-tight text-foreground mt-0.5">
-              {params.module ? params.module.toUpperCase() : t("admin.audit.allModules")}
-            </p>
-          </div>
-          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
-            <Layers className="h-5 w-5" />
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("admin.audit.kpi.total")}
+              </p>
+              <p className="text-2xl font-bold tracking-tight text-foreground mt-0.5">
+                {totalCount.toLocaleString()}
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
+              <FileText className="h-5 w-5" />
+            </div>
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("admin.audit.table.timestamp")}
-            </p>
-            <p className="text-base font-semibold text-foreground mt-1">
-              {entries.length > 0 ? formatDate(entries[0].created_at) : "—"}
-            </p>
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("admin.audit.table.module")}
+              </p>
+              <p className="text-2xl font-bold tracking-tight text-foreground mt-0.5">
+                {params.module ? params.module.toUpperCase() : t("admin.audit.allModules")}
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
+              <Layers className="h-5 w-5" />
+            </div>
           </div>
-          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
-            <Activity className="h-5 w-5" />
+        </div>
+
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("admin.audit.table.timestamp")}
+              </p>
+              <p className="text-base font-semibold text-foreground mt-1">
+                {entries.length > 0 ? formatDate(entries[0].created_at) : "—"}
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground">
+              <Activity className="h-5 w-5" />
+            </div>
           </div>
         </div>
       </div>

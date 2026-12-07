@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import FadeContent from "@/components/ui/fade-content";
 import { DisputeReviewDrawer, DisputeQueueItem } from "./admin/disputes/DisputeReviewDrawer";
+import { SidebarWaveBackdrop } from "./admin/SidebarWaveBackdrop";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface DisputeRow {
@@ -238,53 +239,65 @@ export default function AdminDisputesContent({ initialDisputes }: { initialDispu
 
       {/* 2. Top Metric Cards (Elevated, Hairline borders) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.active")}</p>
-            <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{activeDisputesCount}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.activeDesc")}</p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center">
-            <Clock className="w-4 h-4" />
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.active")}</p>
+              <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{activeDisputesCount}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.activeDesc")}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.escrowHold")}</p>
-            <p className="text-xl font-bold font-mono text-accent mt-1 tabular-nums">
-              ETB {totalDisputedEscrow.toLocaleString()}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.escrowHoldDesc")}</p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
-            <Coins className="w-4 h-4" />
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.escrowHold")}</p>
+              <p className="text-xl font-bold font-mono text-accent mt-1 tabular-nums">
+                ETB {totalDisputedEscrow.toLocaleString()}
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.escrowHoldDesc")}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
+              <Coins className="w-4 h-4" />
+            </div>
           </div>
         </div>
 
         <button
           type="button"
           onClick={() => setQueue("escalated")}
-          className="bg-card border border-border rounded-xl p-4 flex items-center justify-between text-left hover:border-destructive/40 transition cursor-pointer"
+          className="relative overflow-hidden bg-card border border-border rounded-xl p-4 text-left hover:border-destructive/40 transition cursor-pointer"
         >
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.escalated")}</p>
-            <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{counts.escalated}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.escalatedDesc")}</p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
-            <AlertTriangle className="w-4 h-4" />
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.escalated")}</p>
+              <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{counts.escalated}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.escalatedDesc")}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
           </div>
         </button>
 
-        <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.resolved")}</p>
-            <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{resolvedTotal}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.resolvedDesc")}</p>
-          </div>
-          <div className="w-9 h-9 rounded-lg bg-success/10 text-success flex items-center justify-center">
-            <CheckCircle2 className="w-4 h-4" />
+        <div className="relative overflow-hidden bg-card border border-border rounded-xl p-4">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">{t("admin.disputes.kpi.resolved")}</p>
+              <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{resolvedTotal}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{t("admin.disputes.kpi.resolvedDesc")}</p>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-success/10 text-success flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
           </div>
         </div>
       </div>
