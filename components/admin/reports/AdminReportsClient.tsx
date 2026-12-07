@@ -605,7 +605,7 @@ export function AdminReportsClient({
                   type="monotone"
                   dataKey="target"
                   stroke="currentColor"
-                  className="text-muted-foreground/60"
+                  className="text-muted-foreground"
                   strokeDasharray="5 5"
                   fill="none"
                   strokeWidth={1.5}

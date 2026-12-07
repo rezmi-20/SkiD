@@ -144,7 +144,7 @@
     --md-sys-color-surface: #121212;
     --md-sys-color-on-surface: #F0F2F5;
     --md-sys-color-surface-variant: #333538;
-    --md-sys-color-on-surface-variant: #A0A5B1;
+    --md-sys-color-on-surface-variant: #B4BAC6;
 
     /* Card layering: each level lighter to show closer proximity */
     --md-sys-color-surface-container-lowest: #0D0D0D;
@@ -506,7 +506,7 @@ img {
   --secondary: oklch(0.18 0.005 260);
   --secondary-foreground: oklch(0.95 0 0);
   --muted: oklch(0.18 0.005 260);
-  --muted-foreground: oklch(0.65 0 0);
+  --muted-foreground: oklch(0.74 0 0);
   --accent: oklch(0.7 0.18 145);
   --accent-foreground: oklch(0.09 0.005 260);
   --destructive: oklch(0.65 0.2 25);

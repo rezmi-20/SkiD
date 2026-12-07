@@ -14,13 +14,13 @@ export default function UnderConstruction({ title }: { title: string }) {
         <h1 className="text-4xl font-black text-on-surface uppercase tracking-tighter">
           {title} <span className="text-primary italic">{t("adminExtra.underCons.module")}</span>
         </h1>
-        <p className="text-on-surface-variant opacity-60 max-w-md mx-auto">
+        <p className="text-on-surface-variant max-w-md mx-auto">
           {t("adminExtra.underCons.desc")}
         </p>
       </div>
       <Link 
         href="/admin/dashboard"
-        className="px-8 py-4 bg-surface-container-high rounded-2xl text-xs font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-on-primary transition-all active:scale-95 shadow-xl shadow-black/20"
+        className="px-8 py-4 bg-surface-container-high text-on-surface rounded-2xl text-xs font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-on-primary transition-all active:scale-95 shadow-xl shadow-black/20"
       >
         {t("adminExtra.underCons.backBtn")}
       </Link>

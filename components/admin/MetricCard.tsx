@@ -2,6 +2,7 @@
 
 import { TrendingUp, TrendingDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface MetricCardProps {
   label: string;
@@ -22,6 +23,7 @@ export function MetricCard({
   dotColor = "bg-blue-500",
   colorClass,
 }: MetricCardProps) {
+  const { t } = useLanguage();
   return (
     <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[#151F32] p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:border-black/[0.1] dark:hover:border-white/[0.12] transition-all flex flex-col justify-between">
       {/* Top row: label */}
@@ -62,8 +64,8 @@ export function MetricCard({
           </span>
         </div>
       ) : (
-        <div className="mt-2 text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-          Platform metric
+        <div className="mt-2 text-[11px] text-slate-600 dark:text-slate-400 font-medium">
+          {t("adminExtra.metric.platformMetric")}
         </div>
       )}
     </div>

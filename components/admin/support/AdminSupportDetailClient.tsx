@@ -257,7 +257,7 @@ export function AdminSupportDetailClient({
 
             <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
               {notes.length === 0 ? (
-                <div className="py-6 text-center text-xs text-muted-foreground/60 italic rounded-xl bg-background/50 border border-amber-500/10">
+                <div className="py-6 text-center text-xs text-muted-foreground italic rounded-xl bg-background/50 border border-amber-500/10">
                   {t("adminExtra.appealRev.noEntries")}
                 </div>
               ) : (

@@ -2,13 +2,18 @@ import { sql } from "@/lib/db";
 import { ClientsManagementClient } from "@/components/admin/ClientsManagementClient";
 import { getClientIdentityColumns, toClientDisplayStatus } from "@/lib/client-verification";
 import { maskFinLast4 } from "@/lib/fin-protection";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { evaluateClientApprovedConsistency } from "@/lib/client-verification-consistency";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientsPage() {
-  const admin = await requireAdminPermission("verification.read");
+  const auth = await authorizeAdminPermissionPage("verification.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const columns = await getClientIdentityColumns();
 
   const clients = await sql.query(

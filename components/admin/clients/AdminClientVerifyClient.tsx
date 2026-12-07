@@ -483,11 +483,11 @@ export function AdminClientVerifyClient({
                       <span className="font-bold text-slate-800 dark:text-slate-200">
                         {String(event.action).replaceAll("_", " ")}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono">
+                      <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                         {new Date(event.created_at).toLocaleDateString(dateLocale)}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
                       <span>{event.old_status || "—"} → </span>
                       <span className="font-bold text-slate-700 dark:text-slate-300">
                         {event.new_status}
@@ -502,7 +502,7 @@ export function AdminClientVerifyClient({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">{t("adminExtra.clientVerif.noHistory")}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 italic">{t("adminExtra.clientVerif.noHistory")}</p>
             )}
           </div>
         </div>

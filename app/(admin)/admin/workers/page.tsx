@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { WorkersManagementClient } from "@/components/admin/WorkersManagementClient";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { hasCompleteWorkerIdentity, toWorkerDisplayStatus } from "@/lib/worker-verification";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,11 @@ export interface TopPerformerArtisan {
 }
 
 export default async function WorkersPage() {
-  const admin = await requireAdminPermission("verification.read");
+  const auth = await authorizeAdminPermissionPage("verification.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const verificationCapabilities = {
     canReview: hasAdminPermission(admin, "verification.review"),
     canApprove: hasAdminPermission(admin, "verification.approve"),

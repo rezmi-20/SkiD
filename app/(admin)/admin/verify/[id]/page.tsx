@@ -2,7 +2,8 @@ import { sql } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import { updateWorkerVerificationStatus } from "@/lib/actions/admin";
 import WorkerVerificationContent from "@/components/WorkerVerificationContent";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { ensureCurrentVerificationAttempt, getVerificationHistory } from "@/lib/verification-operations";
 import { hasCompleteWorkerIdentity, toWorkerDisplayStatus } from "@/lib/worker-verification";
 
@@ -13,7 +14,11 @@ export default async function WorkerVerificationPage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ error?: string }>;
 }) {
-  const admin = await requireAdminPermission("verification.read");
+  const auth = await authorizeAdminPermissionPage("verification.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const queryParams = searchParams ? await searchParams : {};
   const capabilities = {
     canReview: hasAdminPermission(admin, "verification.review"),

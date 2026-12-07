@@ -78,7 +78,7 @@ export function AdminDashboardClient({
           changeType="positive"
           icon={ShieldCheck}
           delay={1}
-          href="/admin/workers"
+          href={verificationCapabilities.canRead ? "/admin/workers" : undefined}
         />
         <AdminMetricCard
           title={t("admin.dashboard.kpi.contracts")}
@@ -96,7 +96,7 @@ export function AdminDashboardClient({
           changeType={pendingVerifCount === 0 ? "positive" : "neutral"}
           icon={Clock}
           delay={3}
-          href="/admin/verify"
+          href={verificationCapabilities.canRead ? "/admin/verify" : undefined}
         />
       </div>
 

@@ -1,4 +1,5 @@
-import { requireAdminRole } from "@/lib/admin-authorization";
+import { authorizeAdminRolePage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { getServiceCategoriesAdmin } from "@/lib/actions/master-data";
 import { CategoriesManagerClient } from "@/components/admin/settings/CategoriesManagerClient";
 
@@ -10,7 +11,10 @@ export const metadata = {
 };
 
 export default async function AdminCategoriesSettingsPage() {
-  await requireAdminRole("super_admin");
+  const auth = await authorizeAdminRolePage("super_admin");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
   const categories = await getServiceCategoriesAdmin();
   return <CategoriesManagerClient initialCategories={categories} />;
 }

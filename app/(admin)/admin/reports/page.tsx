@@ -1,5 +1,6 @@
 import { getGovernanceReport, getMisuseIndicators } from "@/lib/actions/governance";
-import { requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { AdminReportsClient } from "@/components/admin/reports/AdminReportsClient";
 
 export const dynamic = "force-dynamic";
@@ -14,16 +15,21 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{ period?: string; from?: string; to?: string }>;
 }) {
-  await requireAdminPermission("reports.read");
+  const auth = await authorizeAdminPermissionPage("reports.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+
   const params = await searchParams;
+  const canReadMisuse = hasAdminPermission(auth.admin, "admin_misconduct.review");
 
   const [report, indicators] = await Promise.all([
     getGovernanceReport(params.period || "last_30_days", params.from, params.to),
-    getMisuseIndicators(),
+    canReadMisuse ? getMisuseIndicators().catch(() => []) : Promise.resolve([]),
   ]);
 
   if ("error" in report) {
-    throw new Error(report.error);
+    return <AdminAccessDeniedView required={report.error} />;
   }
 
   // Format indicators

@@ -64,7 +64,7 @@ export default function AdminDashboardContent({
              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary bg-primary/10 px-3 py-1 rounded-full">
                 {t("admin.dashboard.legacyCommandCenter" as any)}
              </span>
-             <span className="text-[10px] font-bold text-on-surface-variant opacity-40 uppercase tracking-widest">
+             <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
                 {currentDate}
              </span>
           </div>
@@ -111,7 +111,7 @@ export default function AdminDashboardContent({
                 <span className="material-symbols-outlined text-[48px]">{kpi.icon}</span>
              </div>
              <p className="text-[32px] font-black text-on-surface tracking-tighter relative z-10">{kpi.value}</p>
-             <p className="text-[10px] font-black text-on-surface-variant uppercase tracking-[0.15em] opacity-50 mt-1 relative z-10">{kpi.label}</p>
+             <p className="text-[10px] font-black text-on-surface-variant uppercase tracking-[0.15em] mt-1 relative z-10">{kpi.label}</p>
           </motion.div>
         ))}
       </div>
@@ -136,10 +136,10 @@ export default function AdminDashboardContent({
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-surface-container-low/50">
-                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant opacity-40">{t("admin.workers" as any)}</th>
-                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant opacity-40">{t("admin.dashboard.contactSkills" as any)}</th>
-                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant opacity-40">{t("admin.dashboard.faydaId" as any)}</th>
-                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant opacity-40 text-right">{t("admin.verification.actions" as any)}</th>
+                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{t("admin.workers" as any)}</th>
+                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{t("admin.dashboard.contactSkills" as any)}</th>
+                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{t("admin.dashboard.faydaId" as any)}</th>
+                          <th className="p-6 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">{t("admin.verification.actions" as any)}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-surface-container">
@@ -166,7 +166,7 @@ export default function AdminDashboardContent({
                                     <p className="font-black text-on-surface tracking-tight group-hover:text-primary transition-colors">
                                       {w.full_name}
                                     </p>
-                                    <p className="text-[10px] font-bold text-on-surface-variant opacity-60 uppercase tracking-widest">
+                                    <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
                                       ID: {w.user_id.slice(0, 8)}
                                     </p>
                                   </div>
@@ -180,17 +180,17 @@ export default function AdminDashboardContent({
                                   </div>
                                   <div className="flex flex-wrap gap-1">
                                     {w.skills?.slice(0, 2).map((s: string) => (
-                                      <span key={s} className="px-2 py-0.5 bg-surface-container-highest rounded text-[9px] font-black uppercase tracking-tighter opacity-70">
+                                      <span key={s} className="px-2 py-0.5 bg-surface-container-highest text-on-surface rounded text-[9px] font-black uppercase tracking-tighter">
                                         {s}
                                       </span>
                                     ))}
-                                    {w.skills?.length > 2 && <span className="text-[9px] font-black opacity-30">+{w.skills.length - 2}</span>}
+                                    {w.skills?.length > 2 && <span className="text-[9px] font-black text-on-surface-variant">+{w.skills.length - 2}</span>}
                                   </div>
                                 </div>
                               </td>
                               <td className="p-6">
                                 {w.has_document ? (
-                                  <Link href={`/admin/verify/${w.user_id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 px-3 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high">
+                                  <Link href={`/admin/verify/${w.user_id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-outline-variant px-3 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high">
                                     <span className="material-symbols-outlined text-[16px]">lock</span>
                                     {t("adminExtra.dash.protected")}
                                   </Link>
@@ -229,7 +229,7 @@ export default function AdminDashboardContent({
                      </div>
                      <div className="space-y-1">
                         <p className="text-sm font-black text-on-surface uppercase tracking-widest">{t("admin.dashboard.queueClear" as any)}</p>
-                        <p className="text-xs text-on-surface-variant opacity-40">{t("admin.dashboard.queueClearDesc" as any)}</p>
+                        <p className="text-xs text-on-surface-variant">{t("admin.dashboard.queueClearDesc" as any)}</p>
                      </div>
                   </div>
                )}
@@ -241,7 +241,7 @@ export default function AdminDashboardContent({
             
             {/* Quick Actions */}
             <section className="space-y-4">
-               <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant opacity-40 px-1">{t("admin.quickActions" as any)}</h2>
+               <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant px-1">{t("admin.quickActions" as any)}</h2>
                <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: t("admin.dashboard.verifyWorkers" as any), icon: "how_to_reg", color: "bg-primary text-on-primary" },
@@ -262,7 +262,7 @@ export default function AdminDashboardContent({
 
             {/* Activity Feed */}
             <section className="space-y-4">
-               <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant opacity-40 px-1">{t("admin.activity.title" as any)}</h2>
+               <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant px-1">{t("admin.activity.title" as any)}</h2>
                <div className="bg-surface-container-low border border-surface-container-highest rounded-[2.5rem] p-6 space-y-6">
                   {activityFeed.length > 0 ? (
                     <div className="space-y-6 relative">
@@ -282,10 +282,10 @@ export default function AdminDashboardContent({
                                <p className="text-[11px] font-black text-on-surface tracking-tight leading-tight">
                                   {item.type === 'user_signup' ? t("admin.dashboard.newRegistration" as any) : t("admin.dashboard.activity.jobPosted" as any)}
                                </p>
-                               <p className="text-[10px] text-on-surface-variant opacity-60 font-medium truncate max-w-[150px]">
+                               <p className="text-[10px] text-on-surface-variant font-medium truncate max-w-[150px]">
                                   {item.title}
                                </p>
-                               <p className="text-[9px] text-on-surface-variant opacity-30 font-black uppercase tracking-tighter mt-0.5">
+                               <p className="text-[9px] text-on-surface-variant font-bold uppercase tracking-tighter mt-0.5">
                                   {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                </p>
                             </div>
@@ -293,7 +293,7 @@ export default function AdminDashboardContent({
                        ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] italic text-on-surface-variant opacity-40 text-center py-4">{t("admin.dashboard.noRecentActivityDetected" as any)}</p>
+                    <p className="text-[10px] italic text-on-surface-variant text-center py-4">{t("admin.dashboard.noRecentActivityDetected" as any)}</p>
                   )}
                   <button className="w-full py-3 rounded-xl border border-surface-container-highest text-[10px] font-black uppercase tracking-widest text-on-surface-variant hover:bg-surface-container-high transition-colors">
                      {t("admin.dashboard.viewAllLogs" as any)}

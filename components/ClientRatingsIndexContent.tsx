@@ -196,7 +196,7 @@ export default function ClientRatingsIndexContent({
                       &ldquo;{rev.comment}&rdquo;
                     </p>
                   ) : (
-                    <p className="text-xs text-muted-foreground/60 leading-relaxed pl-13 italic">
+                    <p className="text-xs text-muted-foreground leading-relaxed pl-13 italic">
                       {t("ratings.hub.noWrittenComment")}
                     </p>
                   )}

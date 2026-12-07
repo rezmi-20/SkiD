@@ -25,28 +25,28 @@ function timeAgo(dateStr: string) {
 
 const typeConfig: Record<string, { icon: React.ReactNode; colorClass: string; labelKey: string }> = {
   user_signup: {
-    icon: <UserPlus className="w-3.5 h-3.5 text-blue-600" />,
-    colorClass: "bg-blue-100",
+    icon: <UserPlus className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />,
+    colorClass: "bg-blue-500/15",
     labelKey: "admin.activity.signup",
   },
   job_posted: {
-    icon: <FileText className="w-3.5 h-3.5 text-purple-600" />,
-    colorClass: "bg-purple-100",
+    icon: <FileText className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />,
+    colorClass: "bg-purple-500/15",
     labelKey: "admin.activity.jobPosted",
   },
   payment: {
-    icon: <DollarSign className="w-3.5 h-3.5 text-emerald-600" />,
-    colorClass: "bg-emerald-100",
+    icon: <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+    colorClass: "bg-emerald-500/15",
     labelKey: "admin.activity.payment",
   },
   verification: {
-    icon: <CheckCircle className="w-3.5 h-3.5 text-green-600" />,
-    colorClass: "bg-green-100",
+    icon: <CheckCircle className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />,
+    colorClass: "bg-green-500/15",
     labelKey: "admin.activity.verified",
   },
   dispute: {
-    icon: <AlertTriangle className="w-3.5 h-3.5 text-red-600" />,
-    colorClass: "bg-red-100",
+    icon: <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />,
+    colorClass: "bg-rose-500/15",
     labelKey: "admin.activity.dispute",
   },
 };

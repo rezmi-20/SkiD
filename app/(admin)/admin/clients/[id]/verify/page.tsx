@@ -4,7 +4,8 @@ import { updateClientVerificationStatus } from "@/lib/actions/admin";
 import { setSuspendedStatus } from "@/lib/actions/super-admin";
 import { maskFinLast4 } from "@/lib/fin-protection";
 import { getClientIdentityColumns, toClientDisplayStatus } from "@/lib/client-verification";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { ensureCurrentVerificationAttempt, getVerificationHistory } from "@/lib/verification-operations";
 import { evaluateClientApprovedConsistency } from "@/lib/client-verification-consistency";
 import { getClientVerificationReminderSummary, sendClientVerificationReminder } from "@/lib/client-verification-reminders";
@@ -19,7 +20,11 @@ export default async function ClientVerificationReviewPage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ error?: string; reminder?: string }>;
 }) {
-  const admin = await requireAdminPermission("verification.read");
+  const auth = await authorizeAdminPermissionPage("verification.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const queryParams = searchParams ? await searchParams : {};
   const errorMessage = queryParams.error ? decodeURIComponent(queryParams.error) : null;
   const reminderSent = queryParams.reminder === "sent";

@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
-import { hasAdminPermission, requireAdmin } from "@/lib/admin-authorization";
+import { authorizeAdminPage, hasAdminPermission } from "@/lib/admin-authorization";
 import { hasCompleteWorkerIdentity, toWorkerDisplayStatus } from "@/lib/worker-verification";
 import type { MonthlyVolumePoint } from "@/components/admin/dashboard/EscrowVolumeChart";
 import type { TradeStageItem } from "@/components/admin/dashboard/TradePipelineDistribution";
@@ -10,7 +10,7 @@ import type { PerformerItem } from "@/components/admin/dashboard/TopPerformers";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const admin = await requireAdmin();
+  const admin = await authorizeAdminPage();
   const verificationCapabilities = {
     canRead: hasAdminPermission(admin, "verification.read"),
     canReview: hasAdminPermission(admin, "verification.review"),

@@ -105,7 +105,7 @@ export default function UserSupportList({
         const isUnreadStaffReply = hasStaffReplied || isAwaitingUser;
         const statusCfg = {
           label: getStatusLabel(ticket.status),
-          style: statusBadgeStyles[ticket.status] || "bg-zinc-500/10 text-zinc-500 border-zinc-500/20",
+          style: statusBadgeStyles[ticket.status] || "bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border-zinc-500/20",
         };
 
         return (

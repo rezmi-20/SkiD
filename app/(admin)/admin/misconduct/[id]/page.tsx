@@ -4,6 +4,8 @@ import {
   getMisconductReviewDetails,
   resolveMisconductReview,
 } from "@/lib/actions/governance";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { AdminMisconductDetailClient } from "@/components/admin/governance/AdminMisconductDetailClient";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +15,10 @@ export default async function MisconductReviewDetailsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const auth = await authorizeAdminPermissionPage("admin_misconduct.review");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
   const { id } = await params;
   const data = await getMisconductReviewDetails(id);
   if (!data) notFound();

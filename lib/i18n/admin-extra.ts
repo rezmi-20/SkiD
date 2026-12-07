@@ -763,6 +763,7 @@ export const adminExtraTranslations = {
     "adminExtra.underCons.module": "Module",
     "adminExtra.underCons.desc": "This section of the DireAdmin Command Center is currently being optimized for peak performance. Check back soon for full access.",
     "adminExtra.underCons.backBtn": "Back to Command",
+    "adminExtra.metric.platformMetric": "Platform metric",
     "adminExtra.settingsPage.loading": "Loading platform parameters...",
 
     "adminExtra.appealRev.title": "Independent Governance Appeal Review",
@@ -1818,6 +1819,7 @@ export const adminExtraTranslations = {
     "adminExtra.underCons.module": "ሞጁል",
     "adminExtra.underCons.desc": "ይህ የDireAdmin ትዕዛዝ ማዕከል ክፍል በአሁኑ ጊዜ ለከፍተኛ አፈጻጸም እየተስተካከለ ነው። ሙሉ መዳረሻ ለማግኘት በቅርቡ ይመልከቱ።",
     "adminExtra.underCons.backBtn": "ወደ ትዕዛዝ ማዕከል ተመለስ",
+    "adminExtra.metric.platformMetric": "የመድረክ መለኪያ",
     "adminExtra.settingsPage.loading": "የመድረክ መለኪያዎችን በመጫን ላይ...",
 
     "adminExtra.appealRev.title": "ገለልተኛ የአስተዳደር ይግባኝ ግምገማ",
@@ -2873,6 +2875,7 @@ export const adminExtraTranslations = {
     "adminExtra.underCons.module": "Mojuulii",
     "adminExtra.underCons.desc": "Kutaan Wiirtuu Ajaja DireAdmin kun ammaaf raawwii ol'aanaaf fooyya'aa jira. Argannoo guutuuf dhihoo keessatti deebi'aa ilaalaa.",
     "adminExtra.underCons.backBtn": "Gara Ajajaatti Deebi'i",
+    "adminExtra.metric.platformMetric": "Safartuu waltajjii",
     "adminExtra.settingsPage.loading": "Safartuuwwan waltajjii fe'aa jira...",
 
     "adminExtra.appealRev.title": "Gamaaggama Ol-iyyannoo Bulchiinsaa Walabaa",

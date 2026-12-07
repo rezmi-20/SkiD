@@ -10,6 +10,8 @@ import {
   getAdminSupportTicketDetails,
   resolveSupportTicket,
 } from "@/lib/actions/support";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { AdminSupportDetailClient } from "@/components/admin/support/AdminSupportDetailClient";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,11 @@ export default async function AdminSupportDetailsPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; success?: string }>;
 }) {
+  const auth = await authorizeAdminPermissionPage("support.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+
   const { id } = await params;
   const { error: queryError } = await searchParams;
   const data = await getAdminSupportTicketDetails(id);

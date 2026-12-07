@@ -453,7 +453,7 @@ export default function AdminDisputesContent({ initialDisputes }: { initialDispu
                       ))}
 
                       {columnDisputes.length === 0 && (
-                        <div className="py-10 text-center text-xs text-muted-foreground/60 border border-dashed border-border/70 rounded-xl">
+                        <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border/70 rounded-xl">
                           {t("admin.disputes.card.emptyCategory")}
                         </div>
                       )}

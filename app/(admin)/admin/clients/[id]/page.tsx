@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { ClientProfileDossier } from "@/components/admin/clients/ClientProfileDossier";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,11 @@ export default async function ClientProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await requireAdminPermission("verification.read");
+  const auth = await authorizeAdminPermissionPage("verification.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const canSuspendAccount = hasAdminPermission(admin, "admin_accounts.suspend");
   const canSendReminder =
     admin.role === "content_verification_admin" && hasAdminPermission(admin, "verification.review");

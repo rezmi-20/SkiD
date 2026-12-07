@@ -19,7 +19,8 @@ import {
   proposeFinancialAction,
   rejectFinancialAction,
 } from "@/lib/actions/dispute-financial-actions";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,11 @@ export default async function AdminDisputeCasePage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const admin = await requireAdminPermission("disputes.read");
+  const auth = await authorizeAdminPermissionPage("disputes.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const { id } = await params;
   const query = searchParams ? await searchParams : {};
   const actionError = typeof query.disputeActionError === "string" ? query.disputeActionError : null;

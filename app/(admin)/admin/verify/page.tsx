@@ -3,13 +3,18 @@ import { VerificationReviewTabs } from "@/components/admin/VerificationReviewTab
 import { getClientIdentityColumns, toClientDisplayStatus } from "@/lib/client-verification";
 import { maskFinLast4 } from "@/lib/fin-protection";
 import { hasCompleteWorkerIdentity, toWorkerDisplayStatus } from "@/lib/worker-verification";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { evaluateClientApprovedConsistency } from "@/lib/client-verification-consistency";
 
 export const dynamic = "force-dynamic";
 
 export default async function VerifyQueuePage() {
-  const admin = await requireAdminPermission("verification.read");
+  const auth = await authorizeAdminPermissionPage("verification.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const canReview = hasAdminPermission(admin, "verification.review");
 
   const clientColumns = await getClientIdentityColumns();

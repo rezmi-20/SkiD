@@ -1,4 +1,6 @@
 import { getAuditLogEntries } from "@/lib/actions/governance";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { AdminAuditClient } from "@/components/admin/AdminAuditClient";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +10,10 @@ export default async function AdminAuditPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const auth = await authorizeAdminPermissionPage("audit.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
   const params = await searchParams;
 
   const result = await getAuditLogEntries({

@@ -1,11 +1,15 @@
 import { sql } from "@/lib/db";
 import { ContractsOversightClient } from "@/components/admin/ContractsOversightClient";
-import { requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 
 export const dynamic = "force-dynamic";
 
 export default async function ContractsPage() {
-  await requireAdminPermission("reports.read");
+  const auth = await authorizeAdminPermissionPage("reports.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
 
   // Fetch all contracts along with client & worker names and job titles
   const contractsData = await sql`

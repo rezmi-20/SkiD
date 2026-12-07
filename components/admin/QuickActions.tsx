@@ -12,19 +12,19 @@ export function QuickActions() {
       icon: <UserCheck className="w-4 h-4" />,
       labelKey: "admin.action.verify" as const,
       href: "/admin/verify",
-      colorClass: "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200",
+      colorClass: "bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 border border-blue-500/25",
     },
     {
       icon: <Scale className="w-4 h-4" />,
       labelKey: "admin.disputes" as const,
       href: "/admin/disputes",
-      colorClass: "bg-red-50 text-red-700 hover:bg-red-100 border border-red-200",
+      colorClass: "bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 border border-rose-500/25",
     },
     {
       icon: <BarChart2 className="w-4 h-4" />,
       labelKey: "admin.reports" as const,
       href: "/admin/reports",
-      colorClass: "bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200",
+      colorClass: "bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 border border-purple-500/25",
     },
     {
       icon: <Settings className="w-4 h-4" />,

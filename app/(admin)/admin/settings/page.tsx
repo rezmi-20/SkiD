@@ -1,13 +1,17 @@
 import { Suspense } from "react";
 import { sql } from "@/lib/db";
 import { PlatformSettingsClient } from "@/components/admin/PlatformSettingsClient";
-import { requireAdminRole } from "@/lib/admin-authorization";
+import { authorizeAdminRolePage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { getPlatformGovernanceSettings } from "@/lib/actions/platform-settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  await requireAdminRole("super_admin");
+  const auth = await authorizeAdminRolePage("super_admin");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
 
   // Fetch db statistics for System Health board + persisted governance rules
   const [

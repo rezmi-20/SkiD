@@ -2,10 +2,14 @@ export const dynamic = "force-dynamic";
 
 import { getDisputes } from "@/lib/actions/disputes";
 import AdminDisputesContent from "@/components/AdminDisputesContent";
-import { requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 
 export default async function DisputesPage() {
-  await requireAdminPermission("disputes.read");
+  const auth = await authorizeAdminPermissionPage("disputes.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
 
   const disputes = await getDisputes();
 

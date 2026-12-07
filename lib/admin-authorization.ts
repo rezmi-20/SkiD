@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { getAdminSessionFromCookies } from "@/lib/admin-session";
 
@@ -288,6 +289,42 @@ export async function requireAnyAdminPermission(permissions: AdminPermission[]) 
     throw new AdminAuthorizationError(`One of these admin permissions is required: ${permissions.join(", ")}.`, 403);
   }
   return admin;
+}
+
+export async function authorizeAdminPage(): Promise<AdminPrincipal> {
+  const admin = await getAdminPrincipal();
+  if (admin) return admin;
+  const activationAdmin = await getActivationRequiredAdminPrincipal();
+  if (activationAdmin) redirect("/admin/activate");
+  redirect("/admin/login?error=admin_inactive");
+}
+
+export type AdminPageAuthResult =
+  | { authorized: true; admin: AdminPrincipal }
+  | { authorized: false; admin: AdminPrincipal; required: string };
+
+export async function authorizeAdminRolePage(role: AdminRole): Promise<AdminPageAuthResult> {
+  const admin = await authorizeAdminPage();
+  if (admin.role !== role) {
+    return { authorized: false, admin, required: role };
+  }
+  return { authorized: true, admin };
+}
+
+export async function authorizeAdminPermissionPage(permission: AdminPermission): Promise<AdminPageAuthResult> {
+  const admin = await authorizeAdminPage();
+  if (!hasAdminPermission(admin, permission)) {
+    return { authorized: false, admin, required: permission };
+  }
+  return { authorized: true, admin };
+}
+
+export async function authorizeAnyAdminPermissionPage(permissions: AdminPermission[]): Promise<AdminPageAuthResult> {
+  const admin = await authorizeAdminPage();
+  if (!permissions.some((permission) => hasAdminPermission(admin, permission))) {
+    return { authorized: false, admin, required: permissions.join(", ") };
+  }
+  return { authorized: true, admin };
 }
 
 export function assertCanModifyAdminAccount(actor: AdminPrincipal, targetUserId: string, operation: "assign_role" | "suspend" | "reactivate") {

@@ -1,10 +1,16 @@
 import { notFound, redirect } from "next/navigation";
 import { getAppealDetails, reviewAppeal } from "@/lib/actions/governance";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { AdminAppealReviewClient } from "@/components/admin/governance/AdminAppealReviewClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminAppealDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  const auth = await authorizeAdminPermissionPage("appeals.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
   const { id } = await params;
   const data = await getAppealDetails(id);
   if (!data) notFound();

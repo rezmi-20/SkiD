@@ -18,6 +18,10 @@ export default function AdminError({
     console.warn("[ADMIN_ACCESS_NOTICE]", error);
   }, [error]);
 
+  const isMinifiedServerError =
+    /minified react error/i.test(error.message || "") ||
+    Boolean(error.digest);
+
   const isAuthError =
     error.message?.toLowerCase().includes("permission") ||
     error.message?.toLowerCase().includes("access") ||
@@ -30,7 +34,7 @@ export default function AdminError({
     <div className="w-full min-h-[60vh] flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs space-y-6 text-center">
         {/* Friendly Shield Icon */}
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
           <ShieldAlert className="w-7 h-7" />
         </div>
 
@@ -47,7 +51,9 @@ export default function AdminError({
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed pt-1">
             {isAuthError
               ? t("error.admin.authDesc")
-              : error.message || t("error.admin.generalDesc")}
+              : isMinifiedServerError
+                ? t("error.admin.generalDesc")
+                : error.message || t("error.admin.generalDesc")}
           </p>
         </div>
 

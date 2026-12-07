@@ -28,15 +28,15 @@ export function AdminGovernanceReportsClient({
         <h1 className="text-3xl font-black text-on-surface">{t("adminExtra.govReports.title")}</h1>
       </header>
       <form className="grid gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 md:grid-cols-4">
-        <select name="period" defaultValue={period} className="rounded-lg border border-outline-variant bg-surface-container p-3 text-sm">
+        <select name="period" defaultValue={period} className="rounded-lg border border-outline-variant bg-surface-container text-on-surface p-3 text-sm">
           <option value="today">{t("adminExtra.govReports.today")}</option>
           <option value="last_7_days">{t("adminExtra.govReports.last7")}</option>
           <option value="last_30_days">{t("adminExtra.govReports.last30")}</option>
           <option value="custom">{t("adminExtra.govReports.custom")}</option>
         </select>
-        <input name="from" type="date" defaultValue={from} className="rounded-lg border border-outline-variant bg-surface-container p-3 text-sm" />
-        <input name="to" type="date" defaultValue={to} className="rounded-lg border border-outline-variant bg-surface-container p-3 text-sm" />
-        <button className="rounded-lg bg-surface-container px-4 text-xs font-black uppercase tracking-widest">
+        <input name="from" type="date" defaultValue={from} className="rounded-lg border border-outline-variant bg-surface-container text-on-surface p-3 text-sm" />
+        <input name="to" type="date" defaultValue={to} className="rounded-lg border border-outline-variant bg-surface-container text-on-surface p-3 text-sm" />
+        <button className="rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high px-4 py-3 text-xs font-black uppercase tracking-widest transition-colors">
           {t("adminExtra.govReports.apply")}
         </button>
       </form>

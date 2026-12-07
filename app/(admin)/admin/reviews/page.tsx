@@ -1,4 +1,5 @@
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { getAdminReviewsForModeration } from "@/lib/actions/reviews";
 import { AdminReviewsModerationClient } from "@/components/admin/AdminReviewsModerationClient";
 
@@ -10,7 +11,11 @@ export const metadata = {
 };
 
 export default async function AdminReviewsPage() {
-  const admin = await requireAdminPermission("reviews.read");
+  const auth = await authorizeAdminPermissionPage("reviews.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
   const canModerate = hasAdminPermission(admin, "reviews.moderate");
   const reviews = await getAdminReviewsForModeration();
 

@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { ContentAdministrationHub } from "@/components/admin/ContentAdministrationHub";
-import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,11 @@ export const metadata = {
 };
 
 export default async function CommunityPage() {
-  const admin = await requireAdminPermission("content.read");
+  const auth = await authorizeAdminPermissionPage("content.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
+  const admin = auth.admin;
 
   const [postsData, faqsData, testimonialsData] = await Promise.all([
     sql`

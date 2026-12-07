@@ -1,11 +1,15 @@
 import { sql } from "@/lib/db";
 import { JobsQueueClient } from "@/components/admin/JobsQueueClient";
-import { requireAdminPermission } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 
 export const dynamic = "force-dynamic";
 
 export default async function JobsPage() {
-  await requireAdminPermission("reports.read");
+  const auth = await authorizeAdminPermissionPage("reports.read");
+  if (!auth.authorized) {
+    return <AdminAccessDeniedView required={auth.required} />;
+  }
 
   // Fetch all jobs with client & worker names
   const jobsData = await sql`
