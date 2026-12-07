@@ -48,17 +48,17 @@ export default function OnboardingDemoPage() {
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-[#84cc16]/20 text-[#84cc16] flex items-center justify-center font-extrabold text-xs">
-              TOUR
+              {t("demo.tour.badge")}
             </div>
             <div>
               <h1 className="text-sm font-extrabold text-on-surface flex items-center gap-2">
-                <span>Interactive Spotlight Tour Playground</span>
+                <span>{t("demo.tour.title")}</span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                  Arrow Spotlight Mode
+                  {t("demo.tour.mode")}
                 </span>
               </h1>
               <p className="text-[11px] text-on-surface-variant">
-                Experience the preferences setup followed by the interactive card pointing to actual navigation icons!
+                {t("demo.tour.desc")}
               </p>
             </div>
           </div>
@@ -68,7 +68,7 @@ export default function OnboardingDemoPage() {
             <div
               id="tour-notifications"
               className="relative p-2 rounded-full bg-surface-container border border-outline-variant/60 hover:bg-surface-container-high cursor-pointer transition-colors"
-              title="Simulated Notification Bell for Tour"
+              title={t("demo.tour.bellTitle")}
             >
               <Bell className="w-4 h-4 text-on-surface" />
               <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
@@ -108,7 +108,7 @@ export default function OnboardingDemoPage() {
                 }`}
               >
                 <User className="w-3.5 h-3.5" />
-                <span>Client View</span>
+                <span>{t("demo.tour.clientView")}</span>
               </button>
               <button
                 type="button"
@@ -120,7 +120,7 @@ export default function OnboardingDemoPage() {
                 }`}
               >
                 <Briefcase className="w-3.5 h-3.5" />
-                <span>Worker View</span>
+                <span>{t("demo.tour.workerView")}</span>
               </button>
             </div>
 
@@ -131,25 +131,25 @@ export default function OnboardingDemoPage() {
               className="px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Launch Tour</span>
+              <span>{t("demo.tour.launch")}</span>
             </button>
 
             {/* Reset State */}
             <button
               type="button"
               onClick={handleReset}
-              title="Clears localStorage flag and re-opens onboarding"
+              title={t("demo.tour.resetTitle")}
               className="px-3 py-1.5 rounded-xl border border-outline-variant/60 bg-surface text-on-surface hover:bg-surface-container text-xs font-medium transition-all flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <span>{t("demo.tour.reset")}</span>
             </button>
 
             <Link
               href="/"
               className="px-3 py-1.5 rounded-xl text-xs text-on-surface-variant hover:text-on-surface transition-colors"
             >
-              Exit to Home
+              {t("demo.tour.exit")}
             </Link>
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function OnboardingDemoPage() {
         {/* Simulated Desktop Sidebar for Testing Desktop Mode */}
         <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4 border-r border-outline-variant/60 min-h-[calc(100vh-65px)] space-y-3 bg-surface/50">
           <div className="px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-bold">
-            Simulated Desktop Sidebar
+            {t("demo.tour.simSidebar")}
           </div>
 
           <div
@@ -168,7 +168,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#84cc16]/15 text-[#84cc16] font-bold text-xs cursor-pointer border border-[#84cc16]/30 shadow-xs"
           >
             <Home className="w-4 h-4" />
-            <span>Dashboard</span>
+            <span>{t("demo.tour.navDashboard")}</span>
           </div>
 
           <div
@@ -176,7 +176,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs cursor-pointer transition-colors"
           >
             <Search className="w-4 h-4" />
-            <span>{role === "worker" ? "Gigs Hub" : "Marketplace"}</span>
+            <span>{role === "worker" ? t("demo.tour.navGigs") : t("demo.tour.navMarket")}</span>
           </div>
 
           <div
@@ -184,7 +184,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs cursor-pointer transition-colors"
           >
             <FileCheck className="w-4 h-4" />
-            <span>Digital Contracts</span>
+            <span>{t("demo.tour.navContracts")}</span>
           </div>
 
           <div
@@ -192,7 +192,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs cursor-pointer transition-colors"
           >
             <CreditCard className="w-4 h-4" />
-            <span>{role === "worker" ? "My Earnings" : "Escrow & Payments"}</span>
+            <span>{role === "worker" ? t("demo.tour.navEarnings") : t("demo.tour.navPayments")}</span>
           </div>
 
           <div
@@ -200,7 +200,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs cursor-pointer transition-colors"
           >
             <MessageSquare className="w-4 h-4" />
-            <span>Messages & Chat</span>
+            <span>{t("demo.tour.navChat")}</span>
           </div>
 
           <div
@@ -208,7 +208,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs cursor-pointer transition-colors"
           >
             <Users className="w-4 h-4" />
-            <span>Community Feed</span>
+            <span>{t("demo.tour.navFeed")}</span>
           </div>
 
           <div
@@ -216,7 +216,7 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs cursor-pointer transition-colors"
           >
             <User className="w-4 h-4" />
-            <span>Profile & Settings</span>
+            <span>{t("demo.tour.navProfile")}</span>
           </div>
         </aside>
 
@@ -241,20 +241,16 @@ export default function OnboardingDemoPage() {
 
               <div>
                 <div className="text-xs font-bold text-on-surface flex items-center gap-2">
-                  <span>Dawit (DireSkill Guide)</span>
+                  <span>{t("demo.tour.guideName")}</span>
                   <span className="capitalize px-2 py-0.5 rounded-md bg-surface text-on-surface border border-outline-variant/60 font-mono text-[11px]">
-                    Mode: {resolvedTheme || theme}
+                    {t("demo.tour.modeLabel")} {resolvedTheme || theme}
                   </span>
                   <span className="uppercase px-2 py-0.5 rounded-md bg-[#84cc16]/20 text-[#84cc16] border border-[#84cc16]/30 font-mono text-[11px] font-black">
-                    Language: {language}
+                    {t("demo.tour.langLabel")} {language}
                   </span>
                 </div>
                 <p className="text-[11px] text-on-surface-variant">
-                  {language === "am"
-                    ? "ጉብኝቱ አሁን ሙሉ ለሙሉ በአማርኛ፣ በኦሮምኛ ወይም በእንግሊዝኛ ይሰራል።"
-                    : language === "om"
-                    ? "Daawwannaan amma guutummaatti Afaan Oromoo, Amaariffaa fi Ingiliffaan ni hojjeta."
-                    : "The tour updates trilingually in real time and features Dawit's verified artisan badge!"}
+                  {t("demo.tour.guideDesc")}
                 </p>
               </div>
             </div>
@@ -270,13 +266,13 @@ export default function OnboardingDemoPage() {
           {/* Quick Actions Carousel (Target for mobile Step 1) */}
           <div id="tour-dashboard-actions-mobile" className="p-4 rounded-2xl bg-surface border border-outline-variant/60 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-on-surface">Quick Actions & Shortcuts</span>
+              <span className="text-xs font-bold text-on-surface">{t("demo.tour.quickActions")}</span>
               <span className="text-[10px] font-mono text-on-surface-variant">Mobile Target #tour-dashboard-actions-mobile</span>
             </div>
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <span className="px-3 py-1.5 rounded-xl bg-surface-container text-xs font-semibold whitespace-nowrap">🔍 Find Worker</span>
-              <span className="px-3 py-1.5 rounded-xl bg-surface-container text-xs font-semibold whitespace-nowrap">📝 Sign Contract PIN</span>
-              <span className="px-3 py-1.5 rounded-xl bg-surface-container text-xs font-semibold whitespace-nowrap">💳 Chapa Escrow Pay</span>
+              <span className="px-3 py-1.5 rounded-xl bg-surface-container text-xs font-semibold whitespace-nowrap">🔍 {t("demo.tour.findWorker")}</span>
+              <span className="px-3 py-1.5 rounded-xl bg-surface-container text-xs font-semibold whitespace-nowrap">📝 {t("demo.tour.signPin")}</span>
+              <span className="px-3 py-1.5 rounded-xl bg-surface-container text-xs font-semibold whitespace-nowrap">💳 {t("demo.tour.chapaPay")}</span>
             </div>
           </div>
 
@@ -284,15 +280,15 @@ export default function OnboardingDemoPage() {
           <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-surface-container to-surface-container-high border border-outline-variant/50 relative overflow-hidden shadow-sm">
             <div className="max-w-lg space-y-2">
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#84cc16]">
-                {role === "client" ? "Homeowner & Business Hub" : "Verified Artisan Workspace"}
+                {role === "client" ? t("demo.tour.heroBadgeClient") : t("demo.tour.heroBadgeWorker")}
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight">
-                {role === "client" ? "Find Verified Labor in Dire Dawa" : "Active Work & Milestone Requests"}
+                {role === "client" ? t("demo.tour.heroTitleClient") : t("demo.tour.heroTitleWorker")}
               </h2>
               <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                 {role === "client"
-                  ? "Browse skilled informal artisans with verified national IDs, transparent hourly rates, and enforceable digital contracts."
-                  : "Manage your client requests, view job locations across Kebele 01-09, and track escrow payments via Chapa."}
+                  ? t("demo.tour.heroDescClient")
+                  : t("demo.tour.heroDescWorker")}
               </p>
             </div>
           </div>
@@ -303,9 +299,9 @@ export default function OnboardingDemoPage() {
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-sm text-on-surface">Fayda FIN Verified</h3>
+              <h3 className="font-bold text-sm text-on-surface">{t("demo.tour.pillar1Title")}</h3>
               <p className="text-xs text-on-surface-variant">
-                Every worker's identity is authenticated against national registers.
+                {t("demo.tour.pillar1Desc")}
               </p>
             </div>
 
@@ -313,9 +309,9 @@ export default function OnboardingDemoPage() {
               <div className="w-10 h-10 rounded-xl bg-[#84cc16]/10 text-[#84cc16] flex items-center justify-center">
                 <FileCheck className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-sm text-on-surface">Digital Contracts</h3>
+              <h3 className="font-bold text-sm text-on-surface">{t("demo.tour.pillar2Title")}</h3>
               <p className="text-xs text-on-surface-variant">
-                Backed by Ethiopian Labour Proclamation 1156/2019.
+                {t("demo.tour.pillar2Desc")}
               </p>
             </div>
 
@@ -323,9 +319,9 @@ export default function OnboardingDemoPage() {
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
                 <CreditCard className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-sm text-on-surface">Escrow Protected</h3>
+              <h3 className="font-bold text-sm text-on-surface">{t("demo.tour.pillar3Title")}</h3>
               <p className="text-xs text-on-surface-variant">
-                Funds are safely held until work is inspected and accepted.
+                {t("demo.tour.pillar3Desc")}
               </p>
             </div>
           </div>
@@ -341,14 +337,14 @@ export default function OnboardingDemoPage() {
             className="flex items-center gap-1.5 bg-[#a4fe47] text-[#0d1406] font-black text-xs px-3.5 py-2 rounded-full cursor-pointer"
           >
             <Home className="h-4 w-4 stroke-[2.5]" />
-            <span>Home</span>
+            <span>{t("demo.tour.bottomHome")}</span>
           </div>
 
           {/* Search / Gigs */}
           <div
             id={role === "worker" ? "tour-gigs" : "tour-search"}
             className="flex items-center justify-center h-11 w-11 rounded-full text-[#8a929e] hover:text-white cursor-pointer transition-all"
-            title="Search or Gigs"
+            title={t("demo.tour.bottomSearchGigs")}
           >
             {role === "worker" ? <Briefcase className="h-5 w-5" /> : <Search className="h-5 w-5" />}
           </div>
@@ -357,7 +353,7 @@ export default function OnboardingDemoPage() {
           <div
             id="tour-community"
             className="flex items-center justify-center h-11 w-11 rounded-full text-[#8a929e] hover:text-white cursor-pointer transition-all"
-            title="Community"
+            title={t("demo.tour.bottomCommunity")}
           >
             <Users className="h-5 w-5" />
           </div>
@@ -366,7 +362,7 @@ export default function OnboardingDemoPage() {
           <div
             id="tour-chat"
             className="relative flex items-center justify-center h-11 w-11 rounded-full text-[#8a929e] hover:text-white cursor-pointer transition-all"
-            title="Chat & Messaging"
+            title={t("demo.tour.bottomChat")}
           >
             <MessageSquare className="h-5 w-5" />
             <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500" />
@@ -376,7 +372,7 @@ export default function OnboardingDemoPage() {
           <div
             id="tour-profile"
             className="flex items-center justify-center h-11 w-11 rounded-full text-[#8a929e] hover:text-white cursor-pointer transition-all"
-            title="Profile & Settings"
+            title={t("demo.tour.bottomProfile")}
           >
             <User className="h-5 w-5" />
           </div>
@@ -390,7 +386,7 @@ export default function OnboardingDemoPage() {
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         onComplete={(prefs) => {
-          setLastSaved(`Tour finished! Theme: ${prefs.theme}, Lang: ${prefs.language.toUpperCase()}`);
+          setLastSaved(t("demo.tour.savedMsg", { theme: prefs.theme, lang: prefs.language.toUpperCase() }));
           setIsOpen(false);
         }}
         isDemo={true}

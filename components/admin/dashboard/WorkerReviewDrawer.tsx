@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toggleWorkerVerification } from "@/lib/actions/admin";
 import { sendWorkerVerificationReminder } from "@/lib/worker-verification-reminders";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface WorkerQueueItem {
   user_id: string;
@@ -63,6 +64,7 @@ export function WorkerReviewDrawer({
   isReminderPending = false,
   onStatusChanged,
 }: WorkerReviewDrawerProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -184,7 +186,7 @@ export function WorkerReviewDrawer({
                   {worker.full_name}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Artisan Identity & Fayda Review
+                  {t("adminExtra.drawer.identityReview")}
                 </p>
               </div>
             </div>
@@ -192,7 +194,7 @@ export function WorkerReviewDrawer({
             <button
               onClick={onClose}
               className="w-8 h-8 rounded-lg hover:bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shrink-0"
-              title="Close drawer"
+              title={t("adminExtra.common.closeDrawer")}
             >
               <X className="w-4 h-4" />
             </button>
@@ -217,18 +219,18 @@ export function WorkerReviewDrawer({
             <div className="p-3.5 rounded-xl bg-secondary/50 border border-border flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
-                  Verification Status
+                  {t("adminExtra.drawer.verifStatus")}
                 </span>
                 <span className="text-xs font-semibold text-warning flex items-center gap-1.5 mt-0.5">
                   <Clock className="w-3.5 h-3.5" />
-                  {worker.verification_status === "approved" ? "Approved" : "Pending Review"}
+                  {worker.verification_status === "approved" ? t("adminExtra.drawer.approved") : t("adminExtra.drawer.pendingReview")}
                 </span>
               </div>
               <Link
                 href={`/admin/verify/${worker.user_id}`}
                 className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
               >
-                <span>Split-View Studio</span>
+                <span>{t("adminExtra.drawer.splitStudio")}</span>
                 <ExternalLink className="w-3 h-3" />
               </Link>
             </div>
@@ -236,12 +238,12 @@ export function WorkerReviewDrawer({
             {/* Contact Details */}
             <div className="space-y-2">
               <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Contact & Communication
+                {t("adminExtra.drawer.contactComm")}
               </h4>
               <div className="space-y-2 text-xs p-3 rounded-xl bg-secondary/30 border border-border">
                 <div className="flex items-center gap-2.5 text-foreground">
                   <Phone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                  <span className="font-mono">{worker.phone ? `+251 ${worker.phone}` : "No phone registered"}</span>
+                  <span className="font-mono">{worker.phone ? `+251 ${worker.phone}` : t("adminExtra.common.noPhone")}</span>
                 </div>
                 {worker.email && (
                   <div className="flex items-center gap-2.5 text-foreground">
@@ -255,26 +257,26 @@ export function WorkerReviewDrawer({
             {/* Fayda National ID (FIN) Evidence */}
             <div className="space-y-2">
               <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                National Identification (Fayda)
+                {t("adminExtra.drawer.nationalId")}
               </h4>
               <div className="p-3.5 rounded-xl bg-secondary/50 border border-border space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground flex items-center gap-1.5">
                     <Fingerprint className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span>Fayda FIN Last 4:</span>
+                    <span>{t("adminExtra.drawer.finLast4")}</span>
                   </span>
                   <span className="font-mono font-semibold text-foreground bg-secondary px-2 py-0.5 rounded border border-border">
-                    {worker.fin_last4 ? `•••• •••• ${worker.fin_last4}` : "Not Entered"}
+                    {worker.fin_last4 ? `•••• •••• ${worker.fin_last4}` : t("adminExtra.drawer.notEntered")}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span>Evidence Document:</span>
+                    <span>{t("adminExtra.drawer.evidenceDoc")}</span>
                   </span>
                   <span className={`font-semibold ${worker.has_document ? "text-success" : "text-warning"}`}>
-                    {worker.has_document ? "Uploaded (Verified Hash)" : "Missing Document"}
+                    {worker.has_document ? t("adminExtra.drawer.uploadedHash") : t("adminExtra.drawer.missingDoc")}
                   </span>
                 </div>
               </div>
@@ -283,7 +285,7 @@ export function WorkerReviewDrawer({
             {/* Skills & Specialties */}
             <div className="space-y-2">
               <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Trade Specializations
+                {t("adminExtra.drawer.tradeSpecs")}
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {skillsList.length > 0 ? (
@@ -296,7 +298,7 @@ export function WorkerReviewDrawer({
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-muted-foreground italic">No trade skills listed</span>
+                  <span className="text-xs text-muted-foreground italic">{t("adminExtra.drawer.noSkills")}</span>
                 )}
               </div>
             </div>
@@ -305,12 +307,12 @@ export function WorkerReviewDrawer({
             {showRejectInput && (
               <div className="p-3.5 rounded-xl bg-destructive/5 border border-destructive/20 space-y-2 animate-in fade-in duration-150">
                 <label className="text-xs font-semibold text-destructive block">
-                  Specify Reason for Denial / Re-upload Request:
+                  {t("adminExtra.drawer.rejectReasonLabel")}
                 </label>
                 <textarea
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="e.g. Fayda National ID photo is blurry, please re-upload clear front side."
+                  placeholder={t("adminExtra.drawer.rejectReasonPh")}
                   rows={3}
                   className="w-full text-xs p-2.5 rounded-lg bg-secondary border border-destructive/40 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-destructive"
                 />
@@ -328,7 +330,7 @@ export function WorkerReviewDrawer({
                 className="w-full py-2 px-3 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-foreground text-xs font-semibold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
               >
                 <Bell className="w-3.5 h-3.5 text-accent" />
-                <span>{reminderDisabled && !isPending && !isReminderPending ? "Reminder Sent Recently" : "Send Verification Reminder"}</span>
+                <span>{reminderDisabled && !isPending && !isReminderPending ? t("adminExtra.common.reminderSentRecently") : t("adminExtra.drawer.sendVerifReminder")}</span>
               </button>
             )}
             {canReview && (
@@ -342,7 +344,7 @@ export function WorkerReviewDrawer({
                         disabled={isPending}
                         className="flex-1 py-2 px-3 rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 text-xs font-medium transition"
                       >
-                        Reject / Request
+                        {t("adminExtra.drawer.rejectRequest")}
                       </button>
                     )}
                     {canApprove && (
@@ -357,7 +359,7 @@ export function WorkerReviewDrawer({
                         ) : (
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         )}
-                        <span>Approve Artisan</span>
+                        <span>{t("adminExtra.drawer.approveArtisan")}</span>
                       </button>
                     )}
                   </>
@@ -369,7 +371,7 @@ export function WorkerReviewDrawer({
                       disabled={isPending}
                       className="flex-1 py-2 px-3 rounded-lg border border-border text-muted-foreground text-xs font-medium hover:bg-secondary transition"
                     >
-                      Cancel
+                      {t("adminExtra.common.cancel")}
                     </button>
                     <button
                       type="button"
@@ -382,7 +384,7 @@ export function WorkerReviewDrawer({
                       ) : (
                         <XCircle className="w-3.5 h-3.5" />
                       )}
-                      <span>Confirm Rejection</span>
+                      <span>{t("adminExtra.drawer.confirmRejection")}</span>
                     </button>
                   </>
                 )}

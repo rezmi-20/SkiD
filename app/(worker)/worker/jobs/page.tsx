@@ -129,7 +129,7 @@ export default function WorkerJobsPage() {
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 px-5 text-xs sm:text-sm font-semibold transition-all shadow-sm active:scale-95 cursor-pointer"
             >
               <RiBriefcaseLine className="size-4" />
-              <span>My Gigs & Contracts</span>
+              <span>{t("jobs.navGigsContracts")}</span>
             </Link>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function WorkerJobsPage() {
               {loading ? "–" : activeJobs.length}
             </p>
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-              Active
+              {t("gigs.tab.active")}
             </p>
           </div>
 
@@ -150,7 +150,7 @@ export default function WorkerJobsPage() {
               {loading ? "–" : acceptedJobs.length}
             </p>
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-              Accepted
+              {t("gigs.tab.accepted")}
             </p>
           </div>
 
@@ -159,7 +159,7 @@ export default function WorkerJobsPage() {
               {loading ? "–" : doneJobs.length}
             </p>
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-              Done
+              {t("gigs.tab.done")}
             </p>
           </div>
         </div>
@@ -168,11 +168,11 @@ export default function WorkerJobsPage() {
       {/* ── Filter Tabs (Exact Match with /worker/gigs) ── */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {[
-          { key: "all", label: "All Inquiries", count: jobs.length },
-          { key: "pending", label: "Awaiting Decision", count: pendingJobs.length },
-          { key: "active", label: "Active", count: activeJobs.length },
-          { key: "accepted", label: "Accepted", count: acceptedJobs.length },
-          { key: "done", label: "Done", count: doneJobs.length },
+          { key: "all", label: t("jobs.tab.allInquiries"), count: jobs.length },
+          { key: "pending", label: t("jobs.tab.awaitingDecision"), count: pendingJobs.length },
+          { key: "active", label: t("gigs.tab.active"), count: activeJobs.length },
+          { key: "accepted", label: t("gigs.tab.accepted"), count: acceptedJobs.length },
+          { key: "done", label: t("gigs.tab.done"), count: doneJobs.length },
         ].map((tab) => (
           <button
             key={tab.key}

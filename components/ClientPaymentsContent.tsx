@@ -15,6 +15,7 @@ import {
 } from "@remixicon/react";
 import { getPaymentReceiptHref } from "@/lib/config";
 import { cx } from "@/utils/cx";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface PaymentRecord {
   jobId: string;
@@ -70,11 +71,12 @@ function formatDate(value: string | Date) {
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const { t, tEnum } = useLanguage();
   if (status === "released") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border border-accent-500/30 bg-accent-500/10 text-accent-700 dark:text-accent-300">
         <RiCheckDoubleLine className="size-3" />
-        <span>Released</span>
+        <span>{t("payments.status.released")}</span>
       </span>
     );
   }
@@ -82,19 +84,20 @@ function StatusBadge({ status }: { status: string }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border border-chart-4/30 bg-chart-4/10 text-chart-4">
         <RiShieldCheckFill className="size-3" />
-        <span>Milestone Held</span>
+        <span>{t("payments.status.held")}</span>
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border border-border-button-default bg-background-secondary-default text-text-tertiary">
       <RiTimeLine className="size-3" />
-      <span>{status}</span>
+      <span>{tEnum("enum.status", status)}</span>
     </span>
   );
 }
 
 export default function ClientPaymentsContent({ payments = [] }: { payments: PaymentRecord[] }) {
+  const { t } = useLanguage();
   const [showDemo, setShowDemo] = useState(payments.length === 0);
   const displayList = payments.length > 0 ? payments : showDemo ? DEMO_PAYMENTS : [];
 
@@ -104,14 +107,14 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 sm:p-8 shadow-xs space-y-2">
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-accent-600">
-            Financial Ledger
+            {t("payments.eyebrow")}
           </span>
           <span className="size-1.5 rounded-full bg-accent-500" />
-          <span className="text-caption-2 text-text-tertiary">Direct Chapa Gateway</span>
+          <span className="text-caption-2 text-text-tertiary">{t("payments.gateway")}</span>
         </div>
-        <h1 className="text-title-1-medium text-text-primary tracking-tight">Payments & Escrow</h1>
+        <h1 className="text-title-1-medium text-text-primary tracking-tight">{t("payments.title")}</h1>
         <p className="text-body-medium text-text-secondary">
-          Track locked milestone funds, approve completed job releases, and download Chapa tax receipts.
+          {t("payments.subtitle")}
         </p>
       </div>
 
@@ -119,7 +122,7 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
         <div className="flex items-center justify-between rounded-2xl border border-accent-500/30 bg-accent-500/10 p-3.5 text-caption-1-semibold text-text-primary">
           <div className="flex items-center gap-2">
             <RiShieldCheckFill className="size-4 text-accent-600" />
-            <span>Zero pending payments in your live database queue.</span>
+            <span>{t("payments.zeroPending")}</span>
           </div>
           <button
             type="button"
@@ -127,7 +130,7 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
             className="inline-flex items-center gap-1.5 rounded-xl bg-background-primary-default px-3 py-1.5 text-[11px] font-bold text-accent-600 border border-border-button-default hover:bg-background-secondary-default transition"
           >
             <RiEyeLine className="size-3.5" />
-            <span>{showDemo ? "Hide Sample Ledger" : "Inspect Sample Ledger"}</span>
+            <span>{showDemo ? t("payments.hideSample") : t("payments.showSample")}</span>
           </button>
         </div>
       )}
@@ -136,13 +139,13 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-separator-border flex items-center justify-between">
           <div>
-            <h2 className="text-title-3-semibold text-text-primary">Payment Records</h2>
+            <h2 className="text-title-3-semibold text-text-primary">{t("payments.recordsTitle")}</h2>
             <p className="text-caption-2 text-text-secondary">
-              Settlements processed through Telebirr, CBE Birr, and Chapa Direct.
+              {t("payments.recordsDesc")}
             </p>
           </div>
           <span className="rounded-full border border-border-button-default bg-background-secondary-default px-3 py-1 text-caption-2 font-bold text-text-secondary">
-            {displayList.length} Records
+            {t("payments.recordsCount", { count: displayList.length })}
           </span>
         </div>
 
@@ -152,9 +155,9 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
               <RiBankCardLine className="size-6" />
             </div>
             <div>
-              <p className="text-body-medium font-bold text-text-primary">No Payments Yet</p>
+              <p className="text-body-medium font-bold text-text-primary">{t("payments.emptyTitle")}</p>
               <p className="text-caption-2 text-text-secondary mt-1 max-w-xs mx-auto">
-                Completed jobs will automatically appear here when ready for payment release.
+                {t("payments.emptyDesc")}
               </p>
             </div>
           </div>
@@ -185,11 +188,11 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
 
                   <div className="grid grid-cols-2 gap-2 rounded-2xl bg-background-secondary-default p-3 text-xs">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-text-tertiary block">Total</span>
+                      <span className="text-[10px] uppercase tracking-wider text-text-tertiary block">{t("payments.total")}</span>
                       <span className="font-bold text-text-primary tabular-nums">{formatMoney(payment.total)}</span>
                     </div>
                     <div className="text-end">
-                      <span className="text-[10px] uppercase tracking-wider text-text-tertiary block">Worker Net</span>
+                      <span className="text-[10px] uppercase tracking-wider text-text-tertiary block">{t("payments.workerNet")}</span>
                       <span className="font-semibold text-text-secondary tabular-nums">{formatMoney(payment.netAmount)}</span>
                     </div>
                   </div>
@@ -203,11 +206,11 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                         className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-accent-600 hover:underline"
                       >
                         <RiReceiptLine className="size-3.5" />
-                        <span>Chapa Receipt</span>
+                        <span>{t("payments.chapaReceipt")}</span>
                       </a>
                     ) : (
                       <span className="font-mono text-[10px] text-text-tertiary truncate">
-                        {payment.chapaRef || "Awaiting verification"}
+                        {payment.chapaRef || t("payments.awaitingVerification")}
                       </span>
                     )}
 
@@ -216,11 +219,11 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                         href={`/client/pay/${payment.jobId}`}
                         className="inline-flex items-center gap-1 rounded-xl bg-accent-600 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition shrink-0"
                       >
-                        <span>Pay</span>
+                        <span>{t("payments.pay")}</span>
                         <RiArrowRightLine className="size-3.5" />
                       </Link>
                     ) : (
-                      <span className="text-caption-2 text-text-tertiary shrink-0">Settled</span>
+                      <span className="text-caption-2 text-text-tertiary shrink-0">{t("payments.settled")}</span>
                     )}
                   </div>
                 </div>
@@ -233,11 +236,11 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
             <table className="w-full text-start text-caption-1-semibold">
               <thead className="bg-background-secondary-default border-b border-separator-border text-[10px] uppercase tracking-wider text-text-tertiary">
                 <tr>
-                  <th className="py-3.5 px-6 text-start">Job & Professional</th>
-                  <th className="py-3.5 px-6 text-end">Total Amount</th>
-                  <th className="py-3.5 px-6 text-end">Worker Net</th>
-                  <th className="py-3.5 px-6 text-center">Milestone Status</th>
-                  <th className="py-3.5 px-6 text-end">Action</th>
+                  <th className="py-3.5 px-6 text-start">{t("payments.col.jobPro")}</th>
+                  <th className="py-3.5 px-6 text-end">{t("payments.col.totalAmount")}</th>
+                  <th className="py-3.5 px-6 text-end">{t("payments.col.workerNet")}</th>
+                  <th className="py-3.5 px-6 text-center">{t("payments.col.milestoneStatus")}</th>
+                  <th className="py-3.5 px-6 text-end">{t("payments.col.action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-separator-border">
@@ -272,7 +275,7 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                               className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-accent-600 hover:underline pt-0.5"
                             >
                               <RiReceiptLine className="size-3" />
-                              <span>Chapa Receipt</span>
+                              <span>{t("payments.chapaReceipt")}</span>
                             </a>
                           )}
                         </div>
@@ -296,11 +299,11 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                             href={`/client/pay/${payment.jobId}`}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition"
                           >
-                            <span>Pay</span>
+                            <span>{t("payments.pay")}</span>
                             <RiArrowRightLine className="size-3.5" />
                           </Link>
                         ) : (
-                          <span className="text-caption-2 text-text-tertiary">Settled</span>
+                          <span className="text-caption-2 text-text-tertiary">{t("payments.settled")}</span>
                         )}
                       </td>
                     </tr>

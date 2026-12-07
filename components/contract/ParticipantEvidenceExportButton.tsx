@@ -3,6 +3,7 @@
 import React, { useState, useTransition } from "react";
 import { Scale, Download, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { requestParticipantEvidencePackage } from "@/lib/actions/participant-evidence";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   contractId: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function ParticipantEvidenceExportButton({ contractId, variant = "card" }: Props) {
+  const { t } = useLanguage();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [successUrl, setSuccessUrl] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
       try {
         const res = await requestParticipantEvidencePackage(contractId);
         if (!res.success) {
-          setError(res.error || "Failed to generate evidence package.");
+          setError(res.error || t("evidence.errGenerate"));
           return;
         }
 
@@ -35,7 +37,7 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
           document.body.removeChild(link);
         }
       } catch (err: any) {
-        setError(err.message || "An unexpected error occurred while exporting evidence.");
+        setError(err.message || t("evidence.errExport"));
       }
     });
   };
@@ -53,7 +55,7 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
           ) : (
             <Scale className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
           )}
-          <span>{isPending ? "Generating..." : "Export Legal Evidence"}</span>
+          <span>{isPending ? t("evidence.compactGenerating") : t("evidence.compactBtn")}</span>
         </button>
         {error && <p className="text-[10px] text-red-500 font-medium">{error}</p>}
       </div>
@@ -68,13 +70,13 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
         </div>
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
-            Legal & Court Proceedings
+            {t("evidence.legalSub")}
           </p>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Certified Evidentiary Dossier
+            {t("evidence.dossierTitle")}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-            Download a certified, tamper-evident legal package under Ethiopian Labour Proclamation No. 1156/2019 including signed terms, Chapa payment receipts, dispute claims, and audit history.
+            {t("evidence.dossierDesc")}
           </p>
         </div>
       </div>
@@ -90,7 +92,7 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
         <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-medium">
             <ShieldCheck className="h-4 w-4" />
-            Evidence package generated and downloaded!
+            {t("evidence.successMsg")}
           </span>
           <a
             href={successUrl}
@@ -98,7 +100,7 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
             rel="noopener noreferrer"
             className="font-bold underline text-xs"
           >
-            Download again
+            {t("evidence.downloadAgain")}
           </a>
         </div>
       )}
@@ -111,12 +113,12 @@ export default function ParticipantEvidenceExportButton({ contractId, variant = 
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Compiling Certified Legal Dossier...</span>
+            <span>{t("evidence.compilingBtn")}</span>
           </>
         ) : (
           <>
             <Download className="h-4 w-4" />
-            <span>Export Official Legal Evidence PDF</span>
+            <span>{t("evidence.officialBtn")}</span>
           </>
         )}
       </button>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface CopyBadgeProps {
   value: string;
@@ -11,6 +12,7 @@ interface CopyBadgeProps {
 }
 
 export function CopyBadge({ value, display, label, className = "" }: CopyBadgeProps) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -29,7 +31,7 @@ export function CopyBadge({ value, display, label, className = "" }: CopyBadgePr
     <button
       type="button"
       onClick={handleCopy}
-      title={copied ? "Copied!" : label ? `Copy ${label}` : "Copy to clipboard"}
+      title={copied ? t("adminExtra.common.copied") : label ? t("adminExtra.common.copyWithLabel", { label }) : t("adminExtra.common.copyToClipboard")}
       className={`group/copy inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums transition-colors duration-125 border ${
         copied
           ? "border-success/40 bg-success/10 text-success"

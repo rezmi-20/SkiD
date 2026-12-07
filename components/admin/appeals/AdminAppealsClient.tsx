@@ -272,7 +272,7 @@ export function AdminAppealsClient({
                     <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto opacity-70 mb-2" />
                     <p className="text-xs font-semibold text-foreground">{t("admin.appeals.noAppeals")}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      All platform dispute and verification decisions are currently uncontested.
+                      {t("adminExtra.appeals.emptySub")}
                     </p>
                   </td>
                 </tr>
@@ -287,23 +287,23 @@ export function AdminAppealsClient({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-foreground">
-              Escalated Cases Queue ({escalatedDisputes.length + escalatedSupportTickets.length})
+              {t("adminExtra.appeals.escalatedTitle", { count: escalatedDisputes.length + escalatedSupportTickets.length })}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Disputes and safety/dispute support tickets marked escalated for governance & senior review.
+              {t("adminExtra.appeals.escalatedSub")}
             </p>
           </div>
           <Link
             href="/admin/disputes"
             className="text-xs font-semibold text-accent hover:underline"
           >
-            Open Disputes Hub →
+            {t("adminExtra.appeals.openDisputesHub")}
           </Link>
         </div>
 
         {escalatedDisputes.length + escalatedSupportTickets.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
-            No escalated disputes or safety support tickets pending review.
+            {t("adminExtra.appeals.noEscalated")}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -316,14 +316,14 @@ export function AdminAppealsClient({
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-destructive/10 text-destructive border border-destructive/20">
-                      Escalated Dispute
+                      {t("adminExtra.appeals.escalatedBadge")}
                     </span>
                     <span className="text-[11px] font-mono text-muted-foreground">
                       {new Date(d.updated_at).toLocaleDateString()}
                     </span>
                   </div>
                   <p className="text-sm font-bold text-foreground truncate">
-                    {d.job_title || d.title || "Dispute Case"}
+                    {d.job_title || d.title || t("adminExtra.appeals.disputeCase")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {d.client_name} vs {d.worker_name} · {String(d.category || "other").replaceAll("_", " ")}
@@ -342,7 +342,7 @@ export function AdminAppealsClient({
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                      Support · {st.escalation_type || "escalated"}
+                      {t("adminExtra.appeals.supportPrefix", { type: st.escalation_type || "escalated" })}
                     </span>
                     <span className="text-[11px] font-mono text-muted-foreground">{st.reference}</span>
                   </div>

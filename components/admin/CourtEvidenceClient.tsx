@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
-  const { t } = useLanguage();
+  const { t, dateLocale } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [selectedContract, setSelectedContract] = useState<any | null>(null);
@@ -200,12 +200,12 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
                       </div>
                       <div className="font-bold text-foreground text-sm mb-1">{row.jobTitle}</div>
                       <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
-                        <div>Client: <strong className="text-foreground">{row.clientName}</strong></div>
-                        <div>Worker: <strong className="text-foreground">{row.workerName}</strong></div>
+                        <div>{t("adminExtra.court.clientPrefix")} <strong className="text-foreground">{row.clientName}</strong></div>
+                        <div>{t("adminExtra.court.workerPrefix")} <strong className="text-foreground">{row.workerName}</strong></div>
                       </div>
                       <div className="mt-2 text-[10px] text-success font-mono flex items-center justify-between">
-                        <span>Amount: ETB {Number(row.paymentAmount || 0).toLocaleString()}</span>
-                        <span>Date: {new Date(row.createdAt).toLocaleDateString()}</span>
+                        <span>ETB {Number(row.paymentAmount || 0).toLocaleString()}</span>
+                        <span>{new Date(row.createdAt).toLocaleDateString(dateLocale)}</span>
                       </div>
                     </div>
                   ))}
@@ -224,13 +224,13 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
 
               {selectedContract ? (
                 <div className="p-3 rounded-lg bg-secondary/50 border border-border text-xs space-y-1">
-                  <div className="text-[10px] font-mono text-muted-foreground uppercase">Selected Target:</div>
+                  <div className="text-[10px] font-mono text-muted-foreground uppercase">{t("adminExtra.court.selectedTarget")}</div>
                   <div className="font-bold text-foreground text-sm">{selectedContract.jobTitle}</div>
                   <div className="text-muted-foreground text-[11px] font-mono">UUID: {selectedContract.contractId}</div>
                 </div>
               ) : (
                 <div className="p-4 rounded-lg bg-secondary/30 border border-dashed border-border text-center text-xs text-muted-foreground">
-                  Select a contract from search results on the left
+                  {t("adminExtra.court.selectLeft")}
                 </div>
               )}
 
@@ -243,7 +243,7 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
                     type="text"
                     value={caseNumber}
                     onChange={(e) => setCaseNumber(e.target.value)}
-                    placeholder="e.g. FDRE-FED-CRT-DD-2026/8941"
+                    placeholder={t("adminExtra.court.casePh")}
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent font-mono"
                   />
@@ -257,7 +257,7 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
                     type="text"
                     value={courtName}
                     onChange={(e) => setCourtName(e.target.value)}
-                    placeholder="e.g. Dire Dawa Federal First Instance Court - Commercial Bench"
+                    placeholder={t("adminExtra.court.courtPh")}
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
                   />
@@ -271,7 +271,7 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     rows={2}
-                    placeholder="e.g. Formal evidentiary submission regarding disputed electrical installation scope."
+                    placeholder={t("adminExtra.court.purposePh")}
                     className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent resize-none"
                   />
                 </div>
@@ -281,13 +281,13 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
                     {t("admin.courtEvidence.masterPassword")} <span className="text-destructive">*</span>
                   </label>
                   <p className="text-[10px] text-muted-foreground leading-relaxed">
-                    Zero-Trust Re-Authentication: Disclosing private user chat records, contracts, and financial receipts requires elevated credential authorization.
+                    {t("adminExtra.court.zeroTrustNote")}
                   </p>
                   <input
                     type="password"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="Enter your administrator password"
+                    placeholder={t("adminExtra.court.passwordPh")}
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-destructive font-mono"
                   />
@@ -346,16 +346,16 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
             {/* Header */}
             <div className="text-center border-b-2 border-black pb-6 mb-8">
               <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-600">
-                Federal Democratic Republic of Ethiopia
+                {t("adminExtra.court.fdre")}
               </div>
               <h1 className="text-2xl font-black uppercase tracking-tight text-black mt-1">
-                DireSkill Certified Evidentiary Dossier
+                {t("adminExtra.court.dossierHeading")}
               </h1>
               <div className="text-xs text-zinc-600 mt-1 font-serif italic">
-                Statutory Evidence Record under Ethiopian Labour Proclamation No. 1156/2019 & Electronic Transactions Proclamation No. 1205/2020
+                {t("adminExtra.court.statuteSub")}
               </div>
               <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-300 text-[10px] font-mono">
-                <span className="font-bold text-zinc-800">DISCLOSURE ID:</span>
+                <span className="font-bold text-zinc-800">{t("adminExtra.court.disclosureId")}</span>
                 <span className="text-black font-semibold">{dossier.disclosureId}</span>
               </div>
             </div>
@@ -363,19 +363,19 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
             {/* Case & Subpoena Metadata Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-zinc-50 border border-zinc-200 mb-8 text-xs">
               <div>
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Court Case Ref:</span>
+                <span className="text-zinc-500 text-[10px] uppercase font-bold block">{t("adminExtra.court.courtCaseRef")}</span>
                 <strong className="text-black font-mono">{dossier.manifest.metadata.caseNumber}</strong>
               </div>
               <div>
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Requesting Court:</span>
+                <span className="text-zinc-500 text-[10px] uppercase font-bold block">{t("adminExtra.court.requestingCourt")}</span>
                 <strong className="text-black">{dossier.manifest.metadata.courtName}</strong>
               </div>
               <div>
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Disclosed At:</span>
-                <span className="text-black font-mono">{new Date(dossier.manifest.metadata.generatedAt).toLocaleString()}</span>
+                <span className="text-zinc-500 text-[10px] uppercase font-bold block">{t("adminExtra.court.disclosedAt")}</span>
+                <span className="text-black font-mono">{new Date(dossier.manifest.metadata.generatedAt).toLocaleString(dateLocale)}</span>
               </div>
               <div>
-                <span className="text-zinc-500 text-[10px] uppercase font-bold block">Authorized By:</span>
+                <span className="text-zinc-500 text-[10px] uppercase font-bold block">{t("adminExtra.court.authorizedBy")}</span>
                 <span className="text-black font-semibold">{dossier.manifest.metadata.authorizedBy.name}</span>
                 <span className="text-[10px] text-zinc-500 block">({dossier.manifest.metadata.authorizedBy.employeeCode})</span>
               </div>
@@ -384,34 +384,34 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
             {/* Section 1: Contract Details */}
             <div className="mb-8">
               <h3 className="text-sm font-black uppercase tracking-wider text-black border-b border-black pb-1 mb-3 flex items-center justify-between">
-                <span>1. Original Digital Contract & Specifications</span>
-                <span className="text-xs font-mono font-normal">Contract UUID: {dossier.manifest.contract.contractId}</span>
+                <span>1. {t("admin.contracts.title")}</span>
+                <span className="text-xs font-mono font-normal">UUID: {dossier.manifest.contract.contractId}</span>
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs mb-4">
                 <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200">
-                  <span className="text-zinc-500 block text-[10px]">Job Title:</span>
+                  <span className="text-zinc-500 block text-[10px]">{t("adminExtra.court.jobTitle")}</span>
                   <strong className="text-sm">{dossier.manifest.contract.jobTitle || dossier.manifest.contract.originalJobTitle}</strong>
                 </div>
                 <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200">
-                  <span className="text-zinc-500 block text-[10px]">Agreed Consideration:</span>
+                  <span className="text-zinc-500 block text-[10px]">{t("adminExtra.court.consideration")}</span>
                   <strong className="text-sm text-emerald-800 font-mono">
                     ETB {Number(dossier.manifest.contract.paymentAmount || 0).toLocaleString()}
                   </strong>
                 </div>
                 <div className="p-3 bg-zinc-50 rounded-lg border border-zinc-200">
-                  <span className="text-zinc-500 block text-[10px]">Work Location:</span>
+                  <span className="text-zinc-500 block text-[10px]">{t("adminExtra.court.workLocation")}</span>
                   <strong className="text-sm">{dossier.manifest.contract.workLocation || dossier.manifest.contract.jobLocation || "Dire Dawa"}</strong>
                 </div>
               </div>
 
               <div className="p-4 bg-zinc-50 rounded-lg border border-zinc-200 text-xs space-y-2">
-                <span className="text-[10px] font-bold text-zinc-500 uppercase block">Formally Agreed Terms:</span>
+                <span className="text-[10px] font-bold text-zinc-500 uppercase block">{t("adminExtra.court.agreedTerms")}</span>
                 <p className="whitespace-pre-wrap font-serif text-zinc-800 leading-relaxed">
-                  {dossier.manifest.contract.terms || "Standard DireSkill verified trade contract agreement."}
+                  {dossier.manifest.contract.terms || ""}
                 </p>
                 <div className="pt-2 border-t border-zinc-200 grid grid-cols-2 text-[10px] font-mono text-zinc-600">
-                  <div>Client Signed: {dossier.manifest.contract.clientSignedAt ? new Date(dossier.manifest.contract.clientSignedAt).toLocaleString() : "PIN Confirmed"}</div>
-                  <div>Worker Signed: {dossier.manifest.contract.workerSignedAt ? new Date(dossier.manifest.contract.workerSignedAt).toLocaleString() : "Confirmed"}</div>
+                  <div>{t("adminExtra.court.clientPrefix")} {dossier.manifest.contract.clientSignedAt ? new Date(dossier.manifest.contract.clientSignedAt).toLocaleString(dateLocale) : "PIN"}</div>
+                  <div>{t("adminExtra.court.workerPrefix")} {dossier.manifest.contract.workerSignedAt ? new Date(dossier.manifest.contract.workerSignedAt).toLocaleString(dateLocale) : "✓"}</div>
                 </div>
               </div>
             </div>
@@ -419,36 +419,36 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
             {/* Section 2: Parties & Compliance Status */}
             <div className="mb-8">
               <h3 className="text-sm font-black uppercase tracking-wider text-black border-b border-black pb-1 mb-3">
-                2. Parties Identity & Fayda National ID Status
+                2. Fayda KYC
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {/* Client Box */}
                 <div className="p-4 bg-zinc-50 rounded-lg border border-zinc-200 space-y-1.5">
                   <div className="font-bold text-sm text-black flex items-center justify-between">
-                    <span>Client / Employer</span>
+                    <span>{t("adminExtra.court.clientEmployer")}</span>
                     <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-200 font-mono">
                       {dossier.manifest.client?.verificationStatus?.toUpperCase() || "RECORDED"}
                     </span>
                   </div>
-                  <div>Name: <strong>{dossier.manifest.client?.fullName || "Not Specified"}</strong></div>
-                  <div>Phone: <span className="font-mono">{dossier.manifest.client?.phone || "N/A"}</span></div>
-                  <div>Email: <span className="font-mono">{dossier.manifest.client?.email}</span></div>
-                  <div>Fayda National ID: <span className="font-mono">{dossier.manifest.client?.finLast4 ? `***-***-${dossier.manifest.client.finLast4}` : "Document On File"}</span></div>
+                  <div>{t("adminExtra.court.nameLabel")} <strong>{dossier.manifest.client?.fullName || t("adminExtra.court.notSpecified")}</strong></div>
+                  <div>{t("adminExtra.court.phoneLabel")} <span className="font-mono">{dossier.manifest.client?.phone || "N/A"}</span></div>
+                  <div>{t("adminExtra.court.emailLabel")} <span className="font-mono">{dossier.manifest.client?.email}</span></div>
+                  <div>{t("adminExtra.court.faydaLabel")} <span className="font-mono">{dossier.manifest.client?.finLast4 ? `***-***-${dossier.manifest.client.finLast4}` : t("adminExtra.common.faydaScanOnFile")}</span></div>
                 </div>
 
                 {/* Worker Box */}
                 <div className="p-4 bg-zinc-50 rounded-lg border border-zinc-200 space-y-1.5">
                   <div className="font-bold text-sm text-black flex items-center justify-between">
-                    <span>Artisan / Worker</span>
+                    <span>{t("adminExtra.court.artisanWorker")}</span>
                     <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold">
                       {dossier.manifest.worker?.verificationStatus?.toUpperCase() || "VERIFIED"}
                     </span>
                   </div>
-                  <div>Name: <strong>{dossier.manifest.worker?.fullName || "Not Specified"}</strong></div>
-                  <div>Phone: <span className="font-mono">{dossier.manifest.worker?.phone || "N/A"}</span></div>
-                  <div>District: <span>{dossier.manifest.worker?.district || "Dire Dawa"}</span></div>
-                  <div>Trade Skills: <span>{Array.isArray(dossier.manifest.worker?.skills) ? dossier.manifest.worker.skills.join(", ") : "Artisan"}</span></div>
-                  <div>Fayda National ID: <span className="font-mono">{dossier.manifest.worker?.finLast4 ? `***-***-${dossier.manifest.worker.finLast4}` : "Verified via Fayda"}</span></div>
+                  <div>{t("adminExtra.court.nameLabel")} <strong>{dossier.manifest.worker?.fullName || t("adminExtra.court.notSpecified")}</strong></div>
+                  <div>{t("adminExtra.court.phoneLabel")} <span className="font-mono">{dossier.manifest.worker?.phone || "N/A"}</span></div>
+                  <div>{t("adminExtra.court.districtLabel")} <span>{dossier.manifest.worker?.district || "Dire Dawa"}</span></div>
+                  <div>{t("adminExtra.court.skillsLabel")} <span>{Array.isArray(dossier.manifest.worker?.skills) ? dossier.manifest.worker.skills.join(", ") : t("adminExtra.dossier.generalArtisan")}</span></div>
+                  <div>{t("adminExtra.court.faydaLabel")} <span className="font-mono">{dossier.manifest.worker?.finLast4 ? `***-***-${dossier.manifest.worker.finLast4}` : t("adminExtra.court.verifiedFayda")}</span></div>
                 </div>
               </div>
             </div>
@@ -456,19 +456,19 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
             {/* Section 3: Financial & Escrow Records */}
             <div className="mb-8">
               <h3 className="text-sm font-black uppercase tracking-wider text-black border-b border-black pb-1 mb-3">
-                3. Financial & Escrow Ledger (Chapa Gateway Records)
+                3. Chapa Ledger
               </h3>
               {dossier.manifest.payments?.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-zinc-200">
                     <thead className="bg-zinc-100 border-b border-zinc-200">
                       <tr>
-                        <th className="p-2.5 font-bold">Payment ID</th>
-                        <th className="p-2.5 font-bold">Total Amount</th>
-                        <th className="p-2.5 font-bold">Net Payout</th>
-                        <th className="p-2.5 font-bold">Status</th>
-                        <th className="p-2.5 font-bold">Chapa Ref</th>
-                        <th className="p-2.5 font-bold">Timestamp</th>
+                        <th className="p-2.5 font-bold">{t("adminExtra.court.col.payId")}</th>
+                        <th className="p-2.5 font-bold">{t("adminExtra.court.col.totalAmt")}</th>
+                        <th className="p-2.5 font-bold">{t("adminExtra.court.col.netPayout")}</th>
+                        <th className="p-2.5 font-bold">{t("common.status")}</th>
+                        <th className="p-2.5 font-bold">{t("adminExtra.court.col.chapaRef")}</th>
+                        <th className="p-2.5 font-bold">{t("adminExtra.court.col.timestamp")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200">
@@ -528,7 +528,7 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
             <div className="p-6 rounded-xl bg-zinc-100 border-2 border-black space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-widest text-black">
-                  Cryptographic Integrity & Chain of Custody Seal
+                  {t("adminExtra.court.sealHeading")}
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-white font-bold">
                   SHA-256 SECURED
@@ -538,15 +538,15 @@ export function CourtEvidenceClient({ adminEmployeeId, adminFullName }: Props) {
                 {dossier.evidenceHash}
               </div>
               <div className="text-[11px] text-zinc-600 leading-relaxed font-serif italic">
-                I hereby certify under penalty of perjury that the foregoing dossier is a true, authentic, and tamper-evident electronic record extracted directly from the DireSkill core database ledger in accordance with Ethiopian Labour Proclamation No. 1156/2019 and Evidence Law standards.
+                {t("adminExtra.court.certStatement")}
               </div>
               <div className="pt-3 border-t border-zinc-300 flex items-center justify-between text-xs">
                 <div>
-                  <strong>Authorized Signatory:</strong> {dossier.manifest.metadata.authorizedBy.name}<br />
-                  <span className="text-zinc-500 text-[10px]">Super Administrator, DireSkill ICT Innovation Lab</span>
+                  <strong>{t("adminExtra.court.authSignatory")}</strong> {dossier.manifest.metadata.authorizedBy.name}<br />
+                  <span className="text-zinc-500 text-[10px]">{t("adminExtra.court.superAdminLab")}</span>
                 </div>
                 <div className="text-right font-mono text-[11px]">
-                  Date: {new Date(dossier.manifest.metadata.generatedAt).toLocaleDateString()}
+                  {new Date(dossier.manifest.metadata.generatedAt).toLocaleDateString(dateLocale)}
                 </div>
               </div>
             </div>

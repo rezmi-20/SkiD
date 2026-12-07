@@ -27,6 +27,7 @@ import { addDisputeEvidence, submitDisputeResponse } from "@/lib/actions/dispute
 import { MOCK_DISPUTE_SCENARIOS } from "@/lib/mock-dispute";
 import { cx } from "@/utils/cx";
 import { useFeedback } from "@/components/ui/feedback";
+import { useLanguage } from "@/context/LanguageContext";
 
 /* ── draw-svg Skill: Justice Scale Platform Emblem ────────────────────────── */
 function DisputeJusticeSeal({ className = "size-7" }: { className?: string }) {
@@ -45,8 +46,8 @@ function DisputeJusticeSeal({ className = "size-7" }: { className?: string }) {
   );
 }
 
-function formatDate(value: string | Date | null | undefined) {
-  if (!value) return "Not recorded";
+function formatDate(value: string | Date | null | undefined, notRecordedText: string) {
+  if (!value) return notRecordedText;
   return new Date(value).toLocaleString(undefined, {
     year: "numeric",
     month: "short",
@@ -79,6 +80,7 @@ export default function UserDisputeDetails({
   role: "client" | "worker";
   isDemoMode?: boolean;
 }) {
+  const { t, tEnum } = useLanguage();
   const { toast } = useFeedback();
   const [selectedScenarioKey, setSelectedScenarioKey] = useState<string>("under_review");
   const activeData = isDemoMode
@@ -95,7 +97,7 @@ export default function UserDisputeDetails({
 
   async function handleResponseAction(formData: FormData) {
     if (isDemoMode) {
-      toast.info("Demo Mode: In live mode, your response would be logged to the governance ledger.");
+      toast.info(t("disputes.details.demoToastResponse"));
       return;
     }
     const responseId = String(formData.get("responseId") || "");
@@ -106,7 +108,7 @@ export default function UserDisputeDetails({
 
   async function handleUploadEvidenceAction(formData: FormData) {
     if (isDemoMode) {
-      toast.info("Demo Mode: Evidence upload recorded successfully.");
+      toast.info(t("disputes.details.demoToastEvidence"));
       return { success: true };
     }
     const url = String(formData.get("evidenceUrl") || "").trim();
@@ -131,17 +133,29 @@ export default function UserDisputeDetails({
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-accent-500 animate-ping" />
               <span className="text-caption-1-semibold uppercase tracking-wider text-accent-700 dark:text-accent-300">
-                stageshow Interactive Preview Mode
+                {t("disputes.details.previewTitle")}
               </span>
             </div>
             <span className="text-caption-2 text-text-tertiary">
-              Testing dispute stages without active DB locks
+              {t("disputes.details.previewSubtitle")}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {Object.values(MOCK_DISPUTE_SCENARIOS).map((scenario) => {
               const active = scenario.id === selectedScenarioKey;
+              const scenarioLabel =
+                scenario.id === "under_review"
+                  ? t("disputes.demo.scenario1.label")
+                  : scenario.id === "mutual_evidence"
+                  ? t("disputes.demo.scenario2.label")
+                  : t("disputes.demo.scenario3.label");
+              const scenarioDesc =
+                scenario.id === "under_review"
+                  ? t("disputes.demo.scenario1.desc")
+                  : scenario.id === "mutual_evidence"
+                  ? t("disputes.demo.scenario2.desc")
+                  : t("disputes.demo.scenario3.desc");
               return (
                 <button
                   key={scenario.id}
@@ -154,9 +168,9 @@ export default function UserDisputeDetails({
                       : "border-border-button-default bg-background-secondary-default text-text-tertiary hover:text-text-primary"
                   )}
                 >
-                  <p className="font-bold">{scenario.label}</p>
+                  <p className="font-bold">{scenarioLabel}</p>
                   <p className="text-[11px] font-normal text-text-tertiary line-clamp-1 mt-0.5">
-                    {scenario.description}
+                    {scenarioDesc}
                   </p>
                 </button>
               );
@@ -172,7 +186,7 @@ export default function UserDisputeDetails({
           className="inline-flex items-center gap-1.5 text-caption-1-semibold text-text-secondary hover:text-text-primary transition-colors"
         >
           <RiArrowLeftLine className="size-4" />
-          <span>Back to disputes</span>
+          <span>{t("disputes.new.back")}</span>
         </Link>
 
         <div className="flex items-center gap-2">
@@ -194,7 +208,7 @@ export default function UserDisputeDetails({
             ) : (
               <RiTimeLine className="size-3.5" />
             )}
-            <span>{String(dispute?.status || "pending").replaceAll("_", " ")}</span>
+            <span>{tEnum("enum.status", dispute?.status || "pending")}</span>
           </span>
         </div>
       </div>
@@ -208,17 +222,22 @@ export default function UserDisputeDetails({
           <div className="space-y-1 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-background-secondary-default text-text-secondary border border-border-button-default">
-                {String(dispute?.category || "general").replaceAll("_", " ")}
+                {tEnum("disputes.cat", dispute?.category || "general")}
               </span>
               <span className="text-caption-2 text-text-tertiary">
-                Opened {formatDate(dispute?.created_at)}
+                {t("disputes.details.opened")} {formatDate(dispute?.created_at, t("common.notRecorded"))}
               </span>
             </div>
             <h1 className="text-title-1-medium text-text-primary tracking-tight">
-              {dispute?.title || dispute?.job_title || "Dispute Case Investigation"}
+              {isDemoMode && dispute?.id === "disp-bo-9082"
+                ? t("disputes.demo.sample1.title")
+                : dispute?.title || dispute?.job_title || t("disputes.details.fallbackTitle")}
             </h1>
             <p className="text-body-medium text-text-secondary">
-              Relates to Job: <span className="font-semibold text-text-primary">{dispute?.job_title}</span>
+              {t("disputes.details.relatesToJob")}{" "}
+              <span className="font-semibold text-text-primary">
+                {isDemoMode && dispute?.id === "disp-bo-9082" ? t("disputes.demo.sample1.jobTitle") : dispute?.job_title}
+              </span>
             </p>
           </div>
         </div>
@@ -227,7 +246,7 @@ export default function UserDisputeDetails({
         <div className="flex items-center gap-2.5 rounded-2xl border border-chart-4/30 bg-chart-4/10 p-3 text-caption-1-semibold text-text-primary">
           <RiShieldFlashLine className="size-4 text-chart-4 shrink-0" />
           <span>
-            DireSkill Milestone Protection: Funds remain safely frozen in milestone lock until final resolution.
+            {t("disputes.details.protectionStrip")}
           </span>
         </div>
 
@@ -236,14 +255,14 @@ export default function UserDisputeDetails({
             <div className="flex items-start gap-2.5 min-w-0">
               <RiFolderShield2Line className="size-4 text-text-secondary shrink-0 mt-0.5" />
               <p className="text-caption-1-semibold text-text-secondary leading-relaxed">
-                Certified FDRE court evidentiary dossiers are issued exclusively by DireSkill Super Admin governance upon official legal or arbitration request.
+                {t("disputes.details.courtDossierNote")}
               </p>
             </div>
             <Link
               href={`/${role}/support/new`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-border-button-default bg-background-primary-default px-3.5 py-2 text-caption-1-semibold font-bold text-text-primary hover:bg-background-primary-hover transition shrink-0 self-start sm:self-auto"
             >
-              <span>Request via Support</span>
+              <span>{t("disputes.details.requestViaSupport")}</span>
               <RiExternalLinkLine className="size-3.5 text-text-tertiary" />
             </Link>
           </div>
@@ -254,17 +273,21 @@ export default function UserDisputeDetails({
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 space-y-5 shadow-xs">
         <div className="space-y-2">
           <h2 className="text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
-            Filed Claim & Factual Narrative
+            {t("disputes.details.filedClaim")}
           </h2>
           <div className="rounded-2xl border border-border-button-default bg-background-secondary-default p-4 text-body-medium text-text-primary leading-relaxed whitespace-pre-line">
-            {dispute?.description}
+            {isDemoMode && dispute?.id === "disp-bo-9082" && selectedScenarioKey === "under_review"
+              ? t("disputes.demo.sample1.desc")
+              : dispute?.description}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-separator-border">
-          <span className="text-body-medium text-text-secondary">Requested Resolution:</span>
+          <span className="text-body-medium text-text-secondary">{t("disputes.details.requestedResolution")}</span>
           <span className="rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-1 text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-            {String(dispute?.requested_resolution || "Not specified").replaceAll("_", " ")}
+            {dispute?.requested_resolution
+              ? tEnum("disputes.res", dispute.requested_resolution)
+              : t("disputes.details.notSpecified")}
           </span>
         </div>
 
@@ -277,7 +300,7 @@ export default function UserDisputeDetails({
               </div>
               <div className="space-y-1 flex-1">
                 <p className="text-caption-1-semibold uppercase tracking-wider text-accent-800 dark:text-accent-300 font-bold">
-                  Official Ruling: {String(dispute.final_decision).replaceAll("_", " ")}
+                  {t("disputes.details.officialRuling")} {tEnum("disputes.dec", dispute.final_decision)}
                 </p>
                 <p className="text-body-medium text-text-primary leading-relaxed">
                   {dispute.final_reason}
@@ -288,16 +311,16 @@ export default function UserDisputeDetails({
             {/* Status Breakdown Chips */}
             <div className="grid grid-cols-1 gap-2 pt-3 sm:grid-cols-3 text-caption-2 border-t border-accent-500/20">
               <div className="rounded-xl bg-background-primary-default p-2.5 border border-border-button-default">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Job Status</span>
-                <span className="font-semibold text-text-primary capitalize">{dispute.current_job_status || "Completed"}</span>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary">{t("disputes.details.jobStatus")}</span>
+                <span className="font-semibold text-text-primary capitalize">{tEnum("enum.status", dispute.current_job_status || "completed")}</span>
               </div>
               <div className="rounded-xl bg-background-primary-default p-2.5 border border-border-button-default">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Contract</span>
-                <span className="font-semibold text-text-primary capitalize">{dispute.current_contract_status || "Completed"}</span>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary">{t("disputes.details.contract")}</span>
+                <span className="font-semibold text-text-primary capitalize">{tEnum("enum.status", dispute.current_contract_status || "completed")}</span>
               </div>
               <div className="rounded-xl bg-background-primary-default p-2.5 border border-border-button-default">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Payment</span>
-                <span className="font-semibold text-text-primary capitalize">{dispute.current_payment_status || "Settled"}</span>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary">{t("disputes.details.payment")}</span>
+                <span className="font-semibold text-text-primary capitalize">{dispute.current_payment_status ? tEnum("enum.status", dispute.current_payment_status) : t("disputes.details.settled")}</span>
               </div>
             </div>
 
@@ -305,8 +328,8 @@ export default function UserDisputeDetails({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-accent-500/20">
               <p className="text-caption-2 text-text-secondary">
                 {isAppealWindowOpen
-                  ? "If you contest this ruling, you can file a formal governance appeal within 7 days."
-                  : "The 7-day governance appeal window for this decision has closed."}
+                  ? t("disputes.details.appealOpenNote", { days: GOVERNANCE_APPEAL_WINDOW_DAYS })
+                  : t("disputes.details.appealClosedNote", { days: GOVERNANCE_APPEAL_WINDOW_DAYS })}
               </p>
 
               {isAppealWindowOpen && (
@@ -315,7 +338,7 @@ export default function UserDisputeDetails({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 transition"
                 >
                   <RiScales3Line className="size-4" />
-                  <span>Request Appeal</span>
+                  <span>{t("disputes.details.requestAppeal")}</span>
                 </Link>
               )}
             </div>
@@ -329,17 +352,17 @@ export default function UserDisputeDetails({
           <div className="flex items-center gap-2">
             <RiFolderShield2Line className="size-5 text-text-secondary" />
             <h2 className="text-title-3-semibold text-text-primary">
-              Submitted Evidence Vault ({evidence.length})
+              {t("disputes.details.evidenceVault", { count: evidence.length })}
             </h2>
           </div>
           <span className="text-caption-2 text-text-tertiary">
-            Tamper-proof file hashing
+            {t("disputes.details.tamperProof")}
           </span>
         </div>
 
         {evidence.length === 0 ? (
           <p className="text-caption-1-semibold text-text-tertiary italic py-3 text-center">
-            No evidence files attached to this case.
+            {t("disputes.details.noEvidence")}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -357,10 +380,10 @@ export default function UserDisputeDetails({
                   </div>
                   <div className="min-w-0">
                     <p className="text-caption-1-semibold text-text-primary truncate group-hover:text-accent-600 transition-colors">
-                      {item.file_name || "Evidence Record"}
+                      {item.file_name || t("disputes.details.evidenceRecord")}
                     </p>
                     <p className="text-[11px] text-text-tertiary">
-                      {formatBytes(item.file_size)} · {formatDate(item.created_at)}
+                      {formatBytes(item.file_size)} · {formatDate(item.created_at, t("common.notRecorded"))}
                     </p>
                   </div>
                 </div>
@@ -380,12 +403,12 @@ export default function UserDisputeDetails({
       {/* ── Official Admin Responses ── */}
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 space-y-4 shadow-xs">
         <h2 className="text-title-3-semibold text-text-primary">
-          Formal Information Inquiries ({responses.length})
+          {t("disputes.details.inquiries", { count: responses.length })}
         </h2>
 
         {responses.length === 0 ? (
           <p className="text-caption-1-semibold text-text-tertiary italic py-3 text-center">
-            No pending response requests recorded by governance administrators.
+            {t("disputes.details.noInquiries")}
           </p>
         ) : (
           <div className="space-y-3">
@@ -399,20 +422,20 @@ export default function UserDisputeDetails({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-                      {resp.requested_from} Technical Response
+                      {t("disputes.details.technicalResponse", { role: tEnum("common.role", resp.requested_from) })}
                     </span>
                     <span className="rounded-full border border-border-button-default bg-background-primary-default px-2.5 py-0.5 text-[10px] font-bold uppercase text-text-secondary">
-                      {resp.status}
+                      {tEnum("enum.status", resp.status)}
                     </span>
                   </div>
 
                   <p className="text-body-medium text-text-secondary">{resp.instruction}</p>
-                  <p className="text-[11px] text-text-tertiary">Due: {formatDate(resp.due_at)}</p>
+                  <p className="text-[11px] text-text-tertiary">{t("disputes.details.due")} {formatDate(resp.due_at, t("common.notRecorded"))}</p>
 
                   {resp.response_text && (
                     <div className="rounded-xl bg-background-primary-default p-3.5 border border-border-button-default">
                       <span className="block text-[10px] font-bold uppercase tracking-wider text-text-tertiary mb-1">
-                        Submitted Technical Statement
+                        {t("disputes.details.submittedStatement")}
                       </span>
                       <p className="text-body-medium text-text-primary">{resp.response_text}</p>
                     </div>
@@ -433,7 +456,7 @@ export default function UserDisputeDetails({
       {/* ── Activity History Timeline ── */}
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 space-y-4 shadow-xs">
         <h2 className="text-title-3-semibold text-text-primary">
-          Procedural Timeline ({events.length})
+          {t("disputes.details.timeline", { count: events.length })}
         </h2>
 
         <div className="relative border-s border-separator-border ms-3 ps-4 space-y-5 my-2">
@@ -441,11 +464,11 @@ export default function UserDisputeDetails({
             <div key={`${ev.event_type}-${ev.created_at}-${idx}`} className="relative">
               <div className="absolute -start-[23px] top-1 size-3 rounded-full bg-accent-500 ring-4 ring-background-primary-default" />
               <p className="text-caption-1-semibold font-bold text-text-primary capitalize">
-                {String(ev.event_type).replaceAll("_", " ")}
+                {tEnum("disputes.ev", ev.event_type)}
               </p>
               {ev.note && <p className="text-caption-2 text-text-secondary mt-0.5">{ev.note}</p>}
               <p className="text-[11px] text-text-tertiary mt-0.5">
-                {formatDate(ev.created_at)} · {ev.actor_type || "system"}
+                {formatDate(ev.created_at, t("common.notRecorded"))} · {tEnum("common.role", ev.actor_type || "system")}
               </p>
             </div>
           ))}

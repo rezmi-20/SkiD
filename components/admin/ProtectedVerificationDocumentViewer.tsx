@@ -14,6 +14,7 @@ import {
   Loader2,
   FileCheck,
 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ProtectedVerificationDocumentViewerProps {
   documentUrl: string;
@@ -45,6 +46,7 @@ export default function ProtectedVerificationDocumentViewer({
   revealUsed = false,
   className = "",
 }: ProtectedVerificationDocumentViewerProps) {
+  const { t } = useLanguage();
   const [state, setState] = useState<ViewerState>({ status: "hidden" });
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -129,19 +131,19 @@ export default function ProtectedVerificationDocumentViewer({
             <h4 className="text-sm font-bold text-white tracking-wide">
               {state.status === "hidden"
                 ? revealUsed
-                  ? "Document Revealed Once"
-                  : "Encrypted Fayda Document"
+                  ? t("adminExtra.doc.revealedOnce")
+                  : t("adminExtra.doc.encryptedTitle")
                 : state.status === "loading"
-                ? "Authorizing Vault Decryption..."
-                : "Decryption Error"}
+                ? t("adminExtra.doc.authorizing")
+                : t("adminExtra.doc.decryptionError")}
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
               {state.status === "hidden"
                 ? revealUsed
-                  ? "The one-time Fayda ID reveal clearance was already consumed for this review attempt."
-                  : "Protected national biometric document. Decrypting logs your audit credentials and timestamp."
+                  ? t("adminExtra.doc.consumedDesc")
+                  : t("adminExtra.doc.protectedDesc")
                 : state.status === "loading"
-                ? "Validating admin permissions and generating secure ephemeral blob stream..."
+                ? t("adminExtra.doc.validatingDesc")
                 : state.message}
             </p>
           </div>
@@ -153,7 +155,7 @@ export default function ProtectedVerificationDocumentViewer({
               className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-xs font-semibold shadow-lg shadow-blue-500/25 transition"
             >
               <Eye className="h-3.5 w-3.5" />
-              <span>Reveal Document (Audit Logged)</span>
+              <span>{t("adminExtra.doc.revealAudit")}</span>
             </button>
           )}
 
@@ -164,7 +166,7 @@ export default function ProtectedVerificationDocumentViewer({
               className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>Try Again</span>
+              <span>{t("adminExtra.common.tryAgain")}</span>
             </button>
           )}
         </div>
@@ -184,7 +186,7 @@ export default function ProtectedVerificationDocumentViewer({
             {title}
           </span>
           <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            {state.contentType.includes("pdf") ? "PDF" : "IMAGE"}
+            {state.contentType.includes("pdf") ? t("adminExtra.doc.pdf") : t("adminExtra.doc.image")}
           </span>
         </div>
 
@@ -194,7 +196,7 @@ export default function ProtectedVerificationDocumentViewer({
               type="button"
               onClick={handleZoomOut}
               disabled={zoom <= 0.5}
-              title="Zoom out"
+              title={t("adminExtra.doc.zoomOut")}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition"
             >
               <ZoomOut className="h-4 w-4" />
@@ -206,7 +208,7 @@ export default function ProtectedVerificationDocumentViewer({
               type="button"
               onClick={handleZoomIn}
               disabled={zoom >= 3}
-              title="Zoom in"
+              title={t("adminExtra.doc.zoomIn")}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40 transition"
             >
               <ZoomIn className="h-4 w-4" />
@@ -215,7 +217,7 @@ export default function ProtectedVerificationDocumentViewer({
             <button
               type="button"
               onClick={handleRotate}
-              title="Rotate 90 degrees"
+              title={t("adminExtra.doc.rotate90")}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
             >
               <RotateCw className="h-4 w-4" />
@@ -223,7 +225,7 @@ export default function ProtectedVerificationDocumentViewer({
             <button
               type="button"
               onClick={handleReset}
-              title="Reset view"
+              title={t("adminExtra.doc.resetView")}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
             >
               <RefreshCw className="h-4 w-4" />
@@ -231,7 +233,7 @@ export default function ProtectedVerificationDocumentViewer({
             <button
               type="button"
               onClick={() => window.open(state.objectUrl, "_blank", "noopener,noreferrer")}
-              title="Open full view in new tab"
+              title={t("adminExtra.doc.openFull")}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
             >
               <ExternalLink className="h-4 w-4" />
@@ -246,7 +248,7 @@ export default function ProtectedVerificationDocumentViewer({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            <span>Open in Tab</span>
+            <span>{t("adminExtra.doc.openInTab")}</span>
           </button>
         )}
       </div>

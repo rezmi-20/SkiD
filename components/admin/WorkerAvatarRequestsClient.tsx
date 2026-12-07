@@ -76,10 +76,10 @@ export function WorkerAvatarRequestsClient({ requests: initialRequests, canRevie
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
             <div>
               <h2 className="text-sm font-bold text-foreground">{request.full_name}</h2>
-              <p className="text-xs text-muted-foreground font-mono">{request.email || request.phone || "Worker account"} · {new Date(request.created_at).toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground font-mono">{request.email || request.phone || t("adminExtra.avatar.workerAccount")} · {new Date(request.created_at).toLocaleString()}</p>
             </div>
             <span className="text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2.5 py-0.5 rounded-full border border-amber-500/20">
-              Needs Review
+              {t("adminExtra.avatar.needsReview")}
             </span>
           </div>
 
@@ -97,7 +97,7 @@ export function WorkerAvatarRequestsClient({ requests: initialRequests, canRevie
           {canReview ? (
             <div className="space-y-3 pt-3 border-t border-border">
               <label className="block text-xs font-semibold text-foreground" htmlFor={`reason-${request.id}`}>
-                Reviewer note <span className="text-muted-foreground font-normal">(required if rejecting)</span>
+                {t("adminExtra.avatar.reviewerNote")} <span className="text-muted-foreground font-normal">{t("adminExtra.avatar.requiredIfRejecting")}</span>
               </label>
               <textarea
                 id={`reason-${request.id}`}
@@ -106,7 +106,7 @@ export function WorkerAvatarRequestsClient({ requests: initialRequests, canRevie
                 maxLength={500}
                 rows={2}
                 className="w-full rounded-lg border border-border bg-secondary p-2.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-accent transition"
-                placeholder="Example: Photo is blurry or does not clearly match verified identity."
+                placeholder={t("adminExtra.avatar.rejectExamplePh")}
               />
               <div className="flex flex-wrap justify-end gap-2 pt-1">
                 <button
@@ -131,7 +131,7 @@ export function WorkerAvatarRequestsClient({ requests: initialRequests, canRevie
             </div>
           ) : (
             <p className="border-t border-border pt-3 text-xs text-muted-foreground">
-              You have read-only access to view photo requests.
+              {t("adminExtra.avatar.readOnlyDesc")}
             </p>
           )}
         </article>

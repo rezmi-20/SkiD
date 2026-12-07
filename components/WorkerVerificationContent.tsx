@@ -31,6 +31,7 @@ import ProtectedVerificationDocumentViewer from "@/components/admin/ProtectedVer
 import VerificationFinReveal from "@/components/admin/VerificationFinReveal";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
 import { useFeedback } from "@/components/ui/feedback";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface WorkerVerificationContentProps {
   worker: {
@@ -107,6 +108,7 @@ export default function WorkerVerificationContent({
   errorMessage,
 }: WorkerVerificationContentProps) {
   const { toast, confirmDialog } = useFeedback();
+  const { t } = useLanguage();
   const [rejectReason, setRejectReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoMatchStatus, setPhotoMatchStatus] = useState<"unconfirmed" | "matched" | "mismatch">("unconfirmed");
@@ -139,14 +141,14 @@ export default function WorkerVerificationContent({
   ) => {
     const reason = rejectReason.trim();
     if (!reason) {
-      toast.error("Please provide a reason before proceeding with this decision.");
+      toast.error(t("adminExtra.wv.errNoReason"));
       return;
     }
     if (options?.confirmRevocation) {
       const confirmed = await confirmDialog({
-        title: "Revoke Verified Status?",
-        description: "Revoke this approved worker? The worker will immediately lose verified standing until reverified.",
-        confirmLabel: "Revoke Standing",
+        title: t("adminExtra.wv.revokeModalTitle"),
+        description: t("adminExtra.wv.revokeModalDesc"),
+        confirmLabel: t("adminExtra.wv.revokeModalConfirm"),
         variant: "danger",
       });
       if (!confirmed) return;
@@ -185,7 +187,7 @@ export default function WorkerVerificationContent({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Verification Queue</span>
+            <span>{t("adminExtra.wv.queueLink")}</span>
           </Link>
 
           <div className="flex items-center gap-3">
@@ -251,14 +253,14 @@ export default function WorkerVerificationContent({
         {/* Top summary badge */}
         <div className="flex items-center gap-2 self-start sm:self-center">
           <div className="px-3 py-1.5 rounded-lg bg-card border border-border shadow-xs text-xs">
-            <span className="text-muted-foreground font-medium">Attempt: </span>
+            <span className="text-muted-foreground font-medium">{t("adminExtra.clientVerif.attemptLabel")} </span>
             <span className="font-bold text-foreground">
               #{attempt ? attempt.attemptNumber : 1}
             </span>
           </div>
           {readOnly && (
             <div className="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-semibold">
-              Read-Only Mode
+              {t("adminExtra.wv.readOnly")}
             </div>
           )}
         </div>
@@ -280,7 +282,7 @@ export default function WorkerVerificationContent({
               }`}
             >
               <User className="h-4 w-4" />
-              <span>Account Profile</span>
+              <span>{t("adminExtra.wv.tabProfile")}</span>
             </button>
 
             <button
@@ -293,7 +295,7 @@ export default function WorkerVerificationContent({
               }`}
             >
               <Fingerprint className="h-4 w-4" />
-              <span>Fayda ID Scan</span>
+              <span>{t("adminExtra.wv.tabIdDoc")}</span>
               {verificationDocument.available && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               )}
@@ -309,7 +311,7 @@ export default function WorkerVerificationContent({
               }`}
             >
               <Eye className="h-4 w-4" />
-              <span>Face Audit</span>
+              <span>{t("adminExtra.wv.tabFaceMatch")}</span>
             </button>
 
             <button
@@ -322,7 +324,7 @@ export default function WorkerVerificationContent({
               }`}
             >
               <Award className="h-4 w-4" />
-              <span>Credentials ({certificateCount})</span>
+              <span>{t("adminExtra.wv.tabCreds", { count: certificateCount })}</span>
             </button>
           </div>
 
@@ -330,31 +332,31 @@ export default function WorkerVerificationContent({
           {activeTab === "profile" && (
             <div className="rounded-xl border border-border bg-card p-6 space-y-6 shadow-xs animate-in fade-in duration-200">
               <div>
-                <h3 className="text-base font-semibold text-foreground">Artisan Profile Overview</h3>
+                <h3 className="text-base font-semibold text-foreground">{t("adminExtra.wv.profileOverview")}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Marketplace public identity, contact channels, and trade qualifications
+                  {t("adminExtra.wv.profileOverviewSub")}
                 </p>
               </div>
 
               {/* Personal Information Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="space-y-1">
-                  <label className="text-muted-foreground font-medium block">Full Name</label>
+                  <label className="text-muted-foreground font-medium block">{t("adminExtra.wv.fullName")}</label>
                   <p className="text-sm font-semibold text-foreground">{worker.full_name}</p>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-muted-foreground font-medium block">Email Address</label>
+                  <label className="text-muted-foreground font-medium block">{t("adminExtra.wv.emailAddress")}</label>
                   <p className="text-sm font-semibold text-foreground">{worker.email}</p>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-muted-foreground font-medium block">Phone Contact</label>
+                  <label className="text-muted-foreground font-medium block">{t("adminExtra.wv.phoneContact")}</label>
                   <p className="text-sm font-semibold font-mono text-foreground">+251 {worker.phone}</p>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-muted-foreground font-medium block">Operational District</label>
+                  <label className="text-muted-foreground font-medium block">{t("adminExtra.wv.district")}</label>
                   <p className="text-sm font-semibold text-foreground">{worker.district || "Dire Dawa"}</p>
                 </div>
               </div>
@@ -362,7 +364,7 @@ export default function WorkerVerificationContent({
               {/* Trade Specialties */}
               <div className="pt-4 border-t border-border space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
-                  Registered Trade Skills
+                  {t("adminExtra.wv.skillsTitle")}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {worker.skills?.length ? (
@@ -375,7 +377,7 @@ export default function WorkerVerificationContent({
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-muted-foreground italic">No specialized trade skills registered</span>
+                    <span className="text-xs text-muted-foreground italic">{t("adminExtra.wv.noSkills")}</span>
                   )}
                 </div>
               </div>
@@ -383,12 +385,12 @@ export default function WorkerVerificationContent({
               {/* Bio Statement */}
               <div className="pt-4 border-t border-border space-y-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
-                  Public Profile Summary
+                  {t("adminExtra.wv.profileSummaryTitle")}
                 </label>
                 <p className="text-xs text-foreground/90 leading-relaxed italic">
                   {worker.avatar_url
-                    ? "Verified Dire Dawa tradesperson active on DireSkill platform with government Fayda credential sync."
-                    : "Registered artisan awaiting administrative identity audit."}
+                    ? t("adminExtra.wv.bioVerified")
+                    : t("adminExtra.wv.bioPending")}
                 </p>
               </div>
             </div>
@@ -400,7 +402,7 @@ export default function WorkerVerificationContent({
               {verificationDocument.available ? (
                 <ProtectedVerificationDocumentViewer
                   documentUrl={`/api/workers/${worker.user_id}/verification-document`}
-                  title="Official Fayda ID Document"
+                  title={t("adminExtra.wv.idDocTitle")}
                   attemptId={verificationDocument.attemptId}
                   canReveal={verificationDocument.canReveal}
                   revealUsed={verificationDocument.revealUsed}
@@ -411,10 +413,10 @@ export default function WorkerVerificationContent({
                     <FileQuestion className="h-7 w-7" />
                   </div>
                   <h3 className="text-sm font-bold text-foreground">
-                    No Fayda Document Uploaded
+                    {t("adminExtra.wv.noDocTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                    This worker has not yet uploaded a digital scan of their Fayda National ID card.
+                    {t("adminExtra.wv.noDocDesc")}
                   </p>
                 </div>
               )}
@@ -427,22 +429,22 @@ export default function WorkerVerificationContent({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-4">
                 <div>
                   <h3 className="text-base font-semibold text-foreground">
-                    Biometric Avatar vs. Fayda ID Comparison
+                    {t("adminExtra.wv.faceTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Compare the artisan&apos;s submitted profile photo directly alongside their government Fayda National ID document.
+                    {t("adminExtra.wv.faceDesc")}
                   </p>
                 </div>
                 {photoMatchStatus === "matched" && (
                   <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1.5 self-start">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Likeness Confirmed</span>
+                    <span>{t("adminExtra.wv.likenessMatched")}</span>
                   </span>
                 )}
                 {photoMatchStatus === "mismatch" && (
                   <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center gap-1.5 self-start">
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    <span>Likeness Mismatch Flagged</span>
+                    <span>{t("adminExtra.wv.likenessMismatch")}</span>
                   </span>
                 )}
               </div>
@@ -453,10 +455,10 @@ export default function WorkerVerificationContent({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      1. Submitted Profile Avatar
+                      {t("adminExtra.wv.subAvatarLabel")}
                     </span>
                     <span className="text-[11px] font-semibold text-accent">
-                      Public Client View
+                      {t("adminExtra.wv.publicView")}
                     </span>
                   </div>
 
@@ -471,18 +473,18 @@ export default function WorkerVerificationContent({
                     ) : (
                       <div className="text-muted-foreground text-xs font-medium flex flex-col items-center gap-2">
                         <User className="h-10 w-10 opacity-40" />
-                        <span>No Avatar Uploaded</span>
+                        <span>{t("adminExtra.wv.noAvatar")}</span>
                       </div>
                     )}
                   </div>
 
                   <div className="p-3 rounded-lg bg-secondary/50 border border-border text-xs space-y-1">
                     <div className="flex justify-between text-muted-foreground">
-                      <span>Artisan Name:</span>
+                      <span>{t("adminExtra.wv.artisanName")}</span>
                       <span className="font-semibold text-foreground">{worker.full_name}</span>
                     </div>
                     <div className="flex justify-between text-muted-foreground">
-                      <span>District:</span>
+                      <span>{t("adminExtra.wv.districtLabel")}</span>
                       <span className="font-semibold text-foreground">{worker.district || "Dire Dawa"}</span>
                     </div>
                   </div>
@@ -492,17 +494,17 @@ export default function WorkerVerificationContent({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      2. Official Fayda National ID
+                      {t("adminExtra.wv.faydaLabel")}
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-500">
-                      National Registry ID
+                      {t("adminExtra.wv.registryId")}
                     </span>
                   </div>
 
                   {verificationDocument.available ? (
                     <ProtectedVerificationDocumentViewer
                       documentUrl={`/api/workers/${worker.user_id}/verification-document`}
-                      title="Fayda Document"
+                      title={t("adminExtra.wv.faydaDocTitle")}
                       attemptId={verificationDocument.attemptId}
                       canReveal={verificationDocument.canReveal}
                       revealUsed={verificationDocument.revealUsed}
@@ -510,8 +512,8 @@ export default function WorkerVerificationContent({
                   ) : (
                     <div className="w-full aspect-[4/3] rounded-xl border border-dashed border-border bg-card flex flex-col items-center justify-center p-6 text-center">
                       <FileQuestion className="h-8 w-8 text-amber-500 mb-2" />
-                      <p className="text-xs font-bold text-foreground">No Fayda Document</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Worker has not submitted an ID scan.</p>
+                      <p className="text-xs font-bold text-foreground">{t("adminExtra.wv.noDocShort")}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{t("adminExtra.wv.noDocShortDesc")}</p>
                     </div>
                   )}
                 </div>
@@ -521,10 +523,10 @@ export default function WorkerVerificationContent({
               <div className="pt-4 border-t border-border space-y-4">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Biometric Likeness Verification Verdict
+                    {t("adminExtra.wv.verdictTitle")}
                   </h4>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Confirm that facial structure, eye geometry, and contours in the profile avatar correspond to the person depicted on the official Fayda card.
+                    {t("adminExtra.wv.verdictDesc")}
                   </p>
                 </div>
 
@@ -541,7 +543,7 @@ export default function WorkerVerificationContent({
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>✓ Face Matches Fayda Card</span>
+                    <span>{t("adminExtra.wv.btnMatch")}</span>
                   </button>
 
                   <button
@@ -557,7 +559,7 @@ export default function WorkerVerificationContent({
                     }`}
                   >
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    <span>⚠ Face Does Not Match Fayda</span>
+                    <span>{t("adminExtra.wv.btnMismatch")}</span>
                   </button>
 
                   <button
@@ -568,7 +570,7 @@ export default function WorkerVerificationContent({
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border bg-secondary hover:bg-secondary/80 border-border text-foreground transition"
                   >
                     <Eye className="h-3.5 w-3.5 text-amber-500" />
-                    <span>⚠ ID Photo Scan Unclear / Blurry</span>
+                    <span>{t("adminExtra.wv.btnBlurry")}</span>
                   </button>
                 </div>
               </div>
@@ -579,9 +581,9 @@ export default function WorkerVerificationContent({
           {activeTab === "certificates" && (
             <div className="rounded-xl border border-border bg-card p-6 space-y-4 shadow-xs">
               <div>
-                <h3 className="text-base font-semibold text-foreground">Vocational & Trade Certificates</h3>
+                <h3 className="text-base font-semibold text-foreground">{t("adminExtra.wv.credsTitle")}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Technical competency credentials, apprenticeship certificates, and formal diplomas
+                  {t("adminExtra.wv.credsDesc")}
                 </p>
               </div>
 
@@ -607,14 +609,14 @@ export default function WorkerVerificationContent({
                         rel="noreferrer"
                         className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
                       >
-                        <span>Inspect</span>
+                        <span>{t("adminExtra.wv.inspect")}</span>
                       </a>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="py-12 text-center text-xs text-muted-foreground">
-                  No vocational certificates uploaded for this profile.
+                  {t("adminExtra.wv.noCreds")}
                 </div>
               )}
             </div>
@@ -626,7 +628,7 @@ export default function WorkerVerificationContent({
           {/* 1. Fayda FIN & Identification Card */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              National Identification (Fayda)
+              {t("adminExtra.wv.faydaCardTitle")}
             </h3>
 
             {/* FIN Reveal Component */}
@@ -640,9 +642,9 @@ export default function WorkerVerificationContent({
 
             {/* Evidence Document Status */}
             <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Fayda Document:</span>
+              <span className="text-muted-foreground">{t("adminExtra.wv.faydaDocStatus")}</span>
               <span className={verificationDocument.available ? "text-success font-semibold" : "text-warning font-semibold"}>
-                {verificationDocument.available ? "Uploaded & Hash Valid" : "Missing Document"}
+                {verificationDocument.available ? t("adminExtra.wv.docValid") : t("adminExtra.wv.docMissing")}
               </span>
             </div>
           </div>
@@ -650,12 +652,12 @@ export default function WorkerVerificationContent({
           {/* 2. Verification Decision Card */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Verification Decision Console
+              {t("adminExtra.wv.consoleTitle")}
             </h3>
 
             {readOnly ? (
               <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-500 font-medium">
-                You have read-only oversight permissions. To execute approvals or rejections, verification admin clearance is required.
+                {t("adminExtra.wv.readOnlyConsole")}
               </div>
             ) : (
               <div className="space-y-4">
@@ -663,10 +665,10 @@ export default function WorkerVerificationContent({
                   <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-500 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold">
                       <AlertTriangle className="h-3.5 w-3.5" />
-                      <span>Missing Identity Requirements</span>
+                      <span>{t("adminExtra.wv.missingReqTitle")}</span>
                     </div>
                     <p className="text-[11px] leading-relaxed opacity-90">
-                      Fayda document scan and protected FIN must both be present before this worker can be approved.
+                      {t("adminExtra.wv.missingReqDesc")}
                     </p>
                   </div>
                 )}
@@ -674,7 +676,7 @@ export default function WorkerVerificationContent({
                 {/* Quick reason suggestions */}
                 <div className="space-y-1.5">
                   <span className="text-[11px] font-medium text-muted-foreground">
-                    Quick Reason Tags:
+                    {t("adminExtra.wv.quickReasonsLabel")}
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {QUICK_REASONS.map((reason) => (
@@ -696,7 +698,7 @@ export default function WorkerVerificationContent({
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
                     rows={2}
-                    placeholder="Enter reason or instructions for resubmission / rejection..."
+                    placeholder={t("adminExtra.wv.reasonPh")}
                     className="w-full rounded-lg border border-border bg-secondary px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent transition"
                   />
                 </div>
@@ -711,7 +713,7 @@ export default function WorkerVerificationContent({
                       className="w-full h-10 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs transition"
                     >
                       <CheckCircle2 className="h-4 w-4" />
-                      <span>Approve Artisan</span>
+                      <span>{t("adminExtra.wv.approveBtn")}</span>
                     </button>
                   )}
 
@@ -723,7 +725,7 @@ export default function WorkerVerificationContent({
                       className="w-full h-9 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-foreground font-semibold text-xs flex items-center justify-center gap-2 transition"
                     >
                       <HelpCircle className="h-3.5 w-3.5 text-warning" />
-                      <span>Request Document Resubmission</span>
+                      <span>{t("adminExtra.wv.resubmitBtn")}</span>
                     </button>
                   )}
 
@@ -735,7 +737,7 @@ export default function WorkerVerificationContent({
                       className="w-full h-9 rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 font-semibold text-xs flex items-center justify-center gap-2 transition"
                     >
                       <Ban className="h-3.5 w-3.5" />
-                      <span>Reject Application</span>
+                      <span>{t("adminExtra.wv.rejectBtn")}</span>
                     </button>
                   )}
 
@@ -747,7 +749,7 @@ export default function WorkerVerificationContent({
                       className="w-full h-9 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 font-semibold text-xs flex items-center justify-center gap-2 transition"
                     >
                       <ShieldAlert className="h-3.5 w-3.5" />
-                      <span>Revoke Approved Verification</span>
+                      <span>{t("adminExtra.wv.revokeBtn")}</span>
                     </button>
                   )}
                 </div>

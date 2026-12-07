@@ -87,7 +87,7 @@ export default function MessagesContent({ conversations, loading, role }: Messag
            <button
              type="button"
              onClick={() => setSearchQuery("")}
-             aria-label="Clear message search"
+             aria-label={t("messages.clearSearchAria")}
              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-on-surface-variant hover:text-on-surface cursor-pointer"
            >
              <X className="h-3.5 w-3.5" />
@@ -118,16 +118,16 @@ export default function MessagesContent({ conversations, loading, role }: Messag
           </div>
         ) : filteredConversations.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center text-center gap-2 mx-1 rounded-2xl border border-dashed border-surface-container-highest bg-surface-container-lowest">
-            <p className="text-sm font-bold text-on-surface">No matching conversations</p>
+            <p className="text-sm font-bold text-on-surface">{t("messages.noMatching")}</p>
             <p className="text-xs text-on-surface-variant">
-              Nothing found for &ldquo;{searchQuery}&rdquo;.
+              &ldquo;{searchQuery}&rdquo;
             </p>
             <button
               type="button"
               onClick={() => setSearchQuery("")}
               className="mt-1 px-4 py-1.5 rounded-full bg-surface-container-high text-xs font-bold text-on-surface cursor-pointer"
             >
-              Clear Search
+              {t("messages.clearSearchBtn")}
             </button>
           </div>
         ) : (

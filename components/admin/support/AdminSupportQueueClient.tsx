@@ -265,7 +265,7 @@ export function AdminSupportQueueClient({ initialTickets }: Props) {
 
                     {/* Assigned Staff */}
                     <td className="py-3 px-4 text-foreground">
-                      {ticket.assigned_admin_name || <span className="text-muted-foreground italic">Unassigned</span>}
+                      {ticket.assigned_admin_name || <span className="text-muted-foreground italic">{t("adminExtra.common.unassigned")}</span>}
                     </td>
 
                     {/* Action */}
@@ -295,7 +295,7 @@ export function AdminSupportQueueClient({ initialTickets }: Props) {
                         onClick={() => setSearch("")}
                         className="mt-2 text-xs text-accent hover:underline cursor-pointer"
                       >
-                        Clear search filter
+                        {t("adminExtra.common.clearSearchFilter")}
                       </button>
                     )}
                   </td>

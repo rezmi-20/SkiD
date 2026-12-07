@@ -92,15 +92,15 @@ export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?:
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-1">
-        <UploadCloud className="h-4 w-4 text-red-400" />
-        <p className="text-xs font-black text-zinc-300 uppercase tracking-widest">
+        <UploadCloud className="h-4 w-4 text-rose-500" />
+        <p className="text-xs font-black text-foreground uppercase tracking-widest">
           {mode === "complete" ? t("profile.completeFayda") : mode === "reverify" ? t("verification.reverify.title") : t("verification.resubmit.title")}
         </p>
       </div>
 
       {/* Drop / Click Zone */}
       <div className="space-y-2">
-        <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
           {t("verification.resubmit.fin_label")}
         </label>
         <input
@@ -114,7 +114,7 @@ export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?:
             setFinNumber(event.target.value.replace(/\D/g, "").slice(0, 12));
           }}
           placeholder={t("verification.resubmit.fin_placeholder")}
-          className="h-12 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold text-zinc-100 outline-none focus:border-red-400"
+          className="h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-bold text-foreground placeholder:text-muted-foreground outline-none focus:border-rose-500"
         />
       </div>
 
@@ -125,30 +125,30 @@ export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?:
         disabled={uploading}
         className={`w-full border border-dashed rounded-2xl p-5 flex flex-col items-center gap-3 transition-all ${
           uploadedUrl
-            ? "border-green-500/40 bg-green-500/5"
-            : "border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900"
+            ? "border-emerald-500/40 bg-emerald-500/10"
+            : "border-border bg-muted/40 hover:border-foreground/30 hover:bg-muted/70"
         } disabled:opacity-60`}
       >
         {uploading ? (
           <>
-            <Loader2 className="w-8 h-8 text-zinc-400 animate-spin" />
-            <p className="text-xs text-zinc-400">{t("verification.resubmit.uploading")}</p>
+            <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
+            <p className="text-xs text-muted-foreground">{t("verification.resubmit.uploading")}</p>
           </>
         ) : uploadedUrl ? (
           <>
-            <FileCheck className="h-8 w-8 text-green-400" />
+            <FileCheck className="h-8 w-8 text-emerald-500" />
             <div className="text-center">
-              <p className="text-xs font-bold text-green-400">{t("verification.resubmit.ready")}</p>
-              <p className="text-[10px] text-zinc-500 mt-0.5 truncate max-w-[200px]">{fileName}</p>
+              <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{t("verification.resubmit.ready")}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[200px]">{fileName}</p>
             </div>
-            <p className="text-[10px] text-zinc-600">{t("verification.resubmit.change")}</p>
+            <p className="text-[10px] text-muted-foreground">{t("verification.resubmit.change")}</p>
           </>
         ) : (
           <>
-            <IdCard className="h-8 w-8 text-zinc-500" />
+            <IdCard className="h-8 w-8 text-muted-foreground" />
             <div className="text-center">
-              <p className="text-xs font-bold text-zinc-300">{t("verification.resubmit.upload_prompt")}</p>
-              <p className="text-[10px] text-zinc-600 mt-0.5">{t("verification.resubmit.file_specs")}</p>
+              <p className="text-xs font-bold text-foreground">{t("verification.resubmit.upload_prompt")}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{t("verification.resubmit.file_specs")}</p>
             </div>
           </>
         )}

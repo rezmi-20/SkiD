@@ -76,7 +76,7 @@ export function PendingFaydaQueueTable({
       const result = await toggleWorkerVerification(userId, approve, reason);
       if (result.success) {
         setWorkers((prev) => prev.filter((w) => w.user_id !== userId));
-        toast.success(approve ? "Worker approved." : "Worker rejected.");
+        toast.success(approve ? t("adminExtra.queue.workerApproved") : t("adminExtra.queue.workerRejected"));
         router.refresh();
       } else {
         toast.error(result.error || "Action failed.");
@@ -145,10 +145,10 @@ export function PendingFaydaQueueTable({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-semibold text-foreground">
-                Fayda Identity Queue
+                {t("adminExtra.faydaQueue.title")}
               </h3>
               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning tabular-nums">
-                {workers.length} Pending
+                {t("adminExtra.faydaQueue.pendingCount", { count: workers.length })}
               </span>
               {selectedTrade !== "All" && (
                 <button
@@ -156,7 +156,7 @@ export function PendingFaydaQueueTable({
                   onClick={() => setSelectedTrade("All")}
                   className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent hover:bg-accent/25 transition"
                 >
-                  Trade: {selectedTrade} ×
+                  {t("adminExtra.faydaQueue.tradeChip", { trade: selectedTrade })}
                 </button>
               )}
               <span className="hidden lg:inline text-[11px] text-muted-foreground font-mono">
@@ -164,7 +164,7 @@ export function PendingFaydaQueueTable({
               </span>
             </div>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Review Fayda National IDs and skilled artisan certifications
+              {t("adminExtra.faydaQueue.subtitle")}
             </p>
           </div>
 
@@ -174,7 +174,7 @@ export function PendingFaydaQueueTable({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search artisan..."
+                placeholder={t("adminExtra.queue.searchArtisanPh")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-48 sm:w-60 h-9 pl-9 pr-3 rounded-lg bg-secondary border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-accent transition-all duration-200"
@@ -185,7 +185,7 @@ export function PendingFaydaQueueTable({
               href="/admin/verify"
               className="flex items-center gap-1 text-sm text-accent hover:text-accent/80 font-medium transition-colors group shrink-0"
             >
-              <span>Full Queue</span>
+              <span>{t("adminExtra.queue.fullQueue")}</span>
               <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
@@ -198,12 +198,12 @@ export function PendingFaydaQueueTable({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h4 className="text-sm font-semibold text-foreground">
-              {searchQuery ? "No matching artisans found" : "All Artisans Verified"}
+              {searchQuery ? t("adminExtra.queue.noneMatching") : t("adminExtra.queue.allVerified")}
             </h4>
             <p className="text-xs text-muted-foreground max-w-sm mt-1">
               {searchQuery
-                ? "Try searching by a different name or phone number."
-                : "No pending identity submissions in the Dire Dawa queue."}
+                ? t("adminExtra.queue.tryDifferentSearch")
+                : t("adminExtra.queue.noPendingQueue")}
             </p>
           </div>
         ) : (
@@ -211,11 +211,11 @@ export function PendingFaydaQueueTable({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border text-xs font-medium text-muted-foreground">
-                  <th className="py-3 px-3">Artisan</th>
-                  <th className="py-3 px-3 hidden sm:table-cell">Specialty</th>
-                  <th className="py-3 px-3">Fayda National ID</th>
-                  <th className="py-3 px-3 hidden md:table-cell">Submitted</th>
-                  <th className="py-3 px-3 text-right">Review Action</th>
+                  <th className="py-3 px-3">{t("adminExtra.queue.col.artisan")}</th>
+                  <th className="py-3 px-3 hidden sm:table-cell">{t("adminExtra.queue.col.specialty")}</th>
+                  <th className="py-3 px-3">{t("adminExtra.queue.col.faydaId")}</th>
+                  <th className="py-3 px-3 hidden md:table-cell">{t("adminExtra.queue.col.submitted")}</th>
+                  <th className="py-3 px-3 text-right">{t("adminExtra.queue.col.reviewAction")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -261,7 +261,7 @@ export function PendingFaydaQueueTable({
                               {worker.phone ? (
                                 <CopyBadge value={worker.phone} label="phone" className="-ml-1.5" />
                               ) : (
-                                <p className="text-xs text-muted-foreground">No phone</p>
+                                <p className="text-xs text-muted-foreground">{t("adminExtra.queue.noPhoneShort")}</p>
                               )}
                             </div>
                           </div>
@@ -321,7 +321,7 @@ export function PendingFaydaQueueTable({
                               type="button"
                               onClick={() => handleQuickAction(worker.user_id, true)}
                               disabled={isPending}
-                              title="Quick Approve"
+                              title={t("adminExtra.queue.quickApprove")}
                               className="p-1 rounded-md text-success hover:bg-success/10 transition"
                             >
                               <CheckCircle2 className="w-4 h-4" />
@@ -333,7 +333,7 @@ export function PendingFaydaQueueTable({
                               type="button"
                               onClick={() => handleQuickAction(worker.user_id, false)}
                               disabled={isPending}
-                              title="Quick Reject"
+                              title={t("adminExtra.queue.quickReject")}
                               className="p-1 rounded-md text-destructive hover:bg-destructive/10 transition"
                             >
                               <XCircle className="w-4 h-4" />

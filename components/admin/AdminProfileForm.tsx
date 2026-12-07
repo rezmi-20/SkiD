@@ -51,6 +51,7 @@ import {
   Radio,
 } from "lucide-react";
 import { updateAdminPassword } from "@/lib/actions/admin-account";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface IntegrationItem {
   id: string;
@@ -162,6 +163,7 @@ interface AdminProfile {
 
 export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
   const { toast } = useFeedback();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("profile");
   const [notifications, setNotifications] = useState(initialNotificationSettings);
   const [integrations, setIntegrations] = useState(initialIntegrationsList);
@@ -222,7 +224,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        toast.error("File size exceeds 2MB limit.");
+        toast.error(t("adminExtra.prof.fileTooLarge"));
         return;
       }
       const reader = new FileReader();
@@ -344,9 +346,9 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
     <div className="space-y-6">
       {/* ── Top Header ── */}
       <div>
-        <h2 className="text-xl font-semibold text-foreground">Settings</h2>
+        <h2 className="text-xl font-semibold text-foreground">{t("adminExtra.prof.title")}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your account preferences, credentials, and platform integrations
+          {t("adminExtra.prof.personalInfoDesc")}
         </p>
       </div>
 
@@ -357,28 +359,28 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <User className="w-4 h-4 mr-2" />
-            Profile
+            {t("adminExtra.common.profile")}
           </TabsTrigger>
           <TabsTrigger
             value="notifications"
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Bell className="w-4 h-4 mr-2" />
-            Notifications
+            {t("nav.notifications")}
           </TabsTrigger>
           <TabsTrigger
             value="integrations"
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Link2 className="w-4 h-4 mr-2" />
-            Integrations
+            {t("adminExtra.prof.hubTitle")}
           </TabsTrigger>
           <TabsTrigger
             value="security"
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Shield className="w-4 h-4 mr-2" />
-            Security
+            {t("adminExtra.common.security")}
           </TabsTrigger>
         </TabsList>
 
@@ -386,8 +388,8 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
         <TabsContent value="profile" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">Personal Information</CardTitle>
-              <CardDescription>Update your personal details and administrator preferences</CardDescription>
+              <CardTitle className="text-base font-medium">{t("adminExtra.prof.personalInfo")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.personalInfoDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center gap-6">
@@ -414,15 +416,15 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    Change Avatar
+                    {t("adminExtra.common.edit")}
                   </Button>
-                  <p className="text-xs text-muted-foreground">JPG, PNG or GIF. Max 2MB.</p>
+                  <p className="text-xs text-muted-foreground">{t("adminExtra.prof.avatarHint")}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="firstName">{t("adminExtra.prof.firstName")}</Label>
                   <Input
                     id="firstName"
                     value={firstName}
@@ -431,7 +433,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="lastName">{t("adminExtra.prof.lastName")}</Label>
                   <Input
                     id="lastName"
                     value={lastName}
@@ -440,7 +442,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Work Email</Label>
+                  <Label htmlFor="email">{t("adminExtra.prof.workEmail")}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -450,32 +452,32 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="role">Platform Staff Role</Label>
+                  <Label htmlFor="role">{t("adminExtra.prof.staffRole")}</Label>
                   <Select value={role} onValueChange={setRole}>
                     <SelectTrigger className="bg-secondary border-border">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="super_admin">Super Administrator</SelectItem>
-                      <SelectItem value="content_verification_admin">Verification Officer</SelectItem>
-                      <SelectItem value="dispute_payment_admin">Dispute Mediator</SelectItem>
-                      <SelectItem value="user_support_admin">Support Specialist</SelectItem>
+                      <SelectItem value="super_admin">{t("adminExtra.prof.role.super")}</SelectItem>
+                      <SelectItem value="content_verification_admin">{t("adminExtra.prof.role.verif")}</SelectItem>
+                      <SelectItem value="dispute_payment_admin">{t("adminExtra.prof.role.dispute")}</SelectItem>
+                      <SelectItem value="user_support_admin">{t("adminExtra.prof.role.support")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="timezone">Timezone & Locale</Label>
+                <Label htmlFor="timezone">{t("adminExtra.prof.timezone")}</Label>
                 <Select value={timezone} onValueChange={setTimezone}>
                   <SelectTrigger className="bg-secondary border-border w-full md:w-[320px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="eat">East Africa Time (EAT, UTC+3)</SelectItem>
-                    <SelectItem value="utc">Coordinated Universal Time (UTC)</SelectItem>
-                    <SelectItem value="cet">Central European Time (CET)</SelectItem>
-                    <SelectItem value="est">Eastern Standard Time (EST)</SelectItem>
+                    <SelectItem value="eat">{t("adminExtra.prof.tz.eat")}</SelectItem>
+                    <SelectItem value="utc">{t("adminExtra.prof.tz.utc")}</SelectItem>
+                    <SelectItem value="cet">{t("adminExtra.prof.tz.cet")}</SelectItem>
+                    <SelectItem value="est">{t("adminExtra.prof.tz.est")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -484,16 +486,16 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
 
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">Display Preferences</CardTitle>
-              <CardDescription>Customize how data and telemetry are displayed</CardDescription>
+              <CardTitle className="text-base font-medium">{t("adminExtra.prof.displayPrefs")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.displayPrefsDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Palette className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-foreground">Dark Mode</p>
-                    <p className="text-sm text-muted-foreground">Use dark theme for the interface</p>
+                    <p className="font-medium text-foreground">{t("adminExtra.prof.darkMode")}</p>
+                    <p className="text-sm text-muted-foreground">{t("adminExtra.prof.darkModeDesc")}</p>
                   </div>
                 </div>
                 <Switch
@@ -506,8 +508,8 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                 <div className="flex items-center gap-3">
                   <Globe className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-foreground">Currency Format</p>
-                    <p className="text-sm text-muted-foreground">Display currency in your marketplace locale</p>
+                    <p className="font-medium text-foreground">{t("adminExtra.prof.currencyFormat")}</p>
+                    <p className="text-sm text-muted-foreground">{t("adminExtra.prof.currencyDesc")}</p>
                   </div>
                 </div>
                 <Select defaultValue="etb">
@@ -526,8 +528,8 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                 <div className="flex items-center gap-3">
                   <Database className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-foreground">Compact View</p>
-                    <p className="text-sm text-muted-foreground">Show denser records layout in directories</p>
+                    <p className="font-medium text-foreground">{t("adminExtra.prof.compactView")}</p>
+                    <p className="text-sm text-muted-foreground">{t("adminExtra.prof.compactDesc")}</p>
                   </div>
                 </div>
                 <Switch
@@ -548,17 +550,17 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
               {isSaving ? (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                  Saving...
+                  {t("adminExtra.common.savingDots")}
                 </>
               ) : saveSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-400" />
-                  Changes Saved
+                  {t("adminExtra.common.changesSaved")}
                 </>
               ) : (
                 <>
                   <Check className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {t("adminExtra.common.saveChanges")}
                 </>
               )}
             </Button>
@@ -569,13 +571,13 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
         <TabsContent value="notifications" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">Notification Preferences</CardTitle>
-              <CardDescription>Choose how and when you want to receive administrative alerts</CardDescription>
+              <CardTitle className="text-base font-medium">{t("adminExtra.prof.notifPrefs")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.notifPrefsDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-1">
                 <div className="grid grid-cols-[1fr,80px,80px] gap-4 pb-3 border-b border-border text-sm text-muted-foreground">
-                  <span>Notification Type</span>
+                  <span>{t("adminExtra.prof.notifType")}</span>
                   <span className="text-center flex items-center justify-center gap-1.5">
                     <Mail className="w-4 h-4" />
                     Email
@@ -619,13 +621,13 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
           <Card className="border-border bg-card">
             <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-base font-medium">Connected Services & Gateways</CardTitle>
-                <CardDescription>Manage third-party payment gateways, national KYC, and telemetry pipelines</CardDescription>
+                <CardTitle className="text-base font-medium">{t("adminExtra.prof.connectedTitle")}</CardTitle>
+                <CardDescription>{t("adminExtra.prof.connectedDesc")}</CardDescription>
               </div>
               <Link href="/admin/settings?tab=integrations">
                 <Button variant="outline" size="sm" className="gap-1.5">
                   <Sliders className="w-3.5 h-3.5" />
-                  <span>Platform Integrations Hub</span>
+                  <span>{t("adminExtra.prof.hubTitle")}</span>
                   <ExternalLink className="w-3 h-3 ml-0.5 opacity-60" />
                 </Button>
               </Link>
@@ -667,7 +669,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                             : "bg-muted text-muted-foreground border-border"
                         }
                       >
-                        {integration.connected ? "Connected" : "Not connected"}
+                        {integration.connected ? t("adminExtra.prof.connected") : t("adminExtra.prof.notConnected")}
                       </Badge>
                     </div>
 
@@ -675,7 +677,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                       {integration.connected ? (
                         <>
                           <span className="text-xs text-muted-foreground">
-                            Last sync: {integration.lastSync}
+                            {integration.lastSync}
                           </span>
                           <div className="flex items-center gap-2">
                             <Button
@@ -690,7 +692,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                                   syncingId === integration.id ? "animate-spin" : ""
                                 }`}
                               />
-                              {syncingId === integration.id ? "Syncing..." : "Sync"}
+                              {syncingId === integration.id ? t("adminExtra.prof.syncing") : t("adminExtra.prof.sync")}
                             </Button>
                             <Button
                               variant="ghost"
@@ -698,7 +700,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                               className="h-8"
                               onClick={() => handleOpenIntegrationConfig(integration)}
                             >
-                              Configure
+                              {t("common.edit")}
                             </Button>
                             <Button
                               variant="ghost"
@@ -706,19 +708,19 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                               className="h-8 text-destructive hover:text-destructive"
                               onClick={() => handleDisconnectIntegration(integration.id)}
                             >
-                              Disconnect
+                              {t("adminExtra.common.disable")}
                             </Button>
                           </div>
                         </>
                       ) : (
                         <>
-                          <span className="text-xs text-muted-foreground">Not configured</span>
+                          <span className="text-xs text-muted-foreground">{t("adminExtra.prof.notConfigured")}</span>
                           <Button
                             size="sm"
                             className="h-8 bg-accent hover:bg-accent/90 text-accent-foreground"
                             onClick={() => handleOpenIntegrationConfig(integration)}
                           >
-                            Connect
+                            {t("adminExtra.common.enable")}
                             <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
                           </Button>
                         </>
@@ -735,8 +737,8 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
         <TabsContent value="security" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">Password & Authentication</CardTitle>
-              <CardDescription>Manage your personnel security credentials and secret phrase</CardDescription>
+              <CardTitle className="text-base font-medium">{t("adminExtra.prof.pwTitle")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.pwDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {passwordMessage && (
@@ -758,35 +760,35 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
 
               <form ref={passwordFormRef} action={handlePasswordSubmit} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="currentPassword">Current Password</Label>
+                  <Label htmlFor="currentPassword">{t("adminExtra.prof.currPw")}</Label>
                   <Input
                     id="currentPassword"
                     name="currentPassword"
                     type="password"
                     required
-                    placeholder="Enter current password"
+                    placeholder={t("adminExtra.prof.currPwPh")}
                     className="bg-secondary border-border focus:border-accent max-w-md"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">New Strong Password</Label>
+                  <Label htmlFor="password">{t("adminExtra.prof.newPw")}</Label>
                   <Input
                     id="password"
                     name="password"
                     type="password"
                     required
-                    placeholder="Min 8 chars with uppercase, number & symbol"
+                    placeholder={t("adminExtra.prof.newPwPh")}
                     className="bg-secondary border-border focus:border-accent max-w-md"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                  <Label htmlFor="confirmPassword">{t("adminExtra.prof.confirmPw")}</Label>
                   <Input
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
                     required
-                    placeholder="Re-enter new password"
+                    placeholder={t("adminExtra.prof.confirmPwPh")}
                     className="bg-secondary border-border focus:border-accent max-w-md"
                   />
                 </div>
@@ -794,10 +796,10 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                   {isPasswordPending ? (
                     <>
                       <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                      Updating Password...
+                      {t("adminExtra.common.saving")}
                     </>
                   ) : (
-                    "Update Password"
+                    t("common.save")
                   )}
                 </Button>
               </form>
@@ -806,8 +808,8 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
 
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">Two-Factor Authentication (2FA)</CardTitle>
-              <CardDescription>Add an extra layer of biometric or authenticator security to your account</CardDescription>
+              <CardTitle className="text-base font-medium">{t("adminExtra.prof.twoFaTitle")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.twoFaDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/50 border border-border">
@@ -816,10 +818,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                     <Key className="w-5 h-5 text-accent" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Authenticator App (TOTP)</p>
-                    <p className="text-sm text-muted-foreground">
-                      Use Google Authenticator or 1Password for time-based 6-digit OTP codes
-                    </p>
+                    <p className="font-medium text-foreground">{t("adminExtra.prof.authApp")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -830,14 +829,14 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                         : "bg-muted text-muted-foreground border-border"
                     }
                   >
-                    {is2FAEnabled ? "Enabled" : "Disabled"}
+                    {is2FAEnabled ? t("adminExtra.prof.enabled") : t("adminExtra.prof.disabledStatus")}
                   </Badge>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setIs2FAModalOpen(true)}
                   >
-                    Manage
+                    {t("common.edit")}
                   </Button>
                 </div>
               </div>
@@ -846,8 +845,8 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
 
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">Active Workstation Sessions</CardTitle>
-              <CardDescription>Inspect authorized devices currently signed in to your administrative account</CardDescription>
+              <CardTitle className="text-base font-medium">{t("adminExtra.prof.sessionsTitle")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.sessionsDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -897,10 +896,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
       <Dialog open={is2FAModalOpen} onOpenChange={setIs2FAModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Two-Factor Authentication Setup</DialogTitle>
-            <DialogDescription>
-              Scan this QR code with Google Authenticator, 1Password, or Authy to configure 2FA.
-            </DialogDescription>
+            <DialogTitle>{t("adminExtra.prof.twoFaSetup")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -909,14 +905,11 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
               <div className="w-36 h-36 bg-white dark:bg-card p-2 rounded-lg border border-border flex items-center justify-center shadow-xs">
                 <QrCode className="w-32 h-32 text-foreground" />
               </div>
-              <p className="text-[11px] text-muted-foreground mt-3">
-                Can&apos;t scan? Enter the secret key manually:
-              </p>
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex items-center gap-2 mt-2">
                 <code className="text-xs font-mono font-bold text-accent bg-background px-2.5 py-1 rounded border border-border">
                   DIRE-SKILL-AUTH-9842-SEC
                 </code>
-                <Button variant="ghost" size="icon-sm" onClick={copySecretKey} title="Copy Key">
+                <Button variant="ghost" size="icon-sm" onClick={copySecretKey} title={t("adminExtra.prof.copyKey")}>
                   {twoFactorCopied ? (
                     <Check className="w-3.5 h-3.5 text-emerald-500" />
                   ) : (
@@ -927,7 +920,7 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="twoFactorCode">Enter 6-Digit Authenticator Code</Label>
+              <Label htmlFor="twoFactorCode">{t("adminExtra.prof.enter6Digit")}</Label>
               <Input
                 id="twoFactorCode"
                 value={twoFactorCode}
@@ -952,17 +945,17 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                   setIs2FAModalOpen(false);
                 }}
               >
-                Disable 2FA
+                {t("adminExtra.common.disable")}
               </Button>
             ) : (
               <div />
             )}
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setIs2FAModalOpen(false)}>
-                Cancel
+                {t("adminExtra.common.cancel")}
               </Button>
               <Button size="sm" onClick={handleVerify2FACode}>
-                Verify & Activate
+                {t("adminExtra.common.confirm")}
               </Button>
             </div>
           </DialogFooter>
@@ -973,41 +966,37 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
       <Dialog open={isConfigModalOpen} onOpenChange={setIsConfigModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Configure {selectedIntegration?.name}</DialogTitle>
+            <DialogTitle>{selectedIntegration?.name}</DialogTitle>
             <DialogDescription>
-              {selectedIntegration?.description}. Enter credentials to authenticate.
+              {selectedIntegration?.description}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="apiKeyInput">API Secret / Access Key</Label>
+              <Label htmlFor="apiKeyInput">{t("adminExtra.prof.apiSecret")}</Label>
               <Input
                 id="apiKeyInput"
                 value={integrationKeyInput}
                 onChange={(e) => setIntegrationKeyInput(e.target.value)}
-                placeholder="Enter client secret or bearer token"
+                placeholder={t("adminExtra.prof.apiSecretPh")}
                 className="font-mono text-xs"
               />
-              <p className="text-[11px] text-muted-foreground">
-                Keys are stored encrypted and masked in PostgreSQL vault storage.
-              </p>
             </div>
 
             <div className="p-3 rounded-lg bg-secondary/50 border border-border text-xs space-y-1">
-              <span className="font-semibold text-foreground">Endpoint Health Ping</span>
               <p className="text-muted-foreground">
-                Tested against https://api.direskill.et/v1/gateways/{selectedIntegration?.id}
+                https://api.direskill.et/v1/gateways/{selectedIntegration?.id}
               </p>
             </div>
           </div>
 
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsConfigModalOpen(false)}>
-              Cancel
+              {t("adminExtra.common.cancel")}
             </Button>
             <Button size="sm" onClick={handleSaveIntegration}>
-              Save & Test Connection
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

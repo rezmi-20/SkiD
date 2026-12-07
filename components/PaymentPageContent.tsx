@@ -18,6 +18,7 @@ import {
   RiLock2Fill
 } from "@remixicon/react";
 import { getPaymentReceiptHref } from "@/lib/config";
+import { useLanguage } from "@/context/LanguageContext";
 
 /* ── 1. draw-svg Skill: Telebirr Brand Badge Emblem ── */
 function TelebirrBadgeSvg({ className = "w-6 h-6" }: { className?: string }) {
@@ -87,8 +88,8 @@ export interface PaymentPageContentProps {
 }
 
 const PAYMENT_METHODS = [
-  { id: "telebirr", name: "Telebirr", icon: TelebirrBadgeSvg, desc: "Instant mobile wallet payment" },
-  { id: "cbe_birr", name: "CBE Birr", icon: CbeBirrBadgeSvg, desc: "Commercial Bank of Ethiopia" },
+  { id: "telebirr", name: "Telebirr", icon: TelebirrBadgeSvg, descKey: "pay.method.telebirrDesc" as const },
+  { id: "cbe_birr", name: "CBE Birr", icon: CbeBirrBadgeSvg, descKey: "pay.method.cbeDesc" as const },
 ];
 
 const POLL_INTERVAL_MS = 3000;
@@ -135,6 +136,7 @@ export default function PaymentPageContent({
   existingChapaReference,
   isDemoMode = false,
 }: PaymentPageContentProps) {
+  const { t, tEnum } = useLanguage();
   const router = useRouter();
   const hasPendingVerification = !alreadyPaid && paymentStatus === "held" && !!existingTxRef;
   const [step, setStep] = useState<Step>(alreadyPaid ? "paid" : hasPendingVerification ? "awaiting" : "ready");
@@ -338,7 +340,7 @@ export default function PaymentPageContent({
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 font-bold">
             <div className="flex items-center gap-2">
               <RiSparklingFill className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>Inspection Preview Mode — Test the Chapa & Telebirr payment UI interactively</span>
+              <span>{t("pay.previewBanner")}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -346,14 +348,14 @@ export default function PaymentPageContent({
                 onClick={() => setStep("ready")}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${step === "ready" ? "bg-amber-500 text-black" : "bg-black/10 dark:bg-white/10"}`}
               >
-                1. Ready
+                {t("pay.stepReady")}
               </button>
               <button
                 type="button"
                 onClick={() => setStep("awaiting")}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${step === "awaiting" ? "bg-amber-500 text-black" : "bg-black/10 dark:bg-white/10"}`}
               >
-                2. Awaiting
+                {t("pay.stepAwaiting")}
               </button>
               <button
                 type="button"
@@ -366,7 +368,7 @@ export default function PaymentPageContent({
                 }}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${step === "confirmed" ? "bg-amber-500 text-black" : "bg-black/10 dark:bg-white/10"}`}
               >
-                3. Confirmed
+                {t("pay.stepConfirmed")}
               </button>
             </div>
           </div>
@@ -380,12 +382,12 @@ export default function PaymentPageContent({
             <button
               onClick={() => router.back()}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-text-primary shadow-xs transition active:scale-95 cursor-pointer"
-              aria-label="Go back"
+              aria-label={t("pay.goBack")}
             >
               <RiArrowLeftSLine className="w-6 h-6" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-black tracking-tight text-text-primary">Complete Payment</h1>
+              <h1 className="truncate text-base font-black tracking-tight text-text-primary">{t("pay.completePayment")}</h1>
               <p className="truncate text-xs text-text-tertiary">{jobTitle}</p>
             </div>
           </div>
@@ -400,12 +402,12 @@ export default function PaymentPageContent({
               }`}
           >
             {step === "paid" || step === "confirmed"
-              ? "Payment Released"
+              ? t("pay.badge.released")
               : step === "awaiting" || hasPendingVerification
-                ? "Pending Verification"
+                ? t("pay.badge.pendingVerification")
                 : paymentStatus === "held"
-                  ? "Initiated"
-                  : "Ready to Pay"}
+                  ? t("pay.badge.initiated")
+                  : t("pay.badge.readyToPay")}
           </span>
         </div>
       </header>
@@ -433,7 +435,7 @@ export default function PaymentPageContent({
                 )}
               </div>
               <p className="text-xs text-text-tertiary mt-0.5 font-medium">
-                Verified Artisan · DireSkill Milestone Protected
+                {t("pay.verifiedArtisanSubtitle")}
               </p>
             </div>
           </div>
@@ -441,19 +443,19 @@ export default function PaymentPageContent({
           {/* Transparent Payment Breakdown */}
           <div className="grid gap-3 border-t border-border-button-default/70 pt-5">
             <div className="flex items-center justify-between text-xs sm:text-sm">
-              <span className="text-text-secondary font-medium">Job Total (Client Milestone Deposit)</span>
+              <span className="text-text-secondary font-medium">{t("pay.jobTotal")}</span>
               <span className="font-extrabold text-text-primary">{formatMoney(amount)}</span>
             </div>
             <div className="flex items-center justify-between text-xs sm:text-sm">
-              <span className="text-text-secondary font-medium">DireSkill Platform Fee ({feePercent}%)</span>
+              <span className="text-text-secondary font-medium">{t("pay.platformFee", { percent: feePercent })}</span>
               <span className="font-semibold text-text-tertiary">{formatMoney(commissionAmount)}</span>
             </div>
 
             {/* Worker Net Payout Card */}
             <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default p-4 border border-border-button-default mt-1">
               <div>
-                <span className="font-black text-text-primary block text-sm">Artisan Net Payout</span>
-                <span className="text-[11px] text-text-tertiary">Direct credit via Chapa split settlement</span>
+                <span className="font-black text-text-primary block text-sm">{t("pay.artisanNet")}</span>
+                <span className="text-[11px] text-text-tertiary">{t("pay.splitSettlement")}</span>
               </div>
               <span className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
                 {formatMoney(netAmount)}
@@ -465,7 +467,7 @@ export default function PaymentPageContent({
           {(step === "ready" || step === "processing") && (
             <div className="space-y-3 border-t border-border-button-default/70 pt-5">
               <p className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-                Select Ethiopian Payment Method
+                {t("pay.selectMethod")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {PAYMENT_METHODS.map((method) => {
@@ -484,7 +486,7 @@ export default function PaymentPageContent({
                       <Icon className="w-8 h-8 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-xs sm:text-sm text-text-primary leading-tight">{method.name}</p>
-                        <p className="text-[10px] text-text-tertiary truncate mt-0.5">{method.desc}</p>
+                        <p className="text-[10px] text-text-tertiary truncate mt-0.5">{t(method.descKey)}</p>
                       </div>
                       {isSelected && (
                         <RiCheckboxCircleFill className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -501,12 +503,12 @@ export default function PaymentPageContent({
             <div className="space-y-4 border-t border-border-button-default/70 pt-5">
               <div className="flex flex-col items-center gap-3 rounded-2xl bg-background-secondary-default border border-border-button-default px-5 py-7 text-center">
                 <div className="w-12 h-12 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin" />
-                <p className="text-base font-black text-text-primary">Waiting for Chapa Confirmation…</p>
+                <p className="text-base font-black text-text-primary">{t("pay.waitingTitle")}</p>
                 <p className="text-xs leading-relaxed text-text-secondary max-w-sm">
-                  Complete your payment in the Chapa tab that opened. This page will update automatically once verified.
+                  {t("pay.waitingDesc")}
                 </p>
                 <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
-                  Status checked {pollCount} time{pollCount !== 1 ? "s" : ""}…
+                  {t("pay.statusChecked", { count: pollCount })}
                 </p>
               </div>
 
@@ -516,7 +518,7 @@ export default function PaymentPageContent({
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-xs sm:text-sm font-black uppercase tracking-wider text-text-primary transition active:scale-[0.98] cursor-pointer"
               >
                 <RiRefreshLine className="w-4 h-4" />
-                <span>I have completed payment — Verify Now</span>
+                <span>{t("pay.verifyNow")}</span>
               </button>
             </div>
           )}
@@ -526,9 +528,9 @@ export default function PaymentPageContent({
             <div className="space-y-4 border-t border-border-button-default/70 pt-5">
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-6 text-center">
                 <RiCheckboxCircleFill className="w-12 h-12 text-emerald-500" />
-                <p className="text-base font-black text-emerald-600 dark:text-emerald-400">Payment Confirmed & Released!</p>
+                <p className="text-base font-black text-emerald-600 dark:text-emerald-400">{t("pay.confirmedTitle")}</p>
                 <p className="text-xs text-text-secondary">
-                  The milestone payment has been verified by Chapa and credited directly to the worker.
+                  {t("pay.confirmedDesc")}
                 </p>
               </div>
 
@@ -547,7 +549,7 @@ export default function PaymentPageContent({
                       className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs sm:text-sm font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98]"
                     >
                       <RiFileTextLine className="w-4 h-4 text-emerald-500" />
-                      <span>Official Chapa Receipt</span>
+                      <span>{t("pay.officialChapaReceipt")}</span>
                       <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
                     </a>
                   );
@@ -558,7 +560,7 @@ export default function PaymentPageContent({
                   onClick={() => router.push("/client/contracts")}
                   className="flex h-12 flex-1 items-center justify-center rounded-full bg-zinc-950 dark:bg-zinc-100 px-5 text-xs sm:text-sm font-black uppercase tracking-wider text-white dark:text-zinc-950 hover:opacity-90 transition active:scale-[0.98] cursor-pointer"
                 >
-                  View Contracts
+                  {t("pay.viewContracts")}
                 </button>
               </div>
             </div>
@@ -581,7 +583,7 @@ export default function PaymentPageContent({
                     className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98]"
                   >
                     <RiFileTextLine className="w-4 h-4 text-emerald-500" />
-                    <span>Official Receipt</span>
+                    <span>{t("pay.officialReceipt")}</span>
                     <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
                   </a>
                 );
@@ -592,14 +594,14 @@ export default function PaymentPageContent({
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default text-xs font-bold uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition active:scale-[0.98] cursor-pointer"
               >
                 <RiPrinterLine className="w-4 h-4" />
-                <span>Print Breakdown</span>
+                <span>{t("pay.printBreakdown")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => router.push("/client/contracts")}
                 className="flex h-12 flex-1 items-center justify-center rounded-full bg-zinc-950 dark:bg-zinc-100 px-5 text-xs font-black uppercase tracking-wider text-white dark:text-zinc-950 hover:opacity-90 transition active:scale-[0.98] cursor-pointer"
               >
-                Contracts Hub
+                {t("pay.contractsHub")}
               </button>
             </div>
           )}
@@ -625,7 +627,7 @@ export default function PaymentPageContent({
                 ) : (
                   <RiBankCardLine className="w-5 h-5" />
                 )}
-                <span>{isProcessing ? "Connecting to Chapa…" : `Pay ${formatMoney(amount)} with ${selectedMethod === "telebirr" ? "Telebirr" : "CBE Birr"}`}</span>
+                <span>{isProcessing ? t("pay.connecting") : t("pay.payWith", { amount: formatMoney(amount), method: selectedMethod === "telebirr" ? "Telebirr" : "CBE Birr" })}</span>
               </button>
             </div>
           )}
@@ -634,34 +636,34 @@ export default function PaymentPageContent({
         {/* Aside Sidebar: Milestone Protection & Chapa Verification */}
         <aside className="space-y-5 rounded-[2rem] border border-border-button-default bg-background-primary-default p-6 shadow-sm lg:sticky lg:top-24">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">Payment Protection</p>
+            <p className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">{t("pay.protectionTitle")}</p>
             <p className="mt-1 text-base font-black text-text-primary">
               {step === "paid" || step === "confirmed"
-                ? "Paid to Artisan"
+                ? t("pay.protection.paid")
                 : step === "awaiting"
-                  ? "Pending Verification"
+                  ? t("pay.protection.pending")
                   : paymentStatus === "held"
-                    ? "Chapa Payment Initiated"
-                    : "Ready to Settle"}
+                    ? t("pay.protection.initiated")
+                    : t("pay.protection.ready")}
             </p>
           </div>
 
           <div className="space-y-2.5 border-t border-border-button-default/70 pt-4 text-xs">
             <div className="flex justify-between gap-3">
-              <span className="text-text-secondary">Contract ID</span>
+              <span className="text-text-secondary">{t("pay.contractId")}</span>
               <span className="truncate font-mono font-bold text-text-primary">{contractId}</span>
             </div>
             {txRef && (
               <div className="flex justify-between gap-3">
-                <span className="text-text-secondary">Chapa Ref</span>
+                <span className="text-text-secondary">{t("pay.chapaRef")}</span>
                 <span className="truncate font-mono font-bold text-emerald-600 dark:text-emerald-400">{txRef}</span>
               </div>
             )}
             {chapaStatus && (
               <div className="flex justify-between gap-3">
-                <span className="text-text-secondary">Verification Status</span>
+                <span className="text-text-secondary">{t("pay.verificationStatus")}</span>
                 <span className="truncate font-bold capitalize text-text-primary">
-                  {String(chapaStatus).replaceAll("_", " ")}
+                  {tEnum("enum.status", chapaStatus)}
                 </span>
               </div>
             )}
@@ -670,16 +672,16 @@ export default function PaymentPageContent({
           <div className="border-t border-border-button-default/70 pt-4 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-text-primary">
               <ChapaVerifiedGatewaySvg className="w-4 h-4 shrink-0" />
-              <span>DireSkill Milestone Protection</span>
+              <span>{t("pay.milestoneProtection")}</span>
             </div>
             <p className="text-xs leading-relaxed text-text-secondary">
-              Client payment passes securely through Chapa split settlement. 5% is credited to DireSkill and the 95% net balance is directly released to the verified artisan.
+              {t("pay.protectionDesc")}
             </p>
           </div>
 
           {step === "awaiting" && (
             <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs leading-relaxed text-emerald-700 dark:text-emerald-400 font-medium">
-              Chapa gateway tab is open. Complete your mobile wallet PIN confirmation there, and your official split-receipt will generate automatically here.
+              {t("pay.awaitingTabNote")}
             </div>
           )}
         </aside>

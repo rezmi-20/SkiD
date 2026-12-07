@@ -41,7 +41,7 @@ export default async function SettingsPage() {
   };
 
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading platform parameters...</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">...</div>}>
       <PlatformSettingsClient stats={stats} initialGovernance={governanceSettings} />
     </Suspense>
   );

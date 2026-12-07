@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { ShieldAlert, ArrowLeft, Home, UserCheck, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function AdminError({
   error,
@@ -12,6 +13,7 @@ export default function AdminError({
   error: Error & { digest?: string; status?: number };
   reset: () => void;
 }) {
+  const { t } = useLanguage();
   useEffect(() => {
     console.warn("[ADMIN_ACCESS_NOTICE]", error);
   }, [error]);
@@ -35,17 +37,17 @@ export default function AdminError({
         {/* Friendly Explanation */}
         <div className="space-y-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-            Authorization Notice
+            {t("error.admin.notice")}
           </span>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             {isAuthError
-              ? "You are attempting an action you are not authorized for"
-              : "Something went wrong in this workspace"}
+              ? t("error.admin.authTitle")
+              : t("error.admin.generalTitle")}
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed pt-1">
             {isAuthError
-              ? "Your current administrator role does not possess clearance for this view or action. Platform operations, financial escrow releases, and sensitive court filings require elevated privileges."
-              : error.message || "An unexpected error occurred while loading this administrative workspace."}
+              ? t("error.admin.authDesc")
+              : error.message || t("error.admin.generalDesc")}
           </p>
         </div>
 
@@ -53,12 +55,12 @@ export default function AdminError({
         <div className="p-4 rounded-xl bg-secondary/30 border border-border text-left text-xs space-y-2">
           <div className="flex items-center gap-2 font-semibold text-foreground">
             <Shield className="w-4 h-4 text-accent" />
-            <span>How to proceed:</span>
+            <span>{t("error.admin.howToProceed")}</span>
           </div>
           <ul className="text-muted-foreground space-y-1 list-disc list-inside">
-            <li>Verify your assigned administrative role in your staff profile.</li>
-            <li>If you require this permission, ask your Super Administrator to adjust your role.</li>
-            <li>You can safely return to your authorized dashboard workspaces below.</li>
+            <li>{t("error.admin.step1")}</li>
+            <li>{t("error.admin.step2")}</li>
+            <li>{t("error.admin.step3")}</li>
           </ul>
         </div>
 
@@ -69,7 +71,7 @@ export default function AdminError({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-accent-foreground font-bold text-xs hover:opacity-90 transition shadow-xs"
           >
             <Home className="w-4 h-4" />
-            <span>Return to Dashboard</span>
+            <span>{t("common.returnDashboard")}</span>
           </Link>
 
           <Link
@@ -77,7 +79,7 @@ export default function AdminError({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-secondary hover:bg-secondary/80 text-foreground font-semibold text-xs border border-border transition"
           >
             <UserCheck className="w-4 h-4 text-muted-foreground" />
-            <span>Check My Profile</span>
+            <span>{t("error.admin.checkProfile")}</span>
           </Link>
 
           {!isAuthError && (
@@ -87,7 +89,7 @@ export default function AdminError({
               onClick={() => reset()}
               className="text-xs"
             >
-              Try Again
+              {t("common.tryAgain")}
             </Button>
           )}
         </div>

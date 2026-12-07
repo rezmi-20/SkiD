@@ -110,7 +110,7 @@ export default function AdminPaymentReportsContent({ report }: { report: AdminPa
           <div className="text-2xl font-bold text-foreground font-mono">
             {formatMoney(report.totals.grossVolume)}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1">Total platform throughput</p>
+          <p className="text-[11px] text-muted-foreground mt-1">{t("adminExtra.payments.throughput")}</p>
         </div>
 
         {/* Card 2: Artisan Payouts Released */}
@@ -140,7 +140,7 @@ export default function AdminPaymentReportsContent({ report }: { report: AdminPa
           <div className="text-2xl font-bold text-foreground font-mono">
             {formatMoney(report.totals.commissionRevenue)}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1">10% retained earnings</p>
+          <p className="text-[11px] text-muted-foreground mt-1">{t("adminExtra.pay.retained10")}</p>
         </div>
 
         {/* Card 4: In Escrow Custody */}
@@ -371,7 +371,7 @@ export default function AdminPaymentReportsContent({ report }: { report: AdminPa
                         onClick={() => setSearch("")}
                         className="mt-2 text-xs text-accent hover:underline cursor-pointer"
                       >
-                        Clear search filter
+                        {t("adminExtra.common.clearSearchFilter")}
                       </button>
                     )}
                   </td>

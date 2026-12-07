@@ -44,21 +44,21 @@ interface JobCardProps {
   onReject?: (jobId: string, reason?: string) => Promise<void>;
 }
 
-function formatDate(dateValue: string | Date | null | undefined) {
-  if (!dateValue) return "Flexible Schedule";
+function formatDate(dateValue: string | Date | null | undefined, flexLabel = "Flexible Schedule", dateLocale = "en-GB") {
+  if (!dateValue) return flexLabel;
   const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return "Flexible Schedule";
-  return date.toLocaleDateString("en-GB", {
+  if (Number.isNaN(date.getTime())) return flexLabel;
+  return date.toLocaleDateString(dateLocale, {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 }
 
-function formatBudget(value: number | string | null) {
-  if (value === null || value === undefined) return "Negotiable";
+function formatBudget(value: number | string | null, negotiableLabel = "Negotiable") {
+  if (value === null || value === undefined) return negotiableLabel;
   const amount = Number(value);
-  if (Number.isNaN(amount) || amount <= 0) return "Negotiable";
+  if (Number.isNaN(amount) || amount <= 0) return negotiableLabel;
   return `${amount.toLocaleString()} ETB`;
 }
 
@@ -69,7 +69,7 @@ export default function JobCard({
   onAccept,
   onReject,
 }: JobCardProps) {
-  const { t } = useLanguage();
+  const { t, dateLocale } = useLanguage();
   const [loading, setLoading] = useState<"accept" | "reject" | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -146,29 +146,29 @@ export default function JobCard({
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider">
                     <RiShieldCheckFill className="size-3" />
-                    Verified Client
+                    {t("worker.profile.verifiedClient")}
                   </span>
                   {job.status === "in_progress" && (
                     <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider bg-emerald-500/10 px-2 py-0.5 rounded-full">
                       <span className="size-1.5 rounded-full bg-emerald-500" />
-                      Active
+                      {t("worker.jobs.statusActive")}
                     </span>
                   )}
                   {(job.status === "accepted" || job.status === "active") && (
                     <span className="inline-flex items-center gap-1 text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider bg-blue-500/10 px-2 py-0.5 rounded-full">
                       <span className="size-1.5 rounded-full bg-blue-500" />
-                      Accepted
+                      {t("worker.jobs.stat_accepted")}
                     </span>
                   )}
                   {["completion_requested", "completed", "payment_pending", "paid", "closed"].includes(job.status) && (
                     <span className="inline-flex items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-400 font-bold uppercase tracking-wider bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
                       <span className="size-1.5 rounded-full bg-zinc-400" />
-                      Done
+                      {t("worker.jobs.statusDone")}
                     </span>
                   )}
                   {job.status === "rejected" && (
                     <span className="inline-flex items-center gap-1 text-[10px] text-rose-500 font-bold uppercase tracking-wider bg-rose-500/10 px-2 py-0.5 rounded-full">
-                      Declined
+                      {t("worker.jobs.statusDeclined")}
                     </span>
                   )}
                 </div>
@@ -179,7 +179,7 @@ export default function JobCard({
             <button
               type="button"
               onClick={() => setIsBookmarked(!isBookmarked)}
-              aria-label={isBookmarked ? "Remove Bookmark" : "Save Job"}
+              aria-label={isBookmarked ? t("jobcard.removeBookmarkAria") : t("jobcard.saveJobAria")}
               className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-2 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 transition active:scale-90 cursor-pointer shrink-0"
             >
               {isBookmarked ? (
@@ -264,20 +264,20 @@ export default function JobCard({
                   <h3 className="text-base font-bold text-zinc-900 dark:text-white">
                     {clientName}
                   </h3>
-                  <p className="text-xs text-zinc-400">
-                    Status:{" "}
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    <span className="text-zinc-400">{t("common.status")}:</span>{" "}
                     <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                       {job.status === "in_progress"
-                        ? "Active"
+                        ? t("jobcard.status.active")
                         : job.status === "accepted" || job.status === "active"
-                        ? "Accepted"
+                        ? t("jobcard.status.accepted")
                         : ["completion_requested", "completed", "payment_pending", "paid", "closed"].includes(job.status)
-                        ? "Done"
+                        ? t("jobcard.status.done")
                         : job.status === "rejected"
-                        ? "Declined"
-                        : "Pending"}
+                        ? t("jobcard.status.declined")
+                        : t("jobcard.status.pending")}
                     </span>{" "}
-                    • {formatDate(job.created_at)}
+                    • {formatDate(job.created_at, t("jobcard.flexSchedule"), dateLocale)}
                   </p>
                 </div>
               </div>
@@ -288,9 +288,9 @@ export default function JobCard({
                   {job.title}
                 </p>
                 <div className="flex items-center justify-between text-xs pt-1">
-                  <span className="text-zinc-500">Milestone Compensation</span>
+                  <span className="text-zinc-500">{t("jobcard.milestoneComp")}</span>
                   <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
-                    {formatBudget(job.budget)}
+                    {formatBudget(job.budget, t("jobcard.negotiable"))}
                   </span>
                 </div>
               </div>
@@ -299,25 +299,25 @@ export default function JobCard({
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                   <RiFileTextLine className="size-4 text-emerald-500" />
-                  Scope of Work & Requirements
+                  {t("jobcard.scopeReq")}
                 </span>
                 <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto pr-2">
-                  {job.description || "No additional description provided. Contact the client directly through DireSkill messaging for specific material arrangements."}
+                  {job.description || t("jobcard.defaultDesc")}
                 </p>
               </div>
 
               {/* Location & Schedule Strip */}
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800">
-                  <span className="text-zinc-400 text-[10px] block">Location</span>
+                  <span className="text-zinc-400 text-[10px] block">{t("jobcard.locationLabel")}</span>
                   <span className="font-semibold text-zinc-900 dark:text-white truncate block mt-0.5">
-                    {job.location || "Dire Dawa, ET"}
+                    {job.location || t("jobcard.direDawaEthiopia")}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800">
-                  <span className="text-zinc-400 text-[10px] block">Requested Timeline</span>
+                  <span className="text-zinc-400 text-[10px] block">{t("jobcard.requestedTimeline")}</span>
                   <span className="font-semibold text-zinc-900 dark:text-white truncate block mt-0.5">
-                    {formatDate(job.requested_date)}
+                    {formatDate(job.requested_date, t("jobcard.flexSchedule"), dateLocale)}
                   </span>
                 </div>
               </div>
@@ -325,7 +325,7 @@ export default function JobCard({
               {/* Milestone Protection Trust Note */}
               <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 p-3.5 flex items-center gap-2.5 text-xs text-emerald-800 dark:text-emerald-300">
                 <RiShieldCheckFill className="size-5 shrink-0 text-emerald-500" />
-                <span>Protected by DireSkill Direct Settlement: Funds are guaranteed upon client confirmation without escrow delay.</span>
+                <span>{t("jobcard.settlementNote")}</span>
               </div>
 
               {/* Action Buttons */}
@@ -337,7 +337,7 @@ export default function JobCard({
                     disabled={loading !== null}
                     className="flex-1 py-3 rounded-full border border-slate-200 dark:border-zinc-700 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
-                    Decline Request
+                    {t("jobcard.declineReqBtn")}
                   </button>
 
                   <button
@@ -351,7 +351,7 @@ export default function JobCard({
                     ) : (
                       <RiCheckLine className="size-4" />
                     )}
-                    <span>Accept Job</span>
+                    <span>{t("jobcard.acceptJobBtn")}</span>
                   </button>
                 </div>
               )}
@@ -361,7 +361,7 @@ export default function JobCard({
                   href={`/worker/contracts/${job.contract_id}`}
                   className="w-full py-3 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center gap-2 transition hover:opacity-90"
                 >
-                  <span>View Contract Details</span>
+                  <span>{t("jobcard.viewContractDetails")}</span>
                 </Link>
               )}
             </motion.div>
@@ -380,10 +380,10 @@ export default function JobCard({
               className="w-full max-w-md rounded-[2.25rem] bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-6 sm:p-7 shadow-2xl space-y-4"
             >
               <h3 className="text-base font-bold text-zinc-900 dark:text-white">
-                Decline Job Request
+                {t("worker.jobs.decline_modal_title")}
               </h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Please select a reason to let the client know why you are unable to take this job.
+                {t("worker.jobs.decline_modal_subtitle")}
               </p>
 
               <div className="space-y-2">
@@ -411,7 +411,7 @@ export default function JobCard({
                 <textarea
                   value={customReason}
                   onChange={(e) => setCustomReason(e.target.value)}
-                  placeholder="Provide brief details..."
+                  placeholder={t("jobcard.declinePlaceholder")}
                   className="w-full p-3 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   rows={3}
                 />
@@ -423,7 +423,7 @@ export default function JobCard({
                   onClick={() => setIsDeclineModalOpen(false)}
                   className="flex-1 py-2.5 rounded-full border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800"
                 >
-                  Cancel
+                  <span>{t("common.cancel")}</span>
                 </button>
                 <button
                   type="button"
@@ -434,7 +434,7 @@ export default function JobCard({
                   {loading === "reject" ? (
                     <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
-                    <span>Confirm Decline</span>
+                    <span>{t("jobcard.confirmDeclineBtn")}</span>
                   )}
                 </button>
               </div>

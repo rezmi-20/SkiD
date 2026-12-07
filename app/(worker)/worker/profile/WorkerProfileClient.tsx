@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useLocation } from "@/context/LocationContext";
+import { useLanguage } from "@/context/LanguageContext";
 import ProfileContent from "@/components/ProfileContent";
 
 export default function WorkerProfileClient({ profile }: { profile: any }) {
   const { refreshLocation, loading: locLoading } = useLocation();
+  const { t } = useLanguage();
   const [justUpdated, setJustUpdated] = useState(false);
 
-  const name = profile?.full_name || "Professional";
+  const name = profile?.full_name || t("profile.fallback.pro");
   const email = profile?.email || "worker@direskilld.com";
   const initials = name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
 
@@ -19,24 +21,24 @@ export default function WorkerProfileClient({ profile }: { profile: any }) {
   };
 
   const stats = [
-    { label: "Gigs", value: "0" },
-    { label: "Earned (ETB)", value: "0" },
-    { label: "Rating", value: "★ —" },
+    { label: t("profile.stats.gigs"), value: "0" },
+    { label: t("profile.stats.earnedEtb"), value: "0" },
+    { label: t("profile.stats.rating"), value: "★ —" },
   ];
 
   const menuGroups = [
     {
-      group: "Professional",
+      group: t("profile.group.professional"),
       items: [
         {
-          label: "Edit Profile",
-          subtitle: "Manage your professional identity",
+          label: t("profile.menu.editProfile"),
+          subtitle: t("profile.menu.editProfileDesc"),
           icon: "edit_square",
           link: "/worker/profile/settings",
         },
         {
-          label: "Sync My Location",
-          subtitle: "Update your district position",
+          label: t("profile.menu.syncLocation"),
+          subtitle: t("profile.menu.syncLocationDesc"),
           icon: "location_on",
           onClick: handleUpdateLocation,
           isLoading: locLoading,

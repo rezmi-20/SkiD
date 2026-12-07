@@ -48,7 +48,7 @@ const JobSiteMap = dynamic(() => import("@/components/contract/JobSiteMap"), {
   ssr: false,
   loading: () => (
     <div className="h-48 w-full rounded-2xl bg-slate-100 dark:bg-zinc-800/60 animate-pulse flex items-center justify-center text-xs font-semibold text-slate-400">
-      Loading OpenStreetMap...
+      ...
     </div>
   ),
 });
@@ -58,22 +58,22 @@ interface Props {
   userId: string;
 }
 
-function formatDate(value: string | Date | null | undefined) {
-  if (!value) return "Pending";
+function formatDate(value: string | Date | null | undefined, pendingLabel = "Pending", locale?: string) {
+  if (!value) return pendingLabel;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Pending";
-  return date.toLocaleDateString(undefined, {
+  if (Number.isNaN(date.getTime())) return pendingLabel;
+  return date.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
-function formatDateTime(value: string | Date | null | undefined) {
-  if (!value) return "Pending";
+function formatDateTime(value: string | Date | null | undefined, pendingLabel = "Pending", locale?: string) {
+  if (!value) return pendingLabel;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Pending";
-  return date.toLocaleString(undefined, {
+  if (Number.isNaN(date.getTime())) return pendingLabel;
+  return date.toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -122,13 +122,14 @@ function parseRejectionReason(raw: string | null | undefined): ParsedRejection |
 }
 
 function SignatureRow({ label, name, signedAt }: { label: string; name: string | null; signedAt?: string | Date | null }) {
+  const { t, dateLocale } = useLanguage();
   const signed = !!signedAt;
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/40 p-3.5 transition-all">
       <div className="min-w-0">
         <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">{label}</p>
-        <p className="mt-0.5 truncate text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{name || "Not Assigned"}</p>
+        <p className="mt-0.5 truncate text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{name || t("contract.detail.notAssigned")}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="text-end">
@@ -136,24 +137,24 @@ function SignatureRow({ label, name, signedAt }: { label: string; name: string |
             className={cx(
               "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider",
               signed
-                ? "bg-[#134e27]/25 text-[#a4fe47] border border-[#45BA50]/30"
+                ? "bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] border border-emerald-500/30 dark:border-[#45BA50]/30"
                 : "bg-amber-500/10 text-amber-500 border border-amber-500/20"
             )}
           >
             {signed ? (
               <>
-                <RiCheckboxCircleFill className="w-3 h-3 text-[#a4fe47]" />
-                <span>Signed</span>
+                <RiCheckboxCircleFill className="w-3 h-3 text-emerald-600 dark:text-[#a4fe47]" />
+                <span>{t("contract.detail.signed")}</span>
               </>
             ) : (
               <>
                 <RiTimeLine className="w-3 h-3 text-amber-500" />
-                <span>Pending</span>
+                <span>{t("contract.detail.pending")}</span>
               </>
             )}
           </span>
           {signed && (
-            <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">{formatDateTime(signedAt)}</p>
+            <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">{formatDateTime(signedAt, t("contract.detail.pending"), dateLocale)}</p>
           )}
         </div>
       </div>
@@ -162,31 +163,32 @@ function SignatureRow({ label, name, signedAt }: { label: string; name: string |
 }
 
 function VerificationStatusRow({ label, verified, maskedFin }: { label: string; verified: boolean; maskedFin?: string | null }) {
+  const { t } = useLanguage();
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/40 p-3">
       <div>
-        <span className="text-xs font-bold text-slate-900 dark:text-white">{label} Identity</span>
+        <span className="text-xs font-bold text-slate-900 dark:text-white">{label}</span>
         <p className="mt-0.5 font-mono text-[10px] text-slate-400 dark:text-zinc-500">
-          FIN: {maskedFin || "Not Linked"}
+          FIN: {maskedFin || t("contract.detail.notLinked")}
         </p>
       </div>
       <span
         className={cx(
           "inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full",
           verified && maskedFin
-            ? "bg-[#134e27]/25 text-[#a4fe47] border border-[#45BA50]/30"
+            ? "bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] border border-emerald-500/30 dark:border-[#45BA50]/30"
             : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
         )}
       >
         {verified && maskedFin ? (
           <>
-            <RiShieldCheckFill className="w-3 h-3 text-[#a4fe47]" />
-            <span>Fayda Verified</span>
+            <RiShieldCheckFill className="w-3 h-3 text-emerald-600 dark:text-[#a4fe47]" />
+            <span>{t("contract.detail.faydaVerified")}</span>
           </>
         ) : (
           <>
             <RiAlertLine className="w-3 h-3 text-rose-500" />
-            <span>Unverified</span>
+            <span>{t("contract.detail.unverified")}</span>
           </>
         )}
       </span>
@@ -205,6 +207,7 @@ function DocumentEvidenceCard({
   qrCodeDataUrl?: string | null;
   activatedAt?: string | Date | null;
 }) {
+  const { t, dateLocale } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   if (!pdfUrl && !documentHash && !qrCodeDataUrl) return null;
@@ -219,35 +222,35 @@ function DocumentEvidenceCard({
   return (
     <div className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 shadow-xs space-y-4">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#134e27]/25 text-[#a4fe47] border border-[#45BA50]/30">
-          <RiShieldCheckFill className="h-5 w-5 text-[#a4fe47]" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] border border-emerald-500/30 dark:border-[#45BA50]/30">
+          <RiShieldCheckFill className="h-5 w-5 text-emerald-600 dark:text-[#a4fe47]" />
         </div>
         <div className="min-w-0">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[#a4fe47]">Cryptographic Evidence</span>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">DireSkill Legal Record</h3>
+          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-[#a4fe47]">{t("contract.detail.cryptoBadge")}</span>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{t("contract.detail.legalRecord")}</h3>
           <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-            Activated {formatDateTime(activatedAt)}
+            {t("contract.detail.activated", { date: formatDateTime(activatedAt, t("contract.detail.pending"), dateLocale) })}
           </p>
         </div>
       </div>
 
       {qrCodeDataUrl && (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/40 p-4">
-          <img src={qrCodeDataUrl} alt="Contract verification QR code" className="h-28 w-28 rounded-xl shadow-xs" />
-          <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 mt-2">Scan to Verify Court Authenticity</span>
+          <img src={qrCodeDataUrl} alt={t("contract.detail.qrAlt")} className="h-28 w-28 rounded-xl shadow-xs" />
+          <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 mt-2">{t("contract.detail.scanVerify")}</span>
         </div>
       )}
 
       {documentHash && (
         <div className="rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-800/40 p-3.5 space-y-1.5">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">SHA-256 Agreement Hash</p>
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">{t("contract.detail.shaHash")}</p>
             <button
               onClick={copyHash}
               className="inline-flex items-center gap-1 text-[10px] font-bold text-[#45BA50] hover:underline cursor-pointer"
             >
-              {copied ? <RiCheckLine className="w-3 h-3 text-[#a4fe47]" /> : <RiFileCopyLine className="w-3 h-3" />}
-              <span>{copied ? "Copied" : "Copy"}</span>
+              {copied ? <RiCheckLine className="w-3 h-3 text-emerald-600 dark:text-[#a4fe47]" /> : <RiFileCopyLine className="w-3 h-3" />}
+              <span>{copied ? t("contract.detail.copied") : t("contract.detail.copy")}</span>
             </button>
           </div>
           <p className="break-all font-mono text-[10px] text-slate-600 dark:text-zinc-300 leading-tight bg-white dark:bg-zinc-900 p-2 rounded-xl border border-slate-200/60 dark:border-zinc-700/60 select-all">
@@ -262,7 +265,7 @@ function DocumentEvidenceCard({
           className="inline-flex min-h-[44px] py-2.5 px-4 h-auto w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs sm:text-sm font-bold shadow-[0_2px_10px_rgba(69,186,80,0.3)] transition active:scale-[0.98] text-center cursor-pointer"
         >
           <RiDownloadLine className="h-4 w-4" />
-          <span>Download Signed PDF</span>
+          <span>{t("contract.detail.downloadPdf")}</span>
         </a>
       )}
     </div>
@@ -319,7 +322,7 @@ function DraftField({
               {unitBadge && <span className="font-bold text-[#45BA50] ml-1">{unitBadge}</span>}
             </span>
           ) : (
-            <span className="italic text-slate-400 dark:text-zinc-500 font-normal">Not provided</span>
+            <span className="italic text-slate-400 dark:text-zinc-500 font-normal">—</span>
           )}
         </div>
       ) : multiline ? (
@@ -346,7 +349,7 @@ function DraftField({
           />
           {unitBadge && (
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-              <span className="rounded-xl border border-[#45BA50]/30 bg-[#134e27]/25 px-2.5 py-0.5 text-xs font-black text-[#a4fe47]">
+              <span className="rounded-xl border border-emerald-500/30 dark:border-[#45BA50]/30 bg-emerald-500/15 dark:bg-[#134e27]/35 px-2.5 py-0.5 text-xs font-black text-emerald-700 dark:text-[#a4fe47]">
                 {unitBadge}
               </span>
             </div>
@@ -363,13 +366,13 @@ function DraftField({
   );
 }
 
-const WORKFLOW_STEPS = [
-  "Draft Scope",
-  "Worker Review",
-  "Finalize Draft",
-  "Signatures",
-  "Active Service",
-];
+const WORKFLOW_STEP_KEYS = [
+  "contract.detail.step.draft",
+  "contract.detail.step.review",
+  "contract.detail.step.finalize",
+  "contract.detail.step.sign",
+  "contract.detail.step.active",
+] as const;
 
 function getWorkflowStepIndex(status: string, hasClientSigned: boolean, hasWorkerSigned: boolean) {
   if (status === "ACTIVE" || status === "FULLY_SIGNED") return 4;
@@ -380,25 +383,26 @@ function getWorkflowStepIndex(status: string, hasClientSigned: boolean, hasWorke
 }
 
 function ContractWorkflowStepper({ currentStep }: { currentStep: number }) {
+  const { t } = useLanguage();
   return (
     <section className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-          Execution Lifecycle
+          {t("contract.detail.lifecycle")}
         </span>
         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
-          Step {currentStep + 1} of 5
+          {t("contract.detail.stepOf", { current: currentStep + 1 })}
         </span>
       </div>
 
       <div className="overflow-x-auto no-scrollbar">
         <ol className="flex min-w-[540px] items-center">
-          {WORKFLOW_STEPS.map((step, index) => {
+          {WORKFLOW_STEP_KEYS.map((stepKey, index) => {
             const isComplete = index < currentStep;
             const isActive = index === currentStep;
 
             return (
-              <li key={step} className="flex flex-1 items-center">
+              <li key={stepKey} className="flex flex-1 items-center">
                 <div className="flex min-w-0 flex-col items-center gap-1.5">
                   <div
                     className={cx(
@@ -422,11 +426,11 @@ function ContractWorkflowStepper({ currentStep }: { currentStep: number }) {
                         : "text-slate-400 dark:text-zinc-500"
                     )}
                   >
-                    {step}
+                    {t(stepKey)}
                   </span>
                 </div>
 
-                {index < WORKFLOW_STEPS.length - 1 && (
+                {index < WORKFLOW_STEP_KEYS.length - 1 && (
                   <div
                     className={cx(
                       "mx-2 h-1 flex-1 rounded-full transition-colors",
@@ -445,7 +449,7 @@ function ContractWorkflowStepper({ currentStep }: { currentStep: number }) {
 
 export default function ContractDetails({ contract, userId }: Props) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, dateLocale, tEnum } = useLanguage();
   const { toast } = useFeedback();
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isSigning, setIsSigning] = useState(false);
@@ -552,7 +556,7 @@ export default function ContractDetails({ contract, userId }: Props) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        toast.error(data?.error || "Contract PDF is not available yet.");
+        toast.error(data?.error || t("contract.detail.err.pdfUnavailable"));
         return;
       }
 
@@ -581,28 +585,28 @@ export default function ContractDetails({ contract, userId }: Props) {
     setDraftError("");
 
     if (!draftForm.jobTitle.trim() || draftForm.jobTitle.trim().length < 3) {
-      setDraftError("Project Title is required (minimum 3 characters).");
+      setDraftError(t("contract.detail.err.titleReq"));
       return;
     }
     if (!draftForm.jobDescription.trim() || draftForm.jobDescription.trim().length < 5) {
-      setDraftError("Detailed Scope of Work is required (minimum 5 characters).");
+      setDraftError(t("contract.detail.err.scopeReq"));
       return;
     }
     const amount = Number(draftForm.paymentAmount);
     if (!draftForm.paymentAmount || Number.isNaN(amount) || amount <= 0) {
-      setDraftError("A valid positive payment amount in ETB is required.");
+      setDraftError(t("contract.detail.err.positiveAmount"));
       return;
     }
     if (!draftForm.estimatedCompletionDate) {
-      setDraftError("Estimated Completion Date & Time is required. Please select date and time.");
+      setDraftError(t("contract.detail.err.completionDate"));
       return;
     }
     if (!draftForm.workLocation.trim()) {
-      setDraftError("Work Location is required. Please enter the site neighborhood or city.");
+      setDraftError(t("contract.detail.err.workLocation"));
       return;
     }
     if (!draftForm.materialsResponsibility.trim()) {
-      setDraftError("Materials & Equipment Responsibility is required.");
+      setDraftError(t("contract.detail.err.materials"));
       return;
     }
 
@@ -619,10 +623,10 @@ export default function ContractDetails({ contract, userId }: Props) {
         return;
       }
 
-      setDraftMessage("Draft saved and submitted for worker review.");
+      setDraftMessage(t("contract.detail.msg.draftSaved"));
       router.refresh();
     } catch {
-      setDraftError("An error occurred while saving the draft.");
+      setDraftError(t("contract.detail.err.saveDraft"));
     } finally {
       setIsSavingDraft(false);
     }
@@ -648,7 +652,7 @@ export default function ContractDetails({ contract, userId }: Props) {
       setShowFinalizeModal(false);
       router.refresh();
     } catch {
-      setDraftError("An error occurred while finalizing the draft.");
+      setDraftError(t("contract.detail.err.finalize"));
       setShowFinalizeModal(false);
     } finally {
       setIsFinalizingDraft(false);
@@ -670,10 +674,10 @@ export default function ContractDetails({ contract, userId }: Props) {
         setDraftError(result.error);
         return;
       }
-      setDraftMessage("Terms accepted. Waiting for the client to finalize the contract.");
+      setDraftMessage(t("contract.detail.msg.termsAccepted"));
       router.refresh();
     } catch {
-      setDraftError("An error occurred while accepting terms.");
+      setDraftError(t("contract.detail.err.acceptTerms"));
     } finally {
       setIsTermsActionLoading(false);
     }
@@ -681,7 +685,7 @@ export default function ContractDetails({ contract, userId }: Props) {
 
   const handleRejectTerms = async () => {
     if (!termsRejectReason.trim()) {
-      setDraftError("Please specify what needs changing or explain your desired terms.");
+      setDraftError(t("contract.detail.err.rejectReason"));
       return;
     }
 
@@ -703,10 +707,10 @@ export default function ContractDetails({ contract, userId }: Props) {
         return;
       }
       setShowRejectForm(false);
-      setDraftMessage("Counter-proposal submitted. The client has been notified to adjust and resubmit.");
+      setDraftMessage(t("contract.detail.msg.counterSent"));
       router.refresh();
     } catch {
-      setDraftError("An error occurred while requesting revisions.");
+      setDraftError(t("contract.detail.err.requestRev"));
     } finally {
       setIsTermsActionLoading(false);
     }
@@ -723,10 +727,10 @@ export default function ContractDetails({ contract, userId }: Props) {
         setDraftError(result.error);
         return;
       }
-      setDraftMessage("Completion confirmed. Redirecting to payment...");
+      setDraftMessage(t("contract.detail.msg.completionConfirmed"));
       router.push(`/client/pay/${contract.job_id}`);
     } catch {
-      setDraftError("An error occurred while confirming completion.");
+      setDraftError(t("contract.detail.err.confirmCompletion"));
     } finally {
       setIsCompletionActionLoading(false);
     }
@@ -743,10 +747,10 @@ export default function ContractDetails({ contract, userId }: Props) {
         setDraftError(result.error);
         return;
       }
-      setDraftMessage("Completion rejected. The job has been returned to in progress.");
+      setDraftMessage(t("contract.detail.msg.completionRejected"));
       router.refresh();
     } catch {
-      setDraftError("An error occurred while rejecting completion.");
+      setDraftError(t("contract.detail.err.rejectCompletion"));
     } finally {
       setIsCompletionActionLoading(false);
     }
@@ -763,7 +767,7 @@ export default function ContractDetails({ contract, userId }: Props) {
           router.push(isClient ? "/client/contract-setup" : "/worker/contract-setup");
           return;
         }
-        toast.error(result.error || "Unable to sign contract.");
+        toast.error(result.error || t("contract.detail.err.signUnable"));
         return;
       }
       if (!isClient) {
@@ -772,7 +776,7 @@ export default function ContractDetails({ contract, userId }: Props) {
         router.push("/client/contracts");
       }
     } catch {
-      toast.error("An error occurred during signing.");
+      toast.error(t("contract.detail.err.signError"));
     } finally {
       setIsSigning(false);
     }
@@ -791,12 +795,12 @@ export default function ContractDetails({ contract, userId }: Props) {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white transition active:scale-95 shadow-2xs"
               >
                 <RiArrowLeftLine className="w-3.5 h-3.5" />
-                <span>Back</span>
+                <span>{t("contract.detail.back")}</span>
               </Link>
               <span className="text-slate-300 dark:text-zinc-700">•</span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#134e27]/25 text-[#a4fe47] border border-[#45BA50]/30 inline-flex items-center gap-1">
-                <RiShieldCheckFill className="w-3.5 h-3.5 text-[#a4fe47]" />
-                <span>Smart Agreement</span>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] border border-emerald-500/30 dark:border-[#45BA50]/30 inline-flex items-center gap-1">
+                <RiShieldCheckFill className="w-3.5 h-3.5 text-emerald-600 dark:text-[#a4fe47]" />
+                <span>{t("contract.detail.smartBadge")}</span>
               </span>
               <span className="text-xs font-mono text-slate-400 dark:text-zinc-500">
                 #{String(contract.id).slice(0, 8).toUpperCase()}
@@ -807,7 +811,7 @@ export default function ContractDetails({ contract, userId }: Props) {
               {contract.job_title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1 max-w-2xl">
-              Legally-enforceable service contract with Fayda identity validation and direct milestone protection in Dire Dawa.
+              {t("contract.detail.subtitle")}
             </p>
           </div>
 
@@ -821,7 +825,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                 className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 shadow-sm transition active:scale-95 cursor-pointer"
               >
                 <RiDownloadLine className="w-4 h-4" />
-                <span>{isDownloadingPdf ? "Exporting..." : "PDF"}</span>
+                <span>{isDownloadingPdf ? t("contract.detail.exporting") : t("contract.detail.pdf")}</span>
               </button>
             )}
           </div>
@@ -843,7 +847,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                 {formatMoney(displayPayment)}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
-                Milestone Protected
+                {t("contract.detail.kpi.milestone")}
               </p>
             </div>
             {/* Ambient Sixpay wave */}
@@ -861,10 +865,10 @@ export default function ContractDetails({ contract, userId }: Props) {
             </div>
             <div className="min-w-0 z-10">
               <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
-                {draftForm.estimatedCompletionDate ? formatDateTime(draftForm.estimatedCompletionDate) : "Pending Review"}
+                {draftForm.estimatedCompletionDate ? formatDateTime(draftForm.estimatedCompletionDate, t("contract.detail.pending"), dateLocale) : t("contract.detail.kpi.pendingReview")}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate mt-0.5">
-                Delivery Schedule
+                {t("contract.detail.kpi.schedule")}
               </p>
             </div>
             {/* Ambient wave */}
@@ -882,10 +886,10 @@ export default function ContractDetails({ contract, userId }: Props) {
             </div>
             <div className="min-w-0 z-10">
               <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
-                {!isClient && isJobEnded ? "Protected (Job Ended)" : draftForm.workLocation || "Dire Dawa, ET"}
+                {!isClient && isJobEnded ? t("contract.detail.kpi.protectedEnded") : draftForm.workLocation || t("profile.banner.direDawa")}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate mt-0.5">
-                Physical Worksite
+                {t("contract.detail.kpi.worksite")}
               </p>
             </div>
             {/* Ambient wave */}
@@ -898,20 +902,20 @@ export default function ContractDetails({ contract, userId }: Props) {
 
           {/* KPI 4: Contract Protocol Status */}
           <div className="relative overflow-hidden p-4 rounded-3xl bg-white dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 shadow-xs flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30 z-10">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30 z-10">
               <RiFileShieldLine className="w-5 h-5" />
             </div>
             <div className="min-w-0 z-10">
               <div className="flex items-center gap-1.5">
                 <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight capitalize truncate">
-                  {String(contractStatus).replaceAll("_", " ")}
+                  {tEnum("enum.status", String(contractStatus), String(contractStatus).replaceAll("_", " "))}
                 </p>
                 {contractStatus === "ACTIVE" && (
                   <span className="w-2 h-2 rounded-full bg-[#45BA50] animate-ping" />
                 )}
               </div>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate mt-0.5">
-                DireSkill Protocol
+                {t("contract.detail.kpi.protocol")}
               </p>
             </div>
             {/* Ambient wave */}
@@ -929,15 +933,15 @@ export default function ContractDetails({ contract, userId }: Props) {
           <section className="rounded-3xl border border-[#45BA50]/30 bg-emerald-500/[0.06] dark:bg-[#45BA50]/10 p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#45BA50]/20 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
+                <div className="w-10 h-10 rounded-2xl bg-[#45BA50]/20 text-emerald-700 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
                   <RiMapPin2Line className="w-5 h-5" />
                 </div>
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
-                    Active Worksite • Direct Line Unlocked
+                    {t("contract.detail.activeSiteBadge")}
                   </span>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                    Site Location & Direct Contact Access
+                    {t("contract.detail.activeSiteTitle")}
                   </h3>
                 </div>
               </div>
@@ -948,7 +952,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                   className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-full text-xs font-bold bg-[#45BA50] hover:bg-[#3ca346] text-white shadow-[0_2px_10px_rgba(69,186,80,0.3)] transition active:scale-95 cursor-pointer self-start sm:self-auto"
                 >
                   <RiPhoneLine className="w-4 h-4" />
-                  <span>Call {isClient ? "Worker" : "Client"} Direct ({isClient ? contract.worker_phone : contract.client_phone})</span>
+                  <span>{t("contract.detail.callDirect", { role: isClient ? t("contract.detail.roleWorker") : t("contract.detail.roleClient"), phone: isClient ? contract.worker_phone : contract.client_phone })}</span>
                 </a>
               )}
             </div>
@@ -971,11 +975,11 @@ export default function ContractDetails({ contract, userId }: Props) {
             <div className="flex items-center gap-2">
               <RiShieldCheckFill className="w-4 h-4 text-[#45BA50]" />
               <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
-                Agreement Signatories Dossier
+                {t("contract.detail.signatoriesTitle")}
               </span>
             </div>
             <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500">
-              Both parties backed by Fayda KYC
+              {t("contract.detail.faydaBacked")}
             </span>
           </div>
 
@@ -992,28 +996,28 @@ export default function ContractDetails({ contract, userId }: Props) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-                    Employer
+                    {t("contract.detail.employer")}
                   </span>
                   {clientVerified ? (
                     <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#45BA50]">
-                      <RiShieldCheckFill className="w-3 h-3 text-[#a4fe47]" />
-                      <span>Fayda Verified</span>
+                      <RiShieldCheckFill className="w-3 h-3 text-emerald-600 dark:text-[#a4fe47]" />
+                      <span>{t("contract.detail.faydaVerified")}</span>
                     </span>
                   ) : (
-                    <span className="text-[10px] font-medium text-slate-400">Unverified</span>
+                    <span className="text-[10px] font-medium text-slate-400">{t("contract.detail.unverified")}</span>
                   )}
                 </div>
                 <p className="truncate text-sm font-black text-slate-900 dark:text-white mt-0.5">
-                  {contract.client_name || "Client"}
+                  {contract.client_name || t("contract.detail.clientFallback")}
                 </p>
                 <p className="font-mono text-[10px] text-slate-400 dark:text-zinc-500">
                   {contractStatus === "ACTIVE" && !isJobEnded && contract.client_phone
-                    ? `Tel: ${contract.client_phone}`
+                    ? `${t("contract.detail.telPrefix")} ${contract.client_phone}`
                     : isJobEnded
-                    ? "Contact hidden (Job ended)"
+                    ? t("contract.detail.contactHidden")
                     : contract.client_masked_fin
                     ? `FIN: ${contract.client_masked_fin}`
-                    : "Phone protected until signing"}
+                    : t("contract.detail.phoneProtected")}
                 </p>
               </div>
             </div>
@@ -1027,7 +1031,7 @@ export default function ContractDetails({ contract, userId }: Props) {
 
             {/* Worker Party */}
             <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800">
-              <div className="w-12 h-12 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30 overflow-hidden">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30 overflow-hidden">
                 {contract.worker_avatar ? (
                   <img src={contract.worker_avatar} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -1036,29 +1040,29 @@ export default function ContractDetails({ contract, userId }: Props) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#a4fe47]">
-                    Artisan Professional
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-[#a4fe47]">
+                    {t("contract.detail.artisanPro")}
                   </span>
                   {workerVerified ? (
                     <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#45BA50]">
-                      <RiShieldCheckFill className="w-3 h-3 text-[#a4fe47]" />
-                      <span>Fayda Verified</span>
+                      <RiShieldCheckFill className="w-3 h-3 text-emerald-600 dark:text-[#a4fe47]" />
+                      <span>{t("contract.detail.faydaVerified")}</span>
                     </span>
                   ) : (
-                    <span className="text-[10px] font-medium text-slate-400">Unverified</span>
+                    <span className="text-[10px] font-medium text-slate-400">{t("contract.detail.unverified")}</span>
                   )}
                 </div>
                 <p className="truncate text-sm font-black text-slate-900 dark:text-white mt-0.5">
-                  {contract.worker_name || "Skilled Artisan"}
+                  {contract.worker_name || t("contract.detail.workerFallback")}
                 </p>
                 <p className="font-mono text-[10px] text-slate-400 dark:text-zinc-500">
                   {contractStatus === "ACTIVE" && !isJobEnded && contract.worker_phone
-                    ? `Tel: ${contract.worker_phone}`
+                    ? `${t("contract.detail.telPrefix")} ${contract.worker_phone}`
                     : isJobEnded
-                    ? "Contact hidden (Job ended)"
+                    ? t("contract.detail.contactHidden")
                     : contract.worker_masked_fin
                     ? `FIN: ${contract.worker_masked_fin}`
-                    : "Phone protected until signing"}
+                    : t("contract.detail.phoneProtected")}
                 </p>
               </div>
             </div>
@@ -1080,12 +1084,12 @@ export default function ContractDetails({ contract, userId }: Props) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                      Counter-Proposal Requested
+                      {t("contract.detail.counterBadge")}
                     </span>
                     <p className="text-xs text-slate-700 dark:text-zinc-300 mt-0.5 leading-relaxed">
                       {isClient
-                        ? "The artisan reviewed your proposed terms and requested changes before agreeing to sign:"
-                        : "You requested the following revisions to this draft agreement:"}
+                        ? t("contract.detail.counterDescClient")
+                        : t("contract.detail.counterDescWorker")}
                     </p>
                   </div>
                 </div>
@@ -1094,7 +1098,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                   <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-500/20 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                        Proposed Adjustments
+                        {t("contract.detail.proposedAdjustments")}
                       </span>
                       {isClient && (parsedRejection.counterBudget || parsedRejection.counterDate) && (
                         <button
@@ -1106,12 +1110,12 @@ export default function ContractDetails({ contract, userId }: Props) {
                             if (parsedRejection.counterDate) {
                               setDraftForm((prev) => ({ ...prev, estimatedCompletionDate: parsedRejection.counterDate! }));
                             }
-                            setDraftMessage("Worker's proposed budget and timeline applied. Review and resubmit.");
+                            setDraftMessage(t("contract.detail.appliedTermsMsg"));
                           }}
                           className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 transition cursor-pointer"
                         >
                           <RiFlashlightFill className="w-3.5 h-3.5" />
-                          <span>Apply Desired Terms</span>
+                          <span>{t("contract.detail.applyTerms")}</span>
                         </button>
                       )}
                     </div>
@@ -1119,14 +1123,14 @@ export default function ContractDetails({ contract, userId }: Props) {
                     <div className="grid gap-2 sm:grid-cols-2 text-xs">
                       {parsedRejection.counterBudget && (
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/60 dark:border-zinc-700/60">
-                          <span className="text-slate-400 dark:text-zinc-500">Desired Budget:</span>
+                          <span className="text-slate-400 dark:text-zinc-500">{t("contract.detail.desiredBudget")}</span>
                           <span className="ml-1.5 font-bold text-slate-900 dark:text-white">{formatMoney(parsedRejection.counterBudget)}</span>
                         </div>
                       )}
                       {parsedRejection.counterDate && (
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-200/60 dark:border-zinc-700/60">
-                          <span className="text-slate-400 dark:text-zinc-500">Desired Date:</span>
-                          <span className="ml-1.5 font-bold text-slate-900 dark:text-white">{formatDateTime(parsedRejection.counterDate)}</span>
+                          <span className="text-slate-400 dark:text-zinc-500">{t("contract.detail.desiredDate")}</span>
+                          <span className="ml-1.5 font-bold text-slate-900 dark:text-white">{formatDateTime(parsedRejection.counterDate, t("contract.detail.pending"), dateLocale)}</span>
                         </div>
                       )}
                     </div>
@@ -1148,12 +1152,12 @@ export default function ContractDetails({ contract, userId }: Props) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    Awaiting Artisan Acceptance
+                    {t("contract.detail.awaitingArtisanBadge")}
                   </span>
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 mt-0.5 leading-relaxed">
                     {isClient
-                      ? `Draft submitted for review. Waiting for ${contract.worker_name || "the worker"} to accept terms before you can finalize.`
-                      : `${contract.client_name || "The client"} submitted these terms. Review the scope and budget below and accept or propose changes.`}
+                      ? t("contract.detail.awaitingArtisanClient", { name: contract.worker_name || t("contract.detail.roleWorker") })
+                      : t("contract.detail.awaitingArtisanWorker", { name: contract.client_name || t("contract.detail.roleClient") })}
                   </p>
                 </div>
               </div>
@@ -1161,17 +1165,17 @@ export default function ContractDetails({ contract, userId }: Props) {
 
             {termsStatus === "accepted" && (
               <div className="rounded-3xl border border-emerald-300 dark:border-[#45BA50]/30 bg-emerald-50 dark:bg-[#45BA50]/10 p-5 shadow-xs flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
-                  <RiCheckboxCircleFill className="w-5 h-5 text-[#a4fe47]" />
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30">
+                  <RiCheckboxCircleFill className="w-5 h-5 text-emerald-600 dark:text-[#a4fe47]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="text-xs font-black uppercase tracking-wider text-[#45BA50]">
-                    Terms Agreed
+                    {t("contract.detail.termsAgreedBadge")}
                   </span>
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-zinc-300 mt-0.5 leading-relaxed">
                     {isClient
-                      ? "The artisan has formally accepted all terms! You can now finalize the draft to open electronic signatures."
-                      : "You accepted the proposed agreement terms. Waiting for the client to finalize the contract for signing."}
+                      ? t("contract.detail.termsAgreedClient")
+                      : t("contract.detail.termsAgreedWorker")}
                   </p>
                 </div>
               </div>
@@ -1188,34 +1192,34 @@ export default function ContractDetails({ contract, userId }: Props) {
                   </div>
                   <div>
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                      1. Scope of Work & Deliverables
+                      {t("contract.detail.sec1Title")}
                     </h3>
                     <p className="text-xs text-slate-400 dark:text-zinc-500">
-                      Define the exact trade tasks and quality acceptance criteria.
+                      {t("contract.detail.sec1Sub")}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-4 pt-1">
                   <DraftField
-                    label="Project Title"
+                    label={t("contract.detail.field.titleLabel")}
                     value={draftForm.jobTitle}
                     readOnly={!canEditDraft}
                     required
                     onChange={(value) => updateDraftField("jobTitle", value)}
-                    placeholder="e.g. Bathroom plumbing overhaul & valve fittings"
-                    helperText="Clear project title identifying the required skilled service."
+                    placeholder={t("contract.detail.field.titlePlaceholder")}
+                    helperText={t("contract.detail.field.titleHelper")}
                     icon={RiBriefcaseLine}
                   />
                   <DraftField
-                    label="Detailed Scope & Acceptance Criteria"
+                    label={t("contract.detail.field.scopeLabel")}
                     value={draftForm.jobDescription}
                     readOnly={!canEditDraft}
                     required
                     multiline
                     onChange={(value) => updateDraftField("jobDescription", value)}
-                    placeholder="Describe exact tasks, materials quality, milestone deliverables, and completion conditions..."
-                    helperText="Specific tasks, quality milestones, and acceptance conditions."
+                    placeholder={t("contract.detail.field.scopePlaceholder")}
+                    helperText={t("contract.detail.field.scopeHelper")}
                     icon={RiFileTextLine}
                   />
                 </div>
@@ -1224,22 +1228,22 @@ export default function ContractDetails({ contract, userId }: Props) {
               {/* Section 2: Financial Terms & Timeline */}
               <div className="p-5 sm:p-6 space-y-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
+                  <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30">
                     <RiCoinsLine className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                      2. Financial Terms & Delivery Schedule
+                      {t("contract.detail.sec2Title")}
                     </h3>
                     <p className="text-xs text-slate-400 dark:text-zinc-500">
-                      Direct compensation release and milestone delivery schedule.
+                      {t("contract.detail.sec2Sub")}
                     </p>
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 pt-1">
                   <DraftField
-                    label="Agreed Compensation"
+                    label={t("contract.detail.field.compLabel")}
                     value={String(draftForm.paymentAmount ?? "")}
                     readOnly={!canEditDraft}
                     required
@@ -1247,29 +1251,29 @@ export default function ContractDetails({ contract, userId }: Props) {
                     unitBadge="ETB"
                     onChange={(value) => updateDraftField("paymentAmount", value)}
                     placeholder="0"
-                    helperText="Secured safely under DireSkill milestone protection until verified completion."
+                    helperText={t("contract.detail.field.compHelper")}
                     icon={RiCoinsLine}
                   />
                   <DraftField
-                    label="Target Completion Date & Time"
+                    label={t("contract.detail.field.dateLabel")}
                     value={draftForm.estimatedCompletionDate}
                     readOnly={!canEditDraft}
                     required
                     type="datetime-local"
                     min={new Date().toISOString().slice(0, 19)}
                     onChange={(value) => updateDraftField("estimatedCompletionDate", value)}
-                    helperText="Delivery deadline date and time for site milestone inspection."
+                    helperText={t("contract.detail.field.dateHelper")}
                     icon={RiCalendarLine}
                   />
                   <div className="sm:col-span-2">
                     <DraftField
-                      label="Physical Jobsite Location"
+                      label={t("contract.detail.field.locLabel")}
                       value={draftForm.workLocation}
                       readOnly={!canEditDraft}
                       required
                       onChange={(value) => updateDraftField("workLocation", value)}
-                      placeholder="e.g. Kebele 02, Near Commercial Bank, Dire Dawa"
-                      helperText="Physical job site or neighborhood in Dire Dawa."
+                      placeholder={t("contract.detail.field.locPlaceholder")}
+                      helperText={t("contract.detail.field.locHelper")}
                       icon={RiMapPin2Line}
                     />
                   </div>
@@ -1284,34 +1288,34 @@ export default function ContractDetails({ contract, userId }: Props) {
                   </div>
                   <div>
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                      3. Legal Responsibilities & Materials Allocation
+                      {t("contract.detail.sec3Title")}
                     </h3>
                     <p className="text-xs text-slate-400 dark:text-zinc-500">
-                      Identify material procurement, equipment supply, and safety standards.
+                      {t("contract.detail.sec3Sub")}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-4 pt-1">
                   <DraftField
-                    label="Materials & Tools Responsibility"
+                    label={t("contract.detail.field.matLabel")}
                     value={draftForm.materialsResponsibility}
                     readOnly={!canEditDraft}
                     required
                     multiline
                     onChange={(value) => updateDraftField("materialsResponsibility", value)}
-                    placeholder="Specify whether client or artisan supplies raw materials, equipment, ladders, or tools..."
-                    helperText="Specify whether client or worker supplies raw materials, equipment, safety apparatus, or permits."
+                    placeholder={t("contract.detail.field.matPlaceholder")}
+                    helperText={t("contract.detail.field.matHelper")}
                     icon={RiBriefcaseLine}
                   />
                   <DraftField
-                    label="Additional Site Conditions & Warranty"
+                    label={t("contract.detail.field.notesLabel")}
                     value={draftForm.additionalNotes}
                     readOnly={!canEditDraft}
                     multiline
                     onChange={(value) => updateDraftField("additionalNotes", value)}
-                    placeholder="Working hours, access permits, clean-up requirements, workmanship warranty..."
-                    helperText="Working hours, access credentials, site cleanup requirements, or warranty agreements."
+                    placeholder={t("contract.detail.field.notesPlaceholder")}
+                    helperText={t("contract.detail.field.notesHelper")}
                     icon={RiFileTextLine}
                   />
                 </div>
@@ -1328,7 +1332,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                   )}
                   {draftMessage && (
                     <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-[#45BA50]/30 text-xs sm:text-sm font-bold text-[#45BA50] flex items-center gap-2">
-                      <RiCheckboxCircleFill className="w-4 h-4 text-[#a4fe47] shrink-0" />
+                      <RiCheckboxCircleFill className="w-4 h-4 text-emerald-600 dark:text-[#a4fe47] shrink-0" />
                       <span>{draftMessage}</span>
                     </div>
                   )}
@@ -1348,12 +1352,12 @@ export default function ContractDetails({ contract, userId }: Props) {
                       <RiSave3Line className="w-4 h-4 text-[#45BA50]" />
                       <span>
                         {isSavingDraft
-                          ? "Saving..."
+                          ? t("contract.detail.btn.saving")
                           : termsStatus === "rejected"
-                          ? "Save & Resubmit Terms"
+                          ? t("contract.detail.btn.saveResubmit")
                           : termsStatus === "draft"
-                          ? "Save Initial Draft"
-                          : "Update Proposed Terms"}
+                          ? t("contract.detail.btn.saveInitial")
+                          : t("contract.detail.btn.updateProposed")}
                       </span>
                     </button>
 
@@ -1369,17 +1373,17 @@ export default function ContractDetails({ contract, userId }: Props) {
                       )}
                     >
                       <RiLockLine className="w-4 h-4" />
-                      <span>Finalize for Electronic Signing</span>
+                      <span>{t("contract.detail.btn.finalize")}</span>
                     </button>
                   </div>
 
                   {!canFinalizeDraft && (
                     <p className="text-center text-[11px] text-slate-400 dark:text-zinc-500 leading-relaxed">
                       {termsStatus === "submitted"
-                        ? "Waiting for the artisan to accept the terms before finalization."
+                        ? t("contract.detail.hint.waitAccept")
                         : termsStatus === "rejected"
-                        ? "Artisan requested revisions. Adjust terms and click 'Save & Resubmit Terms'."
-                        : "Submit terms to the artisan for acceptance before finalization."}
+                        ? t("contract.detail.hint.waitRevise")
+                        : t("contract.detail.hint.waitSubmit")}
                     </p>
                   )}
                 </div>
@@ -1390,20 +1394,18 @@ export default function ContractDetails({ contract, userId }: Props) {
             {canWorkerReviewTerms && (
               <div className="rounded-3xl border border-[#45BA50]/30 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs space-y-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30">
                     <RiBriefcaseLine className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#a4fe47]">
-                      Artisan Action Required
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-[#a4fe47]">
+                      {t("contract.detail.artisanActionBadge")}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
-                      Review Proposed Terms & Compensation
+                      {t("contract.detail.artisanActionTitle")}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed mt-1">
-                      Please examine the scope, compensation of{" "}
-                      <strong className="text-slate-900 dark:text-white font-bold">{formatMoney(displayPayment)}</strong>,
-                      and target schedule above. Accept to proceed to finalization, or counter-propose changes.
+                      {t("contract.detail.artisanActionDesc", { amount: formatMoney(displayPayment) })}
                     </p>
                   </div>
                 </div>
@@ -1417,7 +1419,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                       className="inline-flex min-h-[46px] py-2.5 px-5 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs sm:text-sm font-bold shadow-[0_2px_10px_rgba(69,186,80,0.3)] transition active:scale-[0.98] cursor-pointer"
                     >
                       <RiCheckboxCircleFill className="w-4 h-4 text-[#a4fe47]" />
-                      <span>{isTermsActionLoading ? "Processing..." : "Accept Proposed Terms"}</span>
+                      <span>{isTermsActionLoading ? t("contract.detail.btn.processing") : t("contract.detail.btn.acceptTerms")}</span>
                     </button>
                     <button
                       type="button"
@@ -1426,28 +1428,28 @@ export default function ContractDetails({ contract, userId }: Props) {
                       className="inline-flex min-h-[46px] py-2.5 px-5 flex-1 items-center justify-center gap-2 rounded-2xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition active:scale-[0.98] cursor-pointer"
                     >
                       <RiCloseCircleLine className="w-4 h-4" />
-                      <span>Request Revisions</span>
+                      <span>{t("contract.detail.btn.requestRevisions")}</span>
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-4 rounded-2xl border border-rose-200 dark:border-rose-500/20 bg-rose-50/50 dark:bg-rose-500/5 p-4 sm:p-5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                        Submit Counter-Proposal
+                        {t("contract.detail.counterFormTitle")}
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowRejectForm(false)}
                         className="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
                       >
-                        Cancel
+                        {t("contract.detail.btn.cancel")}
                       </button>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="block text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1">
-                          Desired Compensation (ETB)
+                          {t("contract.detail.counterCompLabel")}
                         </label>
                         <input
                           type="number"
@@ -1459,7 +1461,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                       </div>
                       <div>
                         <label className="block text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1">
-                          Desired Completion Date
+                          {t("contract.detail.counterDateLabel")}
                         </label>
                         <input
                           type="datetime-local"
@@ -1474,13 +1476,13 @@ export default function ContractDetails({ contract, userId }: Props) {
 
                     <div>
                       <label className="block text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1">
-                        Revision Reason <span className="text-rose-500">*</span>
+                        {t("contract.detail.counterReasonLabel")} <span className="text-rose-500">*</span>
                       </label>
                       <textarea
                         value={termsRejectReason}
                         onChange={(event) => setTermsRejectReason(event.target.value)}
                         rows={3}
-                        placeholder="Explain required changes, additional materials needed, or schedule constraints..."
+                        placeholder={t("contract.detail.counterReasonPlaceholder")}
                         className="w-full rounded-xl border border-rose-300 dark:border-rose-500/30 bg-white dark:bg-zinc-800 p-3 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-rose-500"
                       />
                     </div>
@@ -1492,7 +1494,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                         disabled={isTermsActionLoading || !termsRejectReason.trim()}
                         className="inline-flex min-h-[42px] py-2 px-5 flex-1 items-center justify-center rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition active:scale-[0.98] cursor-pointer"
                       >
-                        {isTermsActionLoading ? "Submitting..." : "Send Counter-Proposal to Client"}
+                        {isTermsActionLoading ? t("contract.detail.btn.submitting") : t("contract.detail.btn.sendCounter")}
                       </button>
                     </div>
                   </div>
@@ -1509,26 +1511,26 @@ export default function ContractDetails({ contract, userId }: Props) {
             <div className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800/80 pb-3">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-zinc-200">
-                  Electronic Signatures
+                  {t("contract.detail.sigsTitle")}
                 </span>
                 <RiCheckDoubleLine className="w-4 h-4 text-[#45BA50]" />
               </div>
 
               <div className="space-y-2.5">
-                <SignatureRow label="Client Signature" name={contract.client_name} signedAt={contract.client_signed_at} />
-                <SignatureRow label="Artisan Signature" name={contract.worker_name} signedAt={contract.worker_signed_at} />
+                <SignatureRow label={t("contract.detail.sigClient")} name={contract.client_name} signedAt={contract.client_signed_at} />
+                <SignatureRow label={t("contract.detail.sigWorker")} name={contract.worker_name} signedAt={contract.worker_signed_at} />
               </div>
 
               {/* Fayda Identity Verification Rows */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-zinc-800/80">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-                  Identity & Compliance
+                  {t("contract.detail.identityCompliance")}
                 </p>
-                <VerificationStatusRow label="Client" verified={clientVerified} maskedFin={contract.client_masked_fin} />
-                <VerificationStatusRow label="Worker" verified={workerVerified} maskedFin={contract.worker_masked_fin} />
+                <VerificationStatusRow label={t("contract.detail.roleClient")} verified={clientVerified} maskedFin={contract.client_masked_fin} />
+                <VerificationStatusRow label={t("contract.detail.roleWorker")} verified={workerVerified} maskedFin={contract.worker_masked_fin} />
                 {!bothPartiesVerified && (
                   <p className="text-[11px] font-bold text-rose-500 leading-tight">
-                    Both parties must complete Fayda KYC verification before signing.
+                    {t("contract.detail.bothFaydaNotice")}
                   </p>
                 )}
               </div>
@@ -1537,15 +1539,15 @@ export default function ContractDetails({ contract, userId }: Props) {
               {canClientReviewCompletion && (
                 <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-3">
                   <span className="text-[10px] font-black uppercase tracking-wider text-amber-500">
-                    Completion Verification
+                    {t("contract.detail.completionBadge")}
                   </span>
                   <p className="text-xs text-slate-700 dark:text-zinc-300">
-                    The artisan has marked this project delivered. Inspect the site work before approving release.
+                    {t("contract.detail.completionDesc")}
                   </p>
                   <textarea
                     value={completionRejectReason}
                     onChange={(event) => setCompletionRejectReason(event.target.value)}
-                    placeholder="Reason if rejecting delivered work..."
+                    placeholder={t("contract.detail.completionRejectPlaceholder")}
                     className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-amber-500"
                   />
                   <div className="flex gap-2">
@@ -1555,7 +1557,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                       disabled={isCompletionActionLoading}
                       className="inline-flex min-h-[40px] py-2 px-4 flex-1 items-center justify-center rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-bold transition active:scale-[0.98] cursor-pointer"
                     >
-                      Confirm & Pay
+                      {t("contract.detail.btn.confirmPay")}
                     </button>
                     <button
                       type="button"
@@ -1563,7 +1565,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                       disabled={isCompletionActionLoading || !completionRejectReason.trim()}
                       className="inline-flex min-h-[40px] py-2 px-4 flex-1 items-center justify-center rounded-xl border border-rose-300 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold transition active:scale-[0.98] cursor-pointer"
                     >
-                      Reject
+                      {t("contract.detail.btn.reject")}
                     </button>
                   </div>
                 </div>
@@ -1571,30 +1573,30 @@ export default function ContractDetails({ contract, userId }: Props) {
 
               {/* Sign Contract Section */}
               {contractStatus === "ACTIVE" ? (
-                <div className="p-3.5 rounded-2xl bg-[#134e27]/25 border border-[#45BA50]/30 text-xs font-bold text-[#a4fe47] flex items-center gap-2">
-                  <RiShieldCheckFill className="w-4 h-4 text-[#a4fe47] shrink-0" />
-                  <span>Contract fully executed and legally active.</span>
+                <div className="p-3.5 rounded-2xl bg-emerald-500/15 dark:bg-[#134e27]/35 border border-emerald-500/30 dark:border-[#45BA50]/30 text-xs font-bold text-emerald-700 dark:text-[#a4fe47] flex items-center gap-2">
+                  <RiShieldCheckFill className="w-4 h-4 text-emerald-600 dark:text-[#a4fe47] shrink-0" />
+                  <span>{t("contract.detail.status.activeExec")}</span>
                 </div>
               ) : contractStatus === "DRAFT" ? (
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800 text-xs font-medium text-slate-500 dark:text-zinc-400 leading-relaxed">
-                  Contract is currently in draft. Once both parties agree on terms and the draft is finalized, electronic signing unlocks.
+                  {t("contract.detail.status.draftHint")}
                 </div>
               ) : !bothPartiesVerified && canSign && !userHasSigned ? (
                 <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-500">
-                  Fayda KYC verification required before signing.
+                  {t("contract.detail.status.kycReq")}
                 </div>
               ) : !canSign ? (
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800 text-xs font-bold text-slate-500 dark:text-zinc-400">
-                  {userHasSigned ? "Waiting for the other party's signature." : "Contract not ready for signature yet."}
+                  {userHasSigned ? t("contract.detail.status.waitOther") : t("contract.detail.status.notReady")}
                 </div>
               ) : !userHasSigned ? (
                 <div className="space-y-3 pt-2">
                   <div className="space-y-2">
                     {[
-                      ["readCompletely", "I have read this contract completely."],
-                      ["understandsTerms", "I understand all terms and conditions."],
-                      ["voluntarilyAgrees", "I voluntarily agree to this agreement."],
-                      ["pinIsSignature", "My Contract PIN acts as my binding electronic signature."],
+                      ["readCompletely", t("contract.detail.consent.1")],
+                      ["understandsTerms", t("contract.detail.consent.2")],
+                      ["voluntarilyAgrees", t("contract.detail.consent.3")],
+                      ["pinIsSignature", t("contract.detail.consent.4")],
                     ].map(([key, label]) => (
                       <label key={key} className="flex items-start gap-2.5 p-2.5 rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/30 cursor-pointer text-xs font-medium text-slate-800 dark:text-zinc-200">
                         <input
@@ -1620,17 +1622,17 @@ export default function ContractDetails({ contract, userId }: Props) {
                     className="inline-flex min-h-[48px] py-3 px-5 w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs sm:text-sm font-black shadow-[0_2px_12px_rgba(69,186,80,0.35)] disabled:opacity-50 disabled:cursor-not-allowed transition active:scale-[0.98] cursor-pointer"
                   >
                     <RiShieldCheckFill className="w-4 h-4 text-[#a4fe47]" />
-                    <span>{isSigning ? "Signing Contract..." : "Sign with Security PIN"}</span>
+                    <span>{isSigning ? t("contract.detail.btn.signing") : t("contract.detail.btn.signPin")}</span>
                   </button>
                 </div>
               ) : isFullySigned ? (
-                <div className="p-3.5 rounded-2xl bg-[#134e27]/25 border border-[#45BA50]/30 text-xs font-bold text-[#a4fe47]">
-                  Both parties have signed. Activating legal record...
+                <div className="p-3.5 rounded-2xl bg-emerald-500/15 dark:bg-[#134e27]/35 border border-emerald-500/30 dark:border-[#45BA50]/30 text-xs font-bold text-emerald-700 dark:text-[#a4fe47]">
+                  {t("contract.detail.status.bothSigned")}
                 </div>
               ) : (
                 <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs font-bold text-amber-500 flex items-center gap-2">
                   <RiTimeLine className="w-4 h-4 shrink-0" />
-                  <span>Waiting for counter-party to sign.</span>
+                  <span>{t("contract.detail.status.waitCounter")}</span>
                 </div>
               )}
             </div>
@@ -1653,8 +1655,8 @@ export default function ContractDetails({ contract, userId }: Props) {
         isOpen={isPinModalOpen}
         onClose={() => setIsPinModalOpen(false)}
         onVerify={handleSign}
-        title="Electronic Signature Authorization"
-        description="Enter your 4-digit Contract PIN. This constitutes a legally-binding electronic signature on this DireSkill contract."
+        title={t("contract.detail.pinModalTitle")}
+        description={t("contract.detail.pinModalDesc")}
       />
 
       {/* ── Finalize Draft Confirmation Dialog ───────────────────────────── */}
@@ -1662,15 +1664,15 @@ export default function ContractDetails({ contract, userId }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-2xl space-y-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
-                <RiLockLine className="w-5 h-5 text-[#a4fe47]" />
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30">
+                <RiLockLine className="w-5 h-5 text-emerald-600 dark:text-[#a4fe47]" />
               </div>
               <div>
                 <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                  Lock & Finalize Agreement
+                  {t("contract.detail.finalizeTitle")}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
-                  Finalizing will permanently lock terms and allow both parties to electronically sign with their Contract PINs.
+                  {t("contract.detail.finalizeDesc")}
                 </p>
               </div>
             </div>
@@ -1682,7 +1684,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                 disabled={isFinalizingDraft}
                 className="inline-flex min-h-[44px] py-2.5 px-4 flex-1 items-center justify-center rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 transition cursor-pointer"
               >
-                Cancel
+                {t("contract.detail.btn.cancel")}
               </button>
               <button
                 type="button"
@@ -1695,7 +1697,7 @@ export default function ContractDetails({ contract, userId }: Props) {
                 ) : (
                   <RiCheckboxCircleFill className="w-4 h-4 text-[#a4fe47]" />
                 )}
-                <span>{isFinalizingDraft ? "Finalizing..." : "Confirm & Lock"}</span>
+                <span>{isFinalizingDraft ? t("contract.detail.btn.finalizing") : t("contract.detail.btn.confirmLock")}</span>
               </button>
             </div>
           </div>

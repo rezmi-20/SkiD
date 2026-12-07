@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   AreaChart,
   Area,
@@ -64,6 +65,7 @@ interface EscrowVolumeChartProps {
 }
 
 export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
+  const { t } = useLanguage();
   const [isLoaded, setIsLoaded] = useState(false);
   const chartData = data && data.length > 0 ? data : defaultData;
 
@@ -76,17 +78,17 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
     <div className="bg-card border border-border rounded-xl p-5 h-[380px] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-base font-semibold text-foreground">Escrow & Revenue Trend</h3>
-          <p className="text-sm text-muted-foreground mt-0.5">Real monthly platform volume & commission (ETB)</p>
+          <h3 className="text-base font-semibold text-foreground">{t("adminExtra.dash.escrowTitle")}</h3>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("adminExtra.dash.escrowSub")}</p>
         </div>
         <div className="flex items-center gap-4 text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-chart-1" />
-            <span className="text-muted-foreground">Escrow Volume</span>
+            <span className="text-muted-foreground">{t("adminExtra.dash.escrowVolume")}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-chart-2" />
-            <span className="text-muted-foreground">Commission</span>
+            <span className="text-muted-foreground">{t("adminExtra.dash.commission")}</span>
           </div>
         </div>
       </div>

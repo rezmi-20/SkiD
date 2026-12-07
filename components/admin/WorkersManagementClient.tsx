@@ -121,7 +121,7 @@ export function WorkersManagementClient({
         setDrawerWorker((prev) =>
           prev && prev.user_id === workerUserId ? { ...prev, last_reminder_at: nowIso } : prev,
         );
-        toast.success("KYC verification reminder dispatched to artisan.");
+        toast.success(t("adminExtra.workers.kycDispatched"));
         router.refresh();
       } else {
         toast.error(result.error || "Failed to send reminder.");
@@ -346,7 +346,7 @@ export function WorkersManagementClient({
                 : "bg-secondary text-muted-foreground hover:text-foreground"
             }`}
           >
-            All Trades ({counts.all})
+            {t("adminExtra.common.allTradesCount", { count: counts.all })}
           </button>
           {allSkills.slice(0, 5).map((skill) => (
             <button
@@ -416,7 +416,7 @@ export function WorkersManagementClient({
 
                   {/* Trade Skills Chips */}
                   <div className="mt-3.5 space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Trade Skills</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">{t("adminExtra.workers.tradeSkills")}</span>
                     <div className="flex flex-wrap gap-1">
                       {Array.isArray(worker.skills) && worker.skills.length > 0 ? (
                         worker.skills.map((skill, idx) => (
@@ -428,7 +428,7 @@ export function WorkersManagementClient({
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-muted-foreground italic">No specialized trade listed</span>
+                        <span className="text-xs text-muted-foreground italic">{t("adminExtra.workers.noTradeListed")}</span>
                       )}
                     </div>
                   </div>
@@ -451,7 +451,7 @@ export function WorkersManagementClient({
                       className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent font-semibold border border-accent/20 transition"
                     >
                       <User className="w-3 h-3" />
-                      <span>Profile</span>
+                      <span>{t("adminExtra.common.profile")}</span>
                     </Link>
                   </div>
 
@@ -463,8 +463,8 @@ export function WorkersManagementClient({
                         disabled={isReminderCoolingDown(worker.lastReminderAt) || isReminderPending}
                         title={
                           isReminderCoolingDown(worker.lastReminderAt)
-                            ? "Reminder sent recently"
-                            : "Send KYC verification reminder"
+                            ? t("adminExtra.clients.coolingTitle")
+                            : t("adminExtra.clients.sendKycTitle")
                         }
                         className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-40 transition"
                       >
@@ -494,12 +494,12 @@ export function WorkersManagementClient({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase font-bold text-muted-foreground tracking-wider bg-secondary/50">
-                  <th className="py-3 px-4">Artisan</th>
-                  <th className="py-3 px-4">Trade Specialization</th>
-                  <th className="py-3 px-4">District</th>
-                  <th className="py-3 px-4">Verification</th>
-                  <th className="py-3 px-4">Registered</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("adminExtra.queue.col.artisan")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.workers.col.tradeSpec")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.workers.col.district")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.workers.col.verification")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.clients.col.registered")}</th>
+                  <th className="py-3 px-4 text-right">{t("adminExtra.verifTabs.col.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -525,7 +525,7 @@ export function WorkersManagementClient({
                         <span className="font-medium text-foreground">
                           {Array.isArray(worker.skills) && worker.skills.length > 0
                             ? worker.skills.slice(0, 2).join(", ")
-                            : "General Crafts"}
+                            : t("adminExtra.workers.generalCrafts")}
                         </span>
                       </td>
 
@@ -548,7 +548,7 @@ export function WorkersManagementClient({
                               isApproved ? "bg-success" : worker.isSuspended ? "bg-destructive" : "bg-warning"
                             }`}
                           />
-                          <span className="capitalize">{worker.isSuspended ? "Suspended" : status}</span>
+                          <span className="capitalize">{worker.isSuspended ? t("adminExtra.common.suspended") : status}</span>
                         </span>
                       </td>
 
@@ -564,7 +564,7 @@ export function WorkersManagementClient({
                             className="px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground text-xs font-medium transition flex items-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                            <span>Review</span>
+                            <span>{t("adminExtra.common.review")}</span>
                           </button>
 
                           <Link
@@ -572,7 +572,7 @@ export function WorkersManagementClient({
                             className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent font-medium transition"
                           >
                             <User className="h-3 w-3" />
-                            <span>Profile</span>
+                            <span>{t("adminExtra.common.profile")}</span>
                           </Link>
                         </div>
                       </td>

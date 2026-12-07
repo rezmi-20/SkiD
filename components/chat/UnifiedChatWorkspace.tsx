@@ -337,7 +337,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
   const startVoiceRecording = async () => {
     try {
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-        setError("Audio recording is not supported in this browser.");
+        setError(t("chat.errNoAudio"));
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -361,7 +361,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       }, 1000);
     } catch (err) {
       console.error("Microphone access error:", err);
-      setError("Please allow microphone access to record voice notes.");
+      setError(t("chat.errMicPerm"));
     }
   };
 
@@ -445,7 +445,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to send voice note.");
+        throw new Error(data.error || t("chat.errSendVoiceNote"));
       }
 
       await fetchMessages();
@@ -455,7 +455,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Failed to send voice message.");
+      setError(err.message || t("chat.errSendVoiceMsg"));
       setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
     } finally {
       setSending(false);
@@ -471,7 +471,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     if (pendingBody) {
       const check = filterContactInfo(pendingBody);
       if (check.blocked) {
-        setError(check.reason || "Sharing external links or phone numbers is prohibited.");
+        setError(check.reason || t("chat.errProhibitedLinks"));
         return;
       }
     }
@@ -527,7 +527,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
         fd.append("file", mediaFile);
         const uploadRes = await fetch("/api/private-upload", { method: "POST", body: fd });
         if (!uploadRes.ok) {
-          setError("Failed to upload media. Please try again.");
+          setError(t("chat.errMediaUpload"));
           setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
           setText(pendingBody);
           setSending(false);
@@ -551,7 +551,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error || "Failed to send message");
+        setError(data.error || t("chat.errSendMsg"));
         setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
         setText(pendingBody);
         return;
@@ -564,7 +564,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
         window.dispatchEvent(new CustomEvent("messages:refresh"));
       }
     } catch {
-      setError("Connection error. Please try again.");
+      setError(t("chat.errConn"));
       setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
       setText(pendingBody);
     } finally {
@@ -628,7 +628,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
               });
             }}
             className="w-10 h-10 rounded-full border border-border-button-default bg-background-primary-default text-text-primary hover:bg-background-primary-hover flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
-            aria-label="Search messages"
+            aria-label={t("chat.searchAria")}
           >
             {isSearchOpen ? <RiCloseLine className="w-5 h-5" /> : <RiSearch2Line className="w-5 h-5" />}
           </button>
@@ -644,7 +644,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search conversations by name or message..."
+                placeholder={t("chat.searchPlaceholder")}
                 className="w-full h-9 px-3 bg-transparent text-xs font-semibold text-text-primary placeholder:text-text-placeholder outline-none"
               />
               {searchQuery && (
@@ -676,13 +676,13 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 <RiAddLine className="w-6 h-6 text-text-secondary group-hover:text-text-primary" />
               </div>
               <span className="text-[11px] font-bold text-text-secondary group-hover:text-text-primary">
-                Add story
+                {t("chat.addStory")}
               </span>
             </button>
 
             {/* Recent Contacts Avatars with First Names */}
             {recentStoryContacts.map((c) => {
-              const firstName = c.other_name.split(" ")[0] || "Artisan";
+              const firstName = c.other_name.split(" ")[0] || t("search.artisanFallback");
               const initials = c.other_name.slice(0, 2).toUpperCase();
               return (
                 <button
@@ -713,12 +713,12 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
         {/* ── Chats Section Title Row ── */}
         <div className="px-5 pt-4 pb-2 flex items-center justify-between shrink-0">
           <span className="text-sm font-black uppercase tracking-wider text-text-primary">
-            Chats
+            {t("chat.chatsHeading")}
           </span>
           <button
             type="button"
             className="p-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-background-secondary-default transition"
-            title="Chat Options"
+            title={t("chat.optionsTitle")}
           >
             <RiMoreFill className="w-5 h-5" />
           </button>
@@ -738,8 +738,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
             ))
           ) : filteredConversations.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center text-text-tertiary h-full gap-2">
-              <p className="text-xs font-bold">No discussions yet</p>
-              <p className="text-[11px] max-w-[200px]">Find an artisan or reply to a job inquiry to start chatting.</p>
+              <p className="text-xs font-bold">{t("chat.noDiscussions")}</p>
+              <p className="text-[11px] max-w-[200px]">{t("chat.noDiscussionsHint")}</p>
             </div>
           ) : (
             filteredConversations.map((conv) => {
@@ -794,10 +794,10 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       }`}
                     >
                       {conv.last_media_type === "video"
-                        ? "🎥 Sent a video"
+                        ? t("chat.sentVideoPreview")
                         : conv.last_image
-                        ? "📷 Sent an image"
-                        : conv.last_body || "Start messaging..."}
+                        ? t("chat.sentImagePreview")
+                        : conv.last_body || t("chat.startMessaging")}
                     </p>
                   </div>
 
@@ -831,7 +831,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                   type="button"
                   onClick={() => router.push(`/${role}/messages`)}
                   className="md:hidden w-9 h-9 rounded-full border border-border-button-default bg-background-primary-default flex items-center justify-center text-text-primary hover:bg-background-primary-hover active:scale-95 transition shrink-0"
-                  aria-label="Back to messages"
+                  aria-label={t("chat.backMessagesAria")}
                 >
                   <RiArrowLeftLine className="w-5 h-5" />
                 </button>
@@ -864,7 +864,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     </div>
                     <p className="text-[11px] font-medium text-text-secondary flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                      <span>Online</span>
+                      <span>{t("chat.online")}</span>
                     </p>
                   </div>
                 </div>
@@ -880,7 +880,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       ? "bg-primary text-on-primary"
                       : "hover:bg-background-primary-default text-text-secondary hover:text-text-primary"
                   }`}
-                  title="Participant Profile"
+                  title={t("chat.participantTitle")}
                 >
                   <RiUser3Line className="w-5 h-5" />
                 </button>
@@ -892,7 +892,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
               {/* Date Separator Pill: Today */}
               <div className="flex justify-center pb-2">
                 <span className="px-4 py-1 rounded-full bg-background-primary-default border border-border-button-default/60 text-[11px] font-bold text-text-tertiary uppercase tracking-wider">
-                  Today
+                  {t("chat.today")}
                 </span>
               </div>
 
@@ -902,7 +902,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center gap-2 text-text-tertiary">
-                  <p className="text-xs font-bold">No messages yet. Say hello!</p>
+                  <p className="text-xs font-bold">{t("chat.noMessages")}</p>
                 </div>
               ) : (
                 messages.map((msg, i) => {
@@ -917,7 +917,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       }
                     }
                     const actionUrl = msg.action_url || meta.actionUrl;
-                    const eventTitle = meta.title || "Legal Milestone Notice";
+                    const eventTitle = meta.title || t("chat.legalNotice");
                     const eventDesc = meta.description || msg.body;
 
                     return (
@@ -925,7 +925,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         <div className="w-full max-w-sm sm:max-w-md rounded-2xl border border-border-button-default border-l-4 border-l-emerald-500 bg-background-primary-default p-4 sm:p-5 shadow-xs text-center flex flex-col items-center">
                           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10px] font-black tracking-wider uppercase mb-2">
                             <RiScales3Line className="w-3.5 h-3.5" />
-                            <span>DireSkill Milestone Event</span>
+                            <span>{t("chat.milestoneEvent")}</span>
                           </div>
                           <h4 className="text-sm font-bold text-text-primary mb-1">{eventTitle}</h4>
                           <p className="text-xs text-text-secondary leading-relaxed mb-3.5">{eventDesc}</p>
@@ -934,7 +934,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                               href={actionUrl}
                               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-xs font-bold shadow-xs active:scale-95 transition"
                             >
-                              <span>View Contract</span>
+                              <span>{t("chat.viewContract")}</span>
                               <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
                             </Link>
                           )}
@@ -978,7 +978,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                             ? "bg-[#f5b300] dark:bg-[#eab308] text-zinc-950 rounded-tr-sm font-medium"
                             : "bg-background-primary-default text-text-primary rounded-tl-sm border border-border-button-default/70"
                         }`}
-                        title="Click to reply"
+                        title={t("chat.replyTitle")}
                       >
                         {/* Quoted Reply Sub-bubble */}
                         {quoteSnippet && (
@@ -1024,8 +1024,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                               >
                                 <RiFileTextLine className="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                 <div className="text-left text-xs truncate">
-                                  <span className="font-bold block truncate">Attached Document</span>
-                                  <span className="text-[10px] opacity-75">Click to view/download</span>
+                                  <span className="font-bold block truncate">{t("chat.attachedDoc")}</span>
+                                  <span className="text-[10px] opacity-75">{t("chat.viewDownload")}</span>
                                 </div>
                               </a>
                             ) : (
@@ -1047,7 +1047,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         <span>{formatTime(msg.created_at)}</span>
                         {isMe && (
                           <span className="font-medium text-text-secondary">
-                            {msg.is_read ? "Seen" : "Delivered"}
+                            {msg.is_read ? t("chat.seen") : t("chat.delivered")}
                           </span>
                         )}
                       </div>
@@ -1081,8 +1081,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
               {replyingTo && (
                 <div className="mb-2 px-4 py-2 bg-background-secondary-default rounded-2xl flex items-center justify-between text-xs border border-border-button-default">
                   <div className="truncate">
-                    <span className="font-bold text-text-primary">Replying to {replyingTo.sender_name}:</span>{" "}
-                    <span className="text-text-secondary italic">{replyingTo.body || "Media"}</span>
+                    <span className="font-bold text-text-primary">{t("chat.replyingTo", { name: replyingTo.sender_name })}</span>{" "}
+                    <span className="text-text-secondary italic">{replyingTo.body || t("chat.mediaLabel")}</span>
                   </div>
                   <button
                     type="button"
@@ -1108,7 +1108,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                   )}
                   <div className="min-w-0 pr-6">
                     <p className="text-xs font-bold text-text-primary truncate">{fileName || "Selected Attachment"}</p>
-                    <p className="text-[10px] text-text-tertiary">Ready to send</p>
+                    <p className="text-[10px] text-text-tertiary">{t("chat.readySend")}</p>
                   </div>
                   <button
                     type="button"
@@ -1172,8 +1172,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                             <RiImageLine className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-xs font-bold leading-tight">Photo</p>
-                            <p className="text-[10px] text-text-tertiary">Gallery, Camera, PNG, JPG</p>
+                            <p className="text-xs font-bold leading-tight">{t("chat.media.photo")}</p>
+                            <p className="text-[10px] text-text-tertiary">{t("chat.media.photoSub")}</p>
                           </div>
                         </button>
 
@@ -1190,8 +1190,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                             <RiVideoLine className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-xs font-bold leading-tight">Video</p>
-                            <p className="text-[10px] text-text-tertiary">MP4, WebM, MOV clip</p>
+                            <p className="text-xs font-bold leading-tight">{t("chat.media.video")}</p>
+                            <p className="text-[10px] text-text-tertiary">{t("chat.media.videoSub")}</p>
                           </div>
                         </button>
 
@@ -1208,8 +1208,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                             <RiFileTextLine className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-xs font-bold leading-tight">Document / File</p>
-                            <p className="text-[10px] text-text-tertiary">PDF, Spec sheets, blueprints</p>
+                            <p className="text-xs font-bold leading-tight">{t("chat.media.doc")}</p>
+                            <p className="text-[10px] text-text-tertiary">{t("chat.media.docSub")}</p>
                           </div>
                         </button>
 
@@ -1226,8 +1226,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                             <RiMicLine className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-xs font-bold leading-tight">Voice Note</p>
-                            <p className="text-[10px] text-text-tertiary">Record & send voice audio</p>
+                            <p className="text-xs font-bold leading-tight">{t("chat.media.voice")}</p>
+                            <p className="text-[10px] text-text-tertiary">{t("chat.media.voiceSub")}</p>
                           </div>
                         </button>
                       </motion.div>
@@ -1250,14 +1250,14 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         onClick={cancelVoiceRecording}
                         className="px-3 py-1.5 rounded-full text-xs font-bold text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-background-primary-default transition cursor-pointer"
                       >
-                        Cancel
+                        {t("chat.cancel")}
                       </button>
                       <button
                         type="button"
                         onClick={sendVoiceRecording}
                         disabled={sending || uploading}
                         className="size-10 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center transition active:scale-95 shadow-md cursor-pointer disabled:opacity-50"
-                        title="Send voice note"
+                        title={t("chat.sendVoiceTitle")}
                       >
                         {sending || uploading ? (
                           <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1278,7 +1278,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                           ? "bg-primary text-on-primary rotate-45"
                           : "bg-background-primary-default hover:bg-background-primary-hover text-text-primary"
                       }`}
-                      title="Attach photo, video or file"
+                      title={t("chat.attachTitle")}
                     >
                       <RiAddLine className="w-5 h-5 transition-transform" />
                     </button>
@@ -1290,7 +1290,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Write a message..."
+                        placeholder={t("chat.writePlaceholder")}
                         className="w-full h-11 sm:h-12 bg-background-primary-default border border-border-button-default rounded-full px-4 sm:px-5 text-sm font-medium text-text-primary placeholder:text-text-placeholder outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring transition-colors"
                       />
                     </div>
@@ -1302,7 +1302,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         onClick={sendMessage}
                         disabled={sending || uploading}
                         className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition shadow-sm hover:opacity-90 cursor-pointer disabled:opacity-50"
-                        aria-label="Send message"
+                        aria-label={t("chat.sendAria")}
                       >
                         {sending || uploading ? (
                           <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -1315,7 +1315,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         type="button"
                         onClick={startVoiceRecording}
                         className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-background-primary-default hover:bg-background-primary-hover border border-border-button-default text-text-secondary hover:text-text-primary flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer"
-                        title="Record Voice Note"
+                        title={t("chat.recordVoiceTitle")}
                       >
                         <RiMicLine className="w-5 h-5" />
                       </button>
@@ -1331,9 +1331,9 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
             <div className="w-16 h-16 rounded-full bg-background-secondary-default flex items-center justify-center text-text-tertiary">
               <RiSendPlaneFill className="w-8 h-8" />
             </div>
-            <h3 className="text-base font-bold text-text-primary">Your Direct Chat Workspace</h3>
+            <h3 className="text-base font-bold text-text-primary">{t("chat.workspaceTitle")}</h3>
             <p className="text-xs text-text-secondary max-w-sm">
-              Select a client or artisan from the left to review contract terms, share milestone updates, and negotiate directly.
+              {t("chat.workspaceDesc")}
             </p>
           </div>
         )}
@@ -1366,12 +1366,12 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     type="button"
                     onClick={() => setShowRightPane(false)}
                     className="xl:hidden p-1.5 -ml-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-background-secondary-default"
-                    aria-label="Back to chat"
+                    aria-label={t("chat.backChatAria")}
                   >
                     <RiArrowLeftLine className="w-5 h-5" />
                   </button>
                   <h3 className="text-sm font-black uppercase tracking-wider text-text-primary">
-                    Participant Details
+                    {t("chat.participantDetails")}
                   </h3>
                 </div>
                 <button
@@ -1396,18 +1396,18 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 <h4 className="text-base font-black text-text-primary">{currentConv.other_name}</h4>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-500">
                   <RiShieldCheckFill className="w-4 h-4" />
-                  DireSkill Verified
+                  {t("chat.direSkillVerified")}
                 </span>
               </div>
 
               <div className="p-4 rounded-2xl bg-background-secondary-default border border-border-button-default space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-text-secondary">Location</span>
+                  <span className="text-text-secondary">{t("chat.locationLabel")}</span>
                   <span className="font-bold text-text-primary">Dire Dawa, ET</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-text-secondary">Contract Status</span>
-                  <span className="font-bold text-emerald-500">Milestone Protected</span>
+                  <span className="text-text-secondary">{t("chat.contractStatusLabel")}</span>
+                  <span className="font-bold text-emerald-500">{t("chat.milestoneProtected")}</span>
                 </div>
               </div>
 
@@ -1416,7 +1416,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                   href={role === "worker" ? "/worker/gigs" : "/client/contracts"}
                   className="w-full py-3 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm active:scale-95 transition"
                 >
-                  <span>View Milestone Contract</span>
+                  <span>{t("chat.viewMilestoneContract")}</span>
                   <RiExternalLinkLine className="w-4 h-4" />
                 </Link>
               </div>

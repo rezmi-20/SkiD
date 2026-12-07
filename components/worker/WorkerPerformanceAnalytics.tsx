@@ -118,7 +118,7 @@ export default function WorkerPerformanceAnalytics({
                 ) : (
                   <>
                     {stats.completedJobs}{" "}
-                    <span className="text-xs font-semibold text-emerald-500">Milestones</span>
+                    <span className="text-xs font-semibold text-emerald-500">{t("analytics.milestonesLabel")}</span>
                   </>
                 )}
               </p>
@@ -193,7 +193,7 @@ export default function WorkerPerformanceAnalytics({
               <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant opacity-60">
                 {t("worker.analytics.growthRate")}
               </p>
-              <p className="text-xs sm:text-sm font-bold text-primary mt-0.5">+24.5% MoM</p>
+              <p className="text-xs sm:text-sm font-bold text-primary mt-0.5">{t("analytics.momGrowth")}</p>
             </div>
           </div>
         </div>
@@ -244,7 +244,7 @@ export default function WorkerPerformanceAnalytics({
                 <Clock className="h-3.5 w-3.5 text-sky-500" />
                 {t("worker.analytics.avgResponseTime")}
               </span>
-              <span className="font-extrabold text-on-surface">&lt; 15 mins</span>
+              <span className="font-extrabold text-on-surface">{t("analytics.under15Mins")}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-on-surface-variant flex items-center gap-1.5">

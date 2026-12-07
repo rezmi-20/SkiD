@@ -46,24 +46,24 @@ function TopographicContourSvg({ className = "absolute inset-0 w-full h-full poi
   );
 }
 
-function formatDate(dateValue: string | Date | null | undefined) {
-  if (!dateValue) return "Flexible Schedule";
+function formatDate(dateValue: string | Date | null | undefined, flexLabel = "Flexible Schedule", dateLocale = "en-GB") {
+  if (!dateValue) return flexLabel;
   const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return "Flexible Schedule";
-  return date.toLocaleDateString("en-GB", {
+  if (Number.isNaN(date.getTime())) return flexLabel;
+  return date.toLocaleDateString(dateLocale, {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 }
 
-function formatBudget(value: number | null | undefined) {
-  if (value === null || value === undefined || value <= 0) return "Negotiable";
+function formatBudget(value: number | null | undefined, negotiableLabel = "Negotiable") {
+  if (value === null || value === undefined || value <= 0) return negotiableLabel;
   return `${Number(value).toLocaleString()} ETB`;
 }
 
 export default function GigsPage() {
-  const { t } = useLanguage();
+  const { t, dateLocale } = useLanguage();
   const { toast } = useFeedback();
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,13 +106,13 @@ export default function GigsPage() {
           prev.map((g) => (g.id === jobId ? { ...g, status: "in_progress" } : g))
         );
         setSelectedGigDetails(null);
-        toast.success("Job marked as in progress.");
+        toast.success(t("gigs.toast.started"));
       } else {
-        toast.error(result.error || "Unable to start job.");
+        toast.error(result.error || t("gigs.toast.startFailed"));
       }
     } catch (err) {
       console.error("Failed to start job", err);
-      toast.error("Unable to start job right now.");
+      toast.error(t("gigs.toast.startError"));
     } finally {
       setActionLoading(null);
     }
@@ -127,13 +127,13 @@ export default function GigsPage() {
           prev.map((g) => (g.id === jobId ? { ...g, status: "completion_requested" } : g))
         );
         setSelectedGigDetails(null);
-        toast.success("Completion request sent to client.");
+        toast.success(t("gigs.toast.completionSent"));
       } else {
-        toast.error(result.error || "Unable to request job completion.");
+        toast.error(result.error || t("gigs.toast.completionFailed"));
       }
     } catch (err) {
       console.error("Failed to complete job", err);
-      toast.error("Unable to request job completion right now.");
+      toast.error(t("gigs.toast.completionError"));
     } finally {
       setActionLoading(null);
     }
@@ -179,7 +179,7 @@ export default function GigsPage() {
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 px-5 text-xs sm:text-sm font-semibold transition-all shadow-sm active:scale-95 cursor-pointer"
             >
               <RiInboxLine className="size-4" />
-              <span>Job Inquiries</span>
+              <span>{t("gigs.navInquiries")}</span>
               {pendingRequests.length > 0 && (
                 <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] text-white font-bold ml-1">
                   {pendingRequests.length}
@@ -196,7 +196,7 @@ export default function GigsPage() {
               {loading ? "–" : activeGigs.length}
             </p>
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-              Active
+              {t("gigs.tab.active")}
             </p>
           </div>
 
@@ -205,7 +205,7 @@ export default function GigsPage() {
               {loading ? "–" : acceptedGigs.length}
             </p>
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-              Accepted
+              {t("gigs.tab.accepted")}
             </p>
           </div>
 
@@ -214,7 +214,7 @@ export default function GigsPage() {
               {loading ? "–" : completedGigs.length}
             </p>
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-              Done
+              {t("gigs.tab.done")}
             </p>
           </div>
         </div>
@@ -223,10 +223,10 @@ export default function GigsPage() {
       {/* ── Filter Tabs ── */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {[
-          { key: "all", label: "All Gigs", count: gigs.length },
-          { key: "active", label: "Active", count: activeGigs.length },
-          { key: "accepted", label: "Accepted", count: acceptedGigs.length },
-          { key: "completed", label: "Done", count: completedGigs.length },
+          { key: "all", label: t("gigs.tab.all"), count: gigs.length },
+          { key: "active", label: t("gigs.tab.active"), count: activeGigs.length },
+          { key: "accepted", label: t("gigs.tab.accepted"), count: acceptedGigs.length },
+          { key: "completed", label: t("gigs.tab.done"), count: completedGigs.length },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -264,10 +264,10 @@ export default function GigsPage() {
             <RiBriefcaseLine className="size-8" />
           </div>
           <h3 className="text-base font-bold text-zinc-900 dark:text-white">
-            No gigs in this view
+            {t("gigs.emptyTitle")}
           </h3>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
-            Jobs accepted from clients in Dire Dawa will appear here for progress execution.
+            {t("gigs.emptyDesc")}
           </p>
         </div>
       ) : (
@@ -277,7 +277,7 @@ export default function GigsPage() {
             const isInProgress = gig.status === "in_progress";
             const isAccepted = gig.status === "active" || gig.status === "accepted";
             const isDone = ["completion_requested", "completed", "payment_pending", "paid", "closed"].includes(gig.status);
-            const clientName = gig.client_name || "Dire Dawa Client";
+            const clientName = gig.client_name || t("worker.profile.clientFallback");
             const initials = clientName.split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "CL";
 
             return (
@@ -312,7 +312,7 @@ export default function GigsPage() {
                           }`}
                         >
                           <span className="size-1.5 rounded-full bg-current" />
-                          {isInProgress ? "Active" : isAccepted ? "Accepted" : "Done"}
+                          {isInProgress ? t("gigs.tab.active") : isAccepted ? t("gigs.tab.accepted") : t("gigs.tab.done")}
                         </span>
                       </div>
                     </div>
@@ -321,7 +321,7 @@ export default function GigsPage() {
                     <button
                       type="button"
                       onClick={(e) => toggleBookmark(gig.id, e)}
-                      aria-label="Bookmark Gig"
+                      aria-label={t("gigs.bookmarkAria")}
                       className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-2 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 transition active:scale-90 cursor-pointer shrink-0"
                     >
                       {isBookmarked ? (
@@ -338,13 +338,13 @@ export default function GigsPage() {
                       {gig.title}
                     </h3>
                     <span className="text-base sm:text-lg font-extrabold text-zinc-900 dark:text-white shrink-0">
-                      {formatBudget(gig.budget)}
+                      {formatBudget(gig.budget, t("jobcard.negotiable"))}
                     </span>
                   </div>
 
                   {/* Description Snippet (2-line clamped) */}
                   <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
-                    {gig.description || "Active milestone execution in Dire Dawa governed under DireSkill Milestone Protection."}
+                    {gig.description || t("jobcard.defaultDesc")}
                   </p>
                 </div>
 
@@ -352,11 +352,11 @@ export default function GigsPage() {
                 <div className="flex items-end justify-between gap-3 pt-4 border-t border-slate-100 dark:border-zinc-800/80 mt-4">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-zinc-900 dark:text-white">
-                      {formatDate(gig.created_at)}
+                      {formatDate(gig.created_at, t("jobcard.flexSchedule"), dateLocale)}
                     </p>
                     <p className="text-[11px] text-zinc-400 truncate mt-0.5 flex items-center gap-1">
                       <RiMapPin2Line className="size-3 shrink-0" />
-                      <span>{gig.location || "Dire Dawa, Ethiopia"}</span>
+                      <span>{gig.location || t("jobcard.direDawaEthiopia")}</span>
                     </p>
                   </div>
 
@@ -366,7 +366,7 @@ export default function GigsPage() {
                     onClick={() => setSelectedGigDetails(gig)}
                     className="rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-950 px-5 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   >
-                    Details
+                    {t("gigs.detailsBtn")}
                   </button>
                 </div>
               </article>
@@ -407,18 +407,20 @@ export default function GigsPage() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-zinc-900 dark:text-white">
-                    {selectedGigDetails.client_name || "Dire Dawa Client"}
+                    {selectedGigDetails.client_name || t("worker.profile.clientFallback")}
                   </h3>
                   <p className="text-xs text-zinc-400">
-                    Status:{" "}
+                    {t("common.status")}:{" "}
                     <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                       {selectedGigDetails.status === "in_progress"
-                        ? "Active"
+                        ? t("gigs.tab.active")
                         : selectedGigDetails.status === "accepted" || selectedGigDetails.status === "active"
-                        ? "Accepted"
+                        ? t("gigs.tab.accepted")
                         : ["completion_requested", "completed", "payment_pending", "paid", "closed"].includes(selectedGigDetails.status)
-                        ? "Done"
-                        : selectedGigDetails.status.replace("_", " ")}
+                        ? t("gigs.tab.done")
+                        : selectedGigDetails.status === "rejected"
+                        ? t("jobcard.status.declined")
+                        : t("jobcard.status.pending")}
                     </span>
                   </p>
                 </div>
@@ -430,9 +432,9 @@ export default function GigsPage() {
                   {selectedGigDetails.title}
                 </p>
                 <div className="flex items-center justify-between text-xs pt-1">
-                  <span className="text-zinc-500">Contract Value</span>
+                  <span className="text-zinc-500">{t("gigs.contractValue")}</span>
                   <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
-                    {formatBudget(selectedGigDetails.budget)}
+                    {formatBudget(selectedGigDetails.budget, t("jobcard.negotiable"))}
                   </span>
                 </div>
               </div>
@@ -441,10 +443,10 @@ export default function GigsPage() {
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                   <RiFileTextLine className="size-4 text-emerald-500" />
-                  Scope of Work & Agreement
+                  {t("gigs.scopeAgreement")}
                 </span>
                 <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto pr-2">
-                  {selectedGigDetails.description || "Milestone execution governed by DireSkill Milestone Protection terms in Dire Dawa."}
+                  {selectedGigDetails.description || t("jobcard.defaultDesc")}
                 </p>
               </div>
 
@@ -452,7 +454,7 @@ export default function GigsPage() {
               {selectedGigDetails.completion_rejection_reason && (
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs space-y-1 text-amber-700 dark:text-amber-300">
                   <p className="font-bold uppercase tracking-wider text-[10px]">
-                    Client Revision Request
+                    {t("gigs.clientRevision")}
                   </p>
                   <p className="italic">&ldquo;{selectedGigDetails.completion_rejection_reason}&rdquo;</p>
                 </div>
@@ -472,7 +474,7 @@ export default function GigsPage() {
                     ) : (
                       <RiCheckDoubleFill className="size-4" />
                     )}
-                    <span>Request Milestone Completion</span>
+                    <span>{t("gigs.requestCompletion")}</span>
                   </button>
                 )}
 
@@ -488,7 +490,7 @@ export default function GigsPage() {
                     ) : (
                       <RiPlayFill className="size-4" />
                     )}
-                    <span>Start Working</span>
+                    <span>{t("gigs.startWorking")}</span>
                   </button>
                 )}
 
@@ -497,7 +499,7 @@ export default function GigsPage() {
                     href={`/worker/contracts/${selectedGigDetails.contract_id}`}
                     className="w-full py-3 rounded-full border border-slate-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-zinc-800 transition"
                   >
-                    <span>View Contract Document</span>
+                    <span>{t("gigs.viewContractDoc")}</span>
                   </Link>
                 )}
               </div>

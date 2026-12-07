@@ -86,7 +86,7 @@ export function ContractsOversightClient({ initialContracts }: Props) {
 
         setAuthNotice({
           isOpen: true,
-          title: res.status === 401 ? "Authentication Required" : res.status === 403 ? "Access Restricted" : "Contract Notice",
+          title: res.status === 401 ? t("adminExtra.contracts.authReq") : res.status === 403 ? t("adminExtra.contracts.accessRestr") : t("adminExtra.contracts.notice"),
           message: errorMsg,
           contractId,
         });
@@ -106,8 +106,8 @@ export function ContractsOversightClient({ initialContracts }: Props) {
     } catch (err: any) {
       setAuthNotice({
         isOpen: true,
-        title: "Network or Access Error",
-        message: err?.message || "Failed to establish a secure connection to fetch the contract document.",
+        title: t("adminExtra.contracts.netErr"),
+        message: err?.message || t("adminExtra.contracts.netErrDesc"),
         contractId,
       });
     } finally {
@@ -176,7 +176,7 @@ export function ContractsOversightClient({ initialContracts }: Props) {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold transition shadow-xs disabled:opacity-40 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
+            <span>{t("adminExtra.common.exportCsv")}</span>
           </button>
 
           <div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-border shadow-xs">

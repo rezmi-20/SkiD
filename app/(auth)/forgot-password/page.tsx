@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function ForgotPasswordPage() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -26,13 +28,13 @@ export default function ForgotPasswordPage() {
       });
 
       if (resetError) {
-        setError(resetError.message || "Could not send password reset email.");
+        setError(resetError.message || t("auth.forgot.errSend"));
         return;
       }
 
-      setMessage("If an account exists for that email, a password reset link has been sent.");
+      setMessage(t("auth.forgot.sentMsg"));
     } catch (err: any) {
-      setError(err.message || "Could not send password reset email.");
+      setError(err.message || t("auth.forgot.errSend"));
     } finally {
       setIsLoading(false);
     }
@@ -42,10 +44,10 @@ export default function ForgotPasswordPage() {
     <div className="min-h-[100dvh] bg-[#09090b] px-6 py-10 text-white">
       <main className="mx-auto flex min-h-[calc(100dvh-80px)] w-full max-w-[420px] flex-col justify-center">
         <div className="mb-8 text-center">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-green-400">Account Recovery</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight">Reset your password</h1>
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-green-400">{t("auth.forgot.badge")}</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight">{t("auth.forgot.title")}</h1>
           <p className="mt-3 text-sm font-medium text-zinc-400">
-            Enter the email address on your DireSkill account.
+            {t("auth.forgot.subtitle")}
           </p>
         </div>
 
@@ -54,14 +56,14 @@ export default function ForgotPasswordPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-950/80 p-5 shadow-2xl">
           <div>
-            <label className="ml-1 text-[13px] font-medium text-zinc-300">Email address</label>
+            <label className="ml-1 text-[13px] font-medium text-zinc-300">{t("auth.forgot.emailLabel")}</label>
             <input
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={t("auth.forgot.placeholder")}
               className="mt-1.5 h-[52px] w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium outline-none transition placeholder:text-zinc-500 focus:border-green-400"
             />
           </div>
@@ -70,12 +72,12 @@ export default function ForgotPasswordPage() {
             disabled={isLoading}
             className="h-[52px] w-full rounded-full bg-green-400 text-sm font-black text-black transition hover:bg-green-500 disabled:opacity-70"
           >
-            {isLoading ? "Sending..." : "Send reset link"}
+            {isLoading ? t("auth.forgot.sending") : t("auth.forgot.sendBtn")}
           </button>
         </form>
 
         <Link href="/login" className="mt-6 text-center text-sm font-bold text-green-400 hover:text-green-300">
-          Back to sign in
+          {t("auth.forgot.backLogin")}
         </Link>
       </main>
     </div>

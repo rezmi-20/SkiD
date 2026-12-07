@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useTransition } from "react";
 import { adminReplySupportTicket } from "@/lib/actions/support";
 import { playNotificationSound } from "@/lib/sound";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   Send,
   User,
@@ -45,6 +46,7 @@ export default function AdminSupportChat({
   assignmentVersion,
   claimAction,
 }: AdminSupportChatProps) {
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<any[]>(initialMessages || []);
   const [replyText, setReplyText] = useState("");
   const [awaitUser, setAwaitUser] = useState(false);
@@ -119,10 +121,10 @@ export default function AdminSupportChat({
       try {
         const result = await adminReplySupportTicket(ticketId, text, awaitUser);
         if (!result.success) {
-          setError(result.error || "Failed to deliver reply.");
+          setError(result.error || t("support.adminChat.errDeliver"));
         }
       } catch (err: any) {
-        setError(err.message || "An unexpected error occurred while sending reply.");
+        setError(err.message || t("support.adminChat.errUnexpected"));
       }
     });
   };
@@ -133,14 +135,14 @@ export default function AdminSupportChat({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h2 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
-            Conversation Thread
+            {t("support.adminChat.threadTitle")}
           </h2>
           <span className="flex h-2 w-2 relative">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
           <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            Live
+            {t("support.adminChat.liveBadge")}
           </span>
         </div>
 
@@ -149,10 +151,10 @@ export default function AdminSupportChat({
             type="button"
             onClick={() => playNotificationSound()}
             className="inline-flex items-center gap-1 text-[11px] font-medium text-on-surface-variant hover:text-primary transition"
-            title="Test notification chime sound"
+            title={t("support.adminChat.soundTestTitle")}
           >
             <Volume2 className="h-3 w-3" />
-            <span>Sound test</span>
+            <span>{t("support.adminChat.soundTest")}</span>
           </button>
           <span className="text-[11px] text-on-surface-variant font-medium">
             {messages.length} {messages.length === 1 ? "message" : "messages"}
@@ -177,7 +179,7 @@ export default function AdminSupportChat({
                 <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] font-bold text-on-surface-variant">
                   {isAdmin ? (
                     <>
-                      <span className="text-primary font-bold">Support Staff (You)</span>
+                      <span className="text-primary font-bold">{t("support.adminChat.staffYou")}</span>
                       <Headphones className="h-3 w-3 text-primary" />
                     </>
                   ) : (
@@ -221,7 +223,7 @@ export default function AdminSupportChat({
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>You must claim this ticket before replying to the customer.</span>
+                <span>{t("support.adminChat.claimRequired")}</span>
               </div>
               <form action={claimAction}>
                 <input type="hidden" name="assignmentVersion" value={assignmentVersion} />
@@ -229,7 +231,7 @@ export default function AdminSupportChat({
                   type="submit"
                   className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold uppercase text-white hover:bg-amber-700 transition"
                 >
-                  Claim Now
+                  {t("support.adminChat.claimNow")}
                 </button>
               </form>
             </div>
@@ -247,7 +249,7 @@ export default function AdminSupportChat({
                   }}
                   rows={4}
                   required
-                  placeholder="Type official reply to customer... (Ctrl+Enter to send)"
+                  placeholder={t("support.adminChat.replyPlaceholder")}
                   className="w-full resize-none rounded-xl bg-transparent p-3 text-sm outline-none placeholder:text-on-surface-variant/50 text-on-surface"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/30 px-3 py-2 bg-surface-container/30 rounded-b-xl">
@@ -258,7 +260,7 @@ export default function AdminSupportChat({
                       onChange={(e) => setAwaitUser(e.target.checked)}
                       className="text-primary rounded"
                     />
-                    <span>Request info & mark awaiting user response</span>
+                    <span>{t("support.adminChat.requestInfo")}</span>
                   </label>
                   <button
                     type="submit"
@@ -266,12 +268,12 @@ export default function AdminSupportChat({
                     className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-on-primary hover:opacity-90 disabled:opacity-50 shadow transition"
                   >
                     <Send className="h-3 w-3" />
-                    <span>{isPending ? "Sending..." : "Send Reply"}</span>
+                    <span>{isPending ? t("support.adminChat.sending") : t("support.adminChat.sendReply")}</span>
                   </button>
                 </div>
               </div>
               <p className="text-[11px] text-on-surface-variant font-medium">
-                Never request or record passwords, verification codes, full FIN, or payment credentials.
+                {t("support.adminChat.securityWarning")}
               </p>
             </form>
           )}

@@ -14,6 +14,7 @@ import {
 } from "@/lib/actions/content-management";
 import { removeCommunityPost } from "@/lib/actions/community";
 import { useFeedback } from "@/components/ui/feedback";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface FaqItem {
   id: string;
@@ -64,6 +65,7 @@ export function ContentAdministrationHub({
   canModerate
 }: Props) {
   const { toast, confirmDialog, promptDialog } = useFeedback();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<"faqs" | "testimonials" | "feed" | "broadcast">("faqs");
 
   // FAQ State
@@ -478,10 +480,10 @@ export function ContentAdministrationHub({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Content Administration Hub
+            {t("adminExtra.content.hubTitle")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Control landing page FAQs, manage public testimonials, moderate community feeds, and broadcast official bulletins.
+            {t("adminExtra.content.hubSub")}
           </p>
         </div>
 
@@ -493,7 +495,7 @@ export function ContentAdministrationHub({
               activeTab === "faqs" ? "bg-card text-foreground font-bold shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Landing FAQs ({faqs.length})
+            {t("adminExtra.content.tabFaqs", { count: faqs.length })}
           </button>
           <button
             onClick={() => setActiveTab("testimonials")}
@@ -501,7 +503,7 @@ export function ContentAdministrationHub({
               activeTab === "testimonials" ? "bg-card text-foreground font-bold shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Testimonials ({testimonials.length})
+            {t("adminExtra.content.tabTestimonials", { count: testimonials.length })}
           </button>
           <button
             onClick={() => setActiveTab("feed")}
@@ -509,7 +511,7 @@ export function ContentAdministrationHub({
               activeTab === "feed" ? "bg-card text-foreground font-bold shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Feed Moderation ({posts.length})
+            {t("adminExtra.content.tabFeed", { count: posts.length })}
           </button>
           <button
             onClick={() => setActiveTab("broadcast")}
@@ -517,7 +519,7 @@ export function ContentAdministrationHub({
               activeTab === "broadcast" ? "bg-accent text-accent-foreground font-bold shadow-xs" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Broadcast Bulletin
+            {t("adminExtra.content.tabBroadcast")}
           </button>
         </div>
       </div>
@@ -546,7 +548,7 @@ export function ContentAdministrationHub({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">
-              Showing FAQs currently published or drafted for the main landing page.
+              {t("adminExtra.content.faqsSub")}
             </div>
             {canModerate && (
               <button
@@ -554,7 +556,7 @@ export function ContentAdministrationHub({
                 className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 hover:opacity-90 transition-all shadow-xs cursor-pointer"
               >
                 <Plus size={14} />
-                <span>Add Landing FAQ</span>
+                <span>{t("adminExtra.content.addFaq")}</span>
               </button>
             )}
           </div>
@@ -586,7 +588,7 @@ export function ContentAdministrationHub({
                             : "bg-secondary text-muted-foreground border border-border"
                         }`}
                       >
-                        {faq.isActive ? "Active" : "Hidden"}
+                        {faq.isActive ? t("adminExtra.common.active") : t("adminExtra.content.hidden")}
                       </button>
                     </div>
                   </div>
@@ -595,7 +597,7 @@ export function ContentAdministrationHub({
                   <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">{faq.answer}</p>
                   {faq.takeaway && (
                     <div className="mt-2 text-[11px] font-mono text-muted-foreground italic">
-                      Key Takeaway: {faq.takeaway}
+                      {t("adminExtra.content.keyTakeaway", { text: faq.takeaway })}
                     </div>
                   )}
                 </div>
@@ -607,14 +609,14 @@ export function ContentAdministrationHub({
                       className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground border border-border transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Edit size={12} />
-                      <span>Edit</span>
+                      <span>{t("adminExtra.common.edit")}</span>
                     </button>
                     <button
                       onClick={() => handleDeleteFaq(faq.id)}
                       className="px-3 py-1.5 rounded-lg bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 size={12} />
-                      <span>Delete</span>
+                      <span>{t("adminExtra.common.delete")}</span>
                     </button>
                   </div>
                 )}
@@ -624,7 +626,7 @@ export function ContentAdministrationHub({
 
           {faqs.length === 0 && (
             <div className="p-12 text-center text-muted-foreground bg-card rounded-xl border border-dashed border-border">
-              No custom FAQs added yet. The landing page is displaying curated defaults from translation dictionaries.
+              {t("adminExtra.content.noCustomFaqs")}
             </div>
           )}
         </div>
@@ -635,7 +637,7 @@ export function ContentAdministrationHub({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">
-              Manage client and artisan reviews featured on the landing page sliding track.
+              {t("adminExtra.content.testimonialsSub")}
             </div>
             {canModerate && (
               <button
@@ -643,7 +645,7 @@ export function ContentAdministrationHub({
                 className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 hover:opacity-90 transition-all shadow-xs cursor-pointer"
               >
                 <Plus size={14} />
-                <span>Add Testimonial</span>
+                <span>{t("adminExtra.content.addTestimonial")}</span>
               </button>
             )}
           </div>
@@ -678,7 +680,7 @@ export function ContentAdministrationHub({
                           : "bg-secondary text-muted-foreground border border-border"
                       }`}
                     >
-                      {item.isActive ? "Live" : "Draft"}
+                      {item.isActive ? t("adminExtra.content.live") : t("adminExtra.content.draft")}
                     </button>
                   </div>
 
@@ -688,7 +690,7 @@ export function ContentAdministrationHub({
 
                   <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-muted-foreground">
                     <span className="text-success font-semibold">{item.jobs}</span>
-                    <span>Lang: {item.language}</span>
+                    <span>{t("adminExtra.content.langPrefix", { lang: item.language })}</span>
                   </div>
                 </div>
 
@@ -699,14 +701,14 @@ export function ContentAdministrationHub({
                       className="px-2.5 py-1 rounded-md bg-secondary hover:bg-secondary/80 text-foreground border border-border transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Edit size={11} />
-                      <span>Edit</span>
+                      <span>{t("adminExtra.common.edit")}</span>
                     </button>
                     <button
                       onClick={() => handleDeleteTestimonial(item.id)}
                       className="px-2.5 py-1 rounded-md bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 size={11} />
-                      <span>Delete</span>
+                      <span>{t("adminExtra.common.delete")}</span>
                     </button>
                   </div>
                 )}
@@ -732,7 +734,7 @@ export function ContentAdministrationHub({
                 type="text"
                 value={postSearch}
                 onChange={(e) => setPostSearch(e.target.value)}
-                placeholder="Search community posts by title, body, author..."
+                placeholder={t("adminExtra.content.searchPh")}
                 className="w-full bg-secondary border border-border rounded-lg pl-9 pr-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
               />
             </div>
@@ -744,7 +746,7 @@ export function ContentAdministrationHub({
                   postFilter === "all" ? "bg-accent text-accent-foreground font-bold shadow-xs" : "bg-secondary text-muted-foreground border border-border"
                 }`}
               >
-                All Posts
+                {t("adminExtra.common.all")}
               </button>
               <button
                 onClick={() => setPostFilter("active")}
@@ -752,7 +754,7 @@ export function ContentAdministrationHub({
                   postFilter === "active" ? "bg-accent text-accent-foreground font-bold shadow-xs" : "bg-secondary text-muted-foreground border border-border"
                 }`}
               >
-                Active
+                {t("adminExtra.common.active")}
               </button>
               <button
                 onClick={() => setPostFilter("hidden")}
@@ -760,52 +762,52 @@ export function ContentAdministrationHub({
                   postFilter === "hidden" ? "bg-destructive text-destructive-foreground font-bold shadow-xs" : "bg-secondary text-muted-foreground border border-border"
                 }`}
               >
-                Hidden
+                {t("adminExtra.content.hidden")}
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-zinc-900/60">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-black/50 border-b border-white/10 text-zinc-400 font-mono">
+              <thead className="bg-secondary/60 border-b border-border text-muted-foreground font-mono">
                 <tr>
-                  <th className="p-3.5 font-bold">Category</th>
-                  <th className="p-3.5 font-bold">Title & Content</th>
-                  <th className="p-3.5 font-bold">Author</th>
-                  <th className="p-3.5 font-bold">Flags</th>
-                  <th className="p-3.5 font-bold">Status</th>
-                  <th className="p-3.5 font-bold text-right">Moderation</th>
+                  <th className="p-3.5 font-bold">{t("adminExtra.content.col.category")}</th>
+                  <th className="p-3.5 font-bold">{t("adminExtra.content.col.titleContent")}</th>
+                  <th className="p-3.5 font-bold">{t("adminExtra.content.col.author")}</th>
+                  <th className="p-3.5 font-bold">{t("adminExtra.content.col.flags")}</th>
+                  <th className="p-3.5 font-bold">{t("adminExtra.content.col.status")}</th>
+                  <th className="p-3.5 font-bold text-right">{t("adminExtra.content.col.moderation")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-border">
                 {filteredPosts.map((post) => (
-                  <tr key={post.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={post.id} className="hover:bg-secondary/30 transition-colors">
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white/10 text-zinc-300">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-secondary text-foreground border border-border">
                         {post.category}
                       </span>
                     </td>
                     <td className="p-3.5 max-w-md">
-                      <div className="font-bold text-white text-sm mb-1">{post.title}</div>
-                      <div className="text-zinc-400 line-clamp-2 leading-relaxed">{post.content}</div>
+                      <div className="font-bold text-foreground text-sm mb-1">{post.title}</div>
+                      <div className="text-muted-foreground line-clamp-2 leading-relaxed">{post.content}</div>
                     </td>
-                    <td className="p-3.5 font-semibold text-zinc-200">{post.authorName}</td>
+                    <td className="p-3.5 font-semibold text-foreground">{post.authorName}</td>
                     <td className="p-3.5">
                       <span
                         className={`font-mono text-xs font-bold ${
-                          post.flagsCount > 0 ? "text-red-400" : "text-zinc-500"
+                          post.flagsCount > 0 ? "text-destructive" : "text-muted-foreground"
                         }`}
                       >
-                        {post.flagsCount} flags
+                        {post.flagsCount}
                       </span>
                     </td>
                     <td className="p-3.5">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
-                          post.isRemoved ? "bg-red-500/20 text-red-400" : "bg-emerald-500/20 text-emerald-400"
+                          post.isRemoved ? "bg-destructive/15 text-destructive" : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                         }`}
                       >
-                        {post.isRemoved ? "Removed" : "Visible"}
+                        {post.isRemoved ? t("adminExtra.content.removed") : t("adminExtra.content.visible")}
                       </span>
                     </td>
                     <td className="p-3.5 text-right">
@@ -814,11 +816,11 @@ export function ContentAdministrationHub({
                           onClick={() => handleTogglePostRemove(post.id, post.isRemoved)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             post.isRemoved
-                              ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30"
-                              : "bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30"
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30"
+                              : "bg-destructive/15 text-destructive hover:bg-destructive/25 border border-destructive/30"
                           }`}
                         >
-                          {post.isRemoved ? "Restore Post" : "Hide Post"}
+                          {post.isRemoved ? t("adminExtra.content.visible") : t("adminExtra.content.hidden")}
                         </button>
                       )}
                     </td>
@@ -828,7 +830,7 @@ export function ContentAdministrationHub({
             </table>
 
             {filteredPosts.length === 0 && (
-              <div className="p-12 text-center text-zinc-500 text-xs">No community posts match your criteria.</div>
+              <div className="p-12 text-center text-muted-foreground text-xs">{t("adminExtra.content.emptyPosts")}</div>
             )}
           </div>
         </div>
@@ -842,40 +844,36 @@ export function ContentAdministrationHub({
               <Megaphone size={20} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-foreground">Broadcast Official Community Bulletin</h2>
-              <p className="text-xs text-muted-foreground">
-                Publishes an official pinned alert or update to the entire DireSkill worker and client community feed.
-              </p>
+              <h2 className="text-base font-bold text-foreground">{t("adminExtra.content.broadcastTitle")}</h2>
             </div>
           </div>
 
           <form onSubmit={handlePublishAnnouncement} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Announcement Category
+                {t("adminExtra.content.col.category")}
               </label>
               <select
                 value={annCategory}
                 onChange={(e) => setAnnCategory(e.target.value)}
                 className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2.5 text-xs text-foreground focus:outline-none focus:border-accent"
               >
-                <option value="Announcements">Platform Announcements</option>
-                <option value="Safety Notice">Worker & Client Safety Notice</option>
-                <option value="Artisan Workshops">Skill Training & Certification Workshops</option>
-                <option value="System Update">System & Payment Gateway Updates</option>
-                <option value="Policy Change">Terms & Proclamation Compliance Updates</option>
+                <option value="Announcements">{t("adminExtra.content.cat.announcements")}</option>
+                <option value="Safety Notice">{t("adminExtra.content.cat.safety")}</option>
+                <option value="Artisan Workshops">{t("adminExtra.content.cat.workshops")}</option>
+                <option value="System Update">{t("adminExtra.content.cat.system")}</option>
+                <option value="Policy Change">{t("adminExtra.content.cat.policy")}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Bulletin Headline <span className="text-destructive">*</span>
+                {t("adminExtra.content.notifTitle")}
               </label>
               <input
                 type="text"
                 value={annTitle}
                 onChange={(e) => setAnnTitle(e.target.value)}
-                placeholder="e.g. Mandatory Fayda ID Digital Contract Compliance Update"
                 required
                 className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
               />
@@ -883,13 +881,13 @@ export function ContentAdministrationHub({
 
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Detailed Content <span className="text-destructive">*</span>
+                {t("adminExtra.content.msgBody")}
               </label>
               <textarea
                 value={annContent}
                 onChange={(e) => setAnnContent(e.target.value)}
                 rows={6}
-                placeholder="Write the full announcement message here..."
+                placeholder={t("adminExtra.content.announcementPh")}
                 required
                 className="w-full bg-secondary border border-border rounded-lg px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent resize-none"
               />
@@ -900,34 +898,31 @@ export function ContentAdministrationHub({
               disabled={isPending}
               className="w-full py-2.5 rounded-lg bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:opacity-50 cursor-pointer hover:opacity-90"
             >
-              {isPending ? "Broadcasting..." : "Publish Official Announcement to Community Feed"}
+              {isPending ? t("adminExtra.content.broadcasting") : t("adminExtra.content.publishBtn")}
             </button>
           </form>
 
           {canModerate && (
             <div className="pt-6 mt-6 border-t border-border space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-foreground">Push In-App Notification Broadcast</h3>
-                <p className="text-xs text-muted-foreground">
-                  Send an operational notice directly to users&apos; notification bells (e.g., maintenance window or safety advisory).
-                </p>
+                <h3 className="text-sm font-bold text-foreground">{t("adminExtra.content.pushTitle")}</h3>
               </div>
               <form onSubmit={handleBroadcastNotification} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-foreground mb-1">Target Audience</label>
+                    <label className="block text-xs font-semibold text-foreground mb-1">{t("adminExtra.content.targetAudience")}</label>
                     <select
                       value={notifAudience}
                       onChange={(e) => setNotifAudience(e.target.value as "all" | "client" | "worker")}
                       className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs text-foreground"
                     >
-                      <option value="all">All Active Clients & Workers</option>
-                      <option value="client">Active Clients Only</option>
-                      <option value="worker">Active Workers Only</option>
+                      <option value="all">{t("adminExtra.content.audAll")}</option>
+                      <option value="client">{t("adminExtra.content.audClient")}</option>
+                      <option value="worker">{t("adminExtra.content.audWorker")}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-foreground mb-1">Optional Action Link</label>
+                    <label className="block text-xs font-semibold text-foreground mb-1">{t("adminExtra.content.actionLink")}</label>
                     <input
                       type="text"
                       value={notifLinkHref}
@@ -938,24 +933,23 @@ export function ContentAdministrationHub({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">Notification Title *</label>
+                  <label className="block text-xs font-semibold text-foreground mb-1">{t("adminExtra.content.notifTitle")}</label>
                   <input
                     type="text"
                     required
                     value={notifTitle}
                     onChange={(e) => setNotifTitle(e.target.value)}
-                    placeholder="e.g. Scheduled System Maintenance Notice"
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs text-foreground"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">Message Body *</label>
+                  <label className="block text-xs font-semibold text-foreground mb-1">{t("adminExtra.content.msgBody")}</label>
                   <textarea
                     rows={3}
                     required
                     value={notifBody}
                     onChange={(e) => setNotifBody(e.target.value)}
-                    placeholder="Concise message shown in notification bell and inbox..."
+                    placeholder={t("adminExtra.content.notifBodyPh")}
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs text-foreground resize-none"
                   />
                 </div>
@@ -964,7 +958,7 @@ export function ContentAdministrationHub({
                   disabled={isPending}
                   className="px-4 py-2 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-foreground text-xs font-bold transition disabled:opacity-50 cursor-pointer"
                 >
-                  {isPending ? "Sending..." : "Send In-App Bell Broadcast"}
+                  {isPending ? t("adminExtra.content.sending") : t("adminExtra.content.sendBellBtn")}
                 </button>
               </form>
             </div>
@@ -978,7 +972,7 @@ export function ContentAdministrationHub({
           <div className="bg-card border border-border rounded-2xl w-full max-w-xl p-6 shadow-2xl relative text-foreground">
             <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
               <h3 className="text-sm font-bold text-foreground">
-                {editingFaq ? "Edit Landing FAQ" : "Add Landing Page FAQ"}
+                {editingFaq ? t("adminExtra.content.editFaq") : t("adminExtra.content.addFaqModal")}
               </h3>
               <button
                 onClick={() => setFaqModalOpen(false)}
@@ -991,61 +985,59 @@ export function ContentAdministrationHub({
             <form onSubmit={handleSaveFaq} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-muted-foreground mb-1">Topic / Category</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.topicCat")}</label>
                   <input
                     type="text"
                     value={faqTopic}
                     onChange={(e) => setFaqTopic(e.target.value)}
-                    placeholder="e.g. Verification, Payments, Safety"
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1">Target Language</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.targetLang")}</label>
                   <select
                     value={faqLanguage}
                     onChange={(e) => setFaqLanguage(e.target.value)}
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   >
-                    <option value="EN">English (EN)</option>
-                    <option value="አማ">Amharic (አማ)</option>
-                    <option value="ORO">Afaan Oromoo (ORO)</option>
+                    <option value="EN">{t("adminExtra.content.langEn")}</option>
+                    <option value="አማ">{t("adminExtra.content.langAm")}</option>
+                    <option value="ORO">{t("adminExtra.content.langOm")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-muted-foreground mb-1">Question</label>
+                <label className="block text-muted-foreground mb-1">{t("adminExtra.content.question")}</label>
                 <input
                   type="text"
                   value={faqQuestion}
                   onChange={(e) => setFaqQuestion(e.target.value)}
-                  placeholder="e.g. How does Fayda ID verification protect clients?"
                   required
                   className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                 />
               </div>
 
               <div>
-                <label className="block text-muted-foreground mb-1">Answer</label>
+                <label className="block text-muted-foreground mb-1">{t("adminExtra.content.answer")}</label>
                 <textarea
                   value={faqAnswer}
                   onChange={(e) => setFaqAnswer(e.target.value)}
                   rows={4}
-                  placeholder="Provide a clear, detailed response..."
+                  placeholder={t("adminExtra.content.answerPh")}
                   required
                   className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent resize-none"
                 />
               </div>
 
               <div>
-                <label className="block text-muted-foreground mb-1">Key Takeaway (Optional)</label>
+                <label className="block text-muted-foreground mb-1">{t("adminExtra.content.takeawayLabel")}</label>
                 <input
                   type="text"
                   value={faqTakeaway}
                   onChange={(e) => setFaqTakeaway(e.target.value)}
-                  placeholder="Single-sentence summary"
+                  placeholder={t("adminExtra.content.takeawayPh")}
                   className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                 />
               </div>
@@ -1056,14 +1048,14 @@ export function ContentAdministrationHub({
                   onClick={() => setFaqModalOpen(false)}
                   className="px-4 py-2 rounded-lg bg-secondary text-foreground hover:bg-secondary/80 border border-border cursor-pointer"
                 >
-                  Cancel
+                  {t("adminExtra.common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
                   className="px-5 py-2 rounded-lg bg-accent text-accent-foreground font-bold uppercase tracking-wider hover:opacity-90 shadow-xs cursor-pointer"
                 >
-                  {isPending ? "Saving..." : "Save FAQ"}
+                  {isPending ? t("adminExtra.content.saving") : t("adminExtra.content.saveFaq")}
                 </button>
               </div>
             </form>
@@ -1077,7 +1069,7 @@ export function ContentAdministrationHub({
           <div className="bg-card border border-border rounded-2xl w-full max-w-xl p-6 shadow-2xl relative text-foreground">
             <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
               <h3 className="text-sm font-bold text-foreground">
-                {editingTestimonial ? "Edit Testimonial" : "Add Landing Page Testimonial"}
+                {editingTestimonial ? t("adminExtra.content.editTestimonial") : t("adminExtra.content.addTestimonialModal")}
               </h3>
               <button
                 onClick={() => setTestimonialModalOpen(false)}
@@ -1090,23 +1082,21 @@ export function ContentAdministrationHub({
             <form onSubmit={handleSaveTestimonial} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-muted-foreground mb-1">Author Name</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.authorName")}</label>
                   <input
                     type="text"
                     value={testName}
                     onChange={(e) => setTestName(e.target.value)}
-                    placeholder="e.g. Muna Ibrahim"
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1">Role</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.role")}</label>
                   <input
                     type="text"
                     value={testRole}
                     onChange={(e) => setTestRole(e.target.value)}
-                    placeholder="e.g. Homeowner, Store Manager"
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
@@ -1115,63 +1105,61 @@ export function ContentAdministrationHub({
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-muted-foreground mb-1">Trade / Service</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.tradeService")}</label>
                   <input
                     type="text"
                     value={testTrade}
                     onChange={(e) => setTestTrade(e.target.value)}
-                    placeholder="e.g. Electrician"
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1">Jobs Badge</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.jobsBadge")}</label>
                   <input
                     type="text"
                     value={testJobs}
                     onChange={(e) => setTestJobs(e.target.value)}
-                    placeholder="e.g. 5 Verified Jobs"
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="block text-muted-foreground mb-1">Language</label>
+                  <label className="block text-muted-foreground mb-1">{t("adminExtra.content.language")}</label>
                   <select
                     value={testLanguage}
                     onChange={(e) => setTestLanguage(e.target.value)}
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   >
-                    <option value="EN">English (EN)</option>
-                    <option value="አማ">Amharic (አማ)</option>
-                    <option value="ORO">Afaan Oromoo (ORO)</option>
+                    <option value="EN">{t("adminExtra.content.langEn")}</option>
+                    <option value="አማ">{t("adminExtra.content.langAm")}</option>
+                    <option value="ORO">{t("adminExtra.content.langOm")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-muted-foreground mb-1">Testimonial Quote</label>
+                <label className="block text-muted-foreground mb-1">{t("adminExtra.content.quoteLabel")}</label>
                 <textarea
                   value={testQuote}
                   onChange={(e) => setTestQuote(e.target.value)}
                   rows={3}
-                  placeholder="The user's direct quote or review..."
+                  placeholder={t("adminExtra.content.quotePh")}
                   required
                   className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent resize-none"
                 />
               </div>
 
               <div>
-                <label className="block text-muted-foreground mb-1">Avatar Color Theme</label>
+                <label className="block text-muted-foreground mb-1">{t("adminExtra.content.avatarThemeLabel")}</label>
                 <select
                   value={testAvatarBg}
                   onChange={(e) => setTestAvatarBg(e.target.value)}
                   className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                 >
-                  <option value="bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 text-white">Warm Gold / Amber</option>
-                  <option value="bg-gradient-to-tr from-blue-600 via-indigo-400 to-sky-200 text-white">Azure / Sky Blue</option>
-                  <option value="bg-gradient-to-tr from-emerald-600 via-teal-400 to-emerald-200 text-white">Emerald Green</option>
-                  <option value="bg-gradient-to-tr from-purple-600 via-violet-400 to-fuchsia-200 text-white">Royal Purple</option>
-                  <option value="bg-gradient-to-tr from-rose-600 via-rose-400 to-pink-200 text-white">Rose Red</option>
+                  <option value="bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 text-white">{t("adminExtra.content.themeAmber")}</option>
+                  <option value="bg-gradient-to-tr from-blue-600 via-indigo-400 to-sky-200 text-white">{t("adminExtra.content.themeBlue")}</option>
+                  <option value="bg-gradient-to-tr from-emerald-600 via-teal-400 to-emerald-200 text-white">{t("adminExtra.content.themeEmerald")}</option>
+                  <option value="bg-gradient-to-tr from-purple-600 via-violet-400 to-fuchsia-200 text-white">{t("adminExtra.content.themePurple")}</option>
+                  <option value="bg-gradient-to-tr from-rose-600 via-rose-400 to-pink-200 text-white">{t("adminExtra.content.themeRose")}</option>
                 </select>
               </div>
 
@@ -1181,14 +1169,14 @@ export function ContentAdministrationHub({
                   onClick={() => setTestimonialModalOpen(false)}
                   className="px-4 py-2 rounded-lg bg-secondary text-foreground hover:bg-secondary/80 border border-border cursor-pointer"
                 >
-                  Cancel
+                  {t("adminExtra.common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
                   className="px-5 py-2 rounded-lg bg-accent text-accent-foreground font-bold uppercase tracking-wider hover:opacity-90 shadow-xs cursor-pointer"
                 >
-                  {isPending ? "Saving..." : "Save Testimonial"}
+                  {isPending ? t("adminExtra.content.saving") : t("common.save")}
                 </button>
               </div>
             </form>

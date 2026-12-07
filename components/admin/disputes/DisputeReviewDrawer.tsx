@@ -73,26 +73,26 @@ export function DisputeReviewDrawer({
         return {
           icon: CheckCircle2,
           class: "bg-success/10 text-success border-success/20",
-          label: "Resolved",
+          label: t("adminExtra.dispDrawer.resolved"),
         };
       case "escalated":
         return {
           icon: AlertTriangle,
           class: "bg-destructive/10 text-destructive border-destructive/20",
-          label: "Escalated",
+          label: t("adminExtra.dispDrawer.escalated"),
         };
       case "under_review":
       case "evidence_review":
         return {
           icon: Scale,
           class: "bg-warning/10 text-warning border-warning/20",
-          label: status === "evidence_review" ? "Evidence Review" : "Under Review",
+          label: status === "evidence_review" ? t("adminExtra.dispDrawer.evidenceReview") : t("adminExtra.dispDrawer.underReview"),
         };
       default:
         return {
           icon: Clock,
           class: "bg-secondary text-muted-foreground border-border",
-          label: "Open Case",
+          label: t("adminExtra.dispDrawer.openCase"),
         };
     }
   };
@@ -186,23 +186,23 @@ export function DisputeReviewDrawer({
           {/* Dispute Claim & Narrative - Clean quote styling (No nested gray card) */}
           <div className="pb-5 border-b border-border/70 space-y-3">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Claim & Requested Remedy
+              {t("adminExtra.dispDrawer.claimRemedy")}
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-secondary text-foreground border border-border capitalize">
-                Category: {dispute.category ? dispute.category.replaceAll("_", " ") : "General breach"}
+                {t("adminExtra.dispDrawer.catPrefix", { val: dispute.category ? dispute.category.replaceAll("_", " ") : t("adminExtra.dispDrawer.generalBreach") })}
               </span>
               {dispute.requested_resolution && (
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-secondary text-foreground border border-border capitalize">
-                  Remedy: {dispute.requested_resolution.replaceAll("_", " ")}
+                  {t("adminExtra.dispDrawer.remedyPrefix", { val: dispute.requested_resolution.replaceAll("_", " ") })}
                 </span>
               )}
             </div>
 
             {dispute.description && (
               <div className="pt-2">
-                <span className="text-[11px] text-muted-foreground block mb-1">Initiator Statement:</span>
+                <span className="text-[11px] text-muted-foreground block mb-1">{t("adminExtra.dispDrawer.initiatorStmt")}</span>
                 <blockquote className="border-l-2 border-accent/40 pl-3 py-1 text-xs text-foreground italic leading-relaxed">
                   "{dispute.description}"
                 </blockquote>
@@ -213,25 +213,25 @@ export function DisputeReviewDrawer({
           {/* Operational Context - Flush key-value list (No container box) */}
           <div className="space-y-2.5 text-xs">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
-              Case Logistics
+              {t("adminExtra.dispDrawer.caseLogistics")}
             </span>
 
             <div className="flex items-center justify-between py-1.5 border-b border-border/40">
               <span className="text-muted-foreground">{t("admin.disputes.table.mediator")}:</span>
               <span className="font-semibold text-foreground">
-                {dispute.assigned_admin_name || "Unassigned"}
+                {dispute.assigned_admin_name || t("adminExtra.common.unassigned")}
               </span>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-border/40">
               <span className="text-muted-foreground">{t("admin.disputes.kpi.escrowHold")}:</span>
               <span className="font-mono text-foreground font-semibold">
-                {dispute.payment_status || "Active custody hold"}
+                {dispute.payment_status || t("adminExtra.dispDrawer.activeHold")}
               </span>
             </div>
 
             <div className="flex items-center justify-between py-1.5">
-              <span className="text-muted-foreground">Filing Date:</span>
+              <span className="text-muted-foreground">{t("adminExtra.dispDrawer.filingDate")}</span>
               <span className="font-mono text-muted-foreground">
                 {new Date(dispute.created_at).toLocaleDateString()}
               </span>

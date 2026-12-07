@@ -65,11 +65,11 @@ export default function ClientRegisterPage() {
   const handleAvatarFile = async (file: File | null) => {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Choose a JPG, PNG, or WEBP profile photo.");
+      setError(t("auth.reg.errPhotoType"));
       return;
     }
     if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-      setError("Choose a profile photo smaller than 10 MB.");
+      setError(t("auth.reg.errPhotoSize"));
       return;
     }
     const objectUrl = URL.createObjectURL(file);
@@ -77,7 +77,7 @@ export default function ClientRegisterPage() {
       const image = new Image();
       await new Promise<void>((resolve, reject) => {
         image.onload = () => resolve();
-        image.onerror = () => reject(new Error("Could not read the profile photo. Please try another image."));
+        image.onerror = () => reject(new Error(t("auth.reg.errPhotoRead")));
         image.src = objectUrl;
       });
       const scale = Math.min(1, 800 / Math.max(image.width, image.height));
@@ -85,21 +85,21 @@ export default function ClientRegisterPage() {
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Could not prepare the profile photo.");
+      if (!context) throw new Error(t("auth.reg.errPhotoPrep"));
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.74));
       if (!blob || blob.size > 250 * 1024) throw new Error("Choose a smaller or clearer photo (maximum 250 KB after compression).");
       const reader = new FileReader();
       const dataUrl = await new Promise<string>((resolve, reject) => {
         reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("Could not read the profile photo. Please try another image."));
+        reader.onerror = () => reject(new Error(t("auth.reg.errPhotoRead")));
         reader.readAsDataURL(blob);
       });
       setAvatarDataUrl(dataUrl);
       setAvatarFileName(file.name);
       setError("");
     } catch (photoError) {
-      setError(photoError instanceof Error ? photoError.message : "Could not prepare the profile photo.");
+      setError(photoError instanceof Error ? photoError.message : t("auth.reg.errPhotoPrep"));
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
@@ -113,17 +113,17 @@ export default function ClientRegisterPage() {
     const phoneDigits = formData.phone.replace(/\D/g, "");
     const normalizedPhone = phoneDigits.length === 10 && phoneDigits.startsWith("0") ? phoneDigits.slice(1) : phoneDigits;
     if (formData.fullName.trim().length < 2) {
-      setError("Enter your full name.");
+      setError(t("auth.reg.errFullName"));
       setIsLoading(false);
       return;
     }
     if (!avatarDataUrl) {
-      setError("Upload a clear profile photo so workers can recognize you after accepting your job.");
+      setError(t("auth.reg.errPhotoReq"));
       setIsLoading(false);
       return;
     }
     if (!/^\d{9}$/.test(normalizedPhone)) {
-      setError("Enter your phone number as 9 digits, without the +251 country code.");
+      setError(t("auth.reg.errPhone9"));
       setIsLoading(false);
       return;
     }
@@ -169,7 +169,7 @@ export default function ClientRegisterPage() {
       neonUserId: neonUserId || "00000000-0000-4000-8000-000000000000",
     };
     if (new TextEncoder().encode(JSON.stringify(preflightPayload)).byteLength > MAX_REGISTRATION_REQUEST_BYTES) {
-      setError("Your Fayda document and profile photo are too large together. Choose a smaller document and try again.");
+      setError(t("auth.reg.errPayloadTooLarge"));
       setIsLoading(false);
       return;
     }
@@ -186,7 +186,7 @@ export default function ClientRegisterPage() {
         });
 
         if (signUpError || !data?.user?.id) {
-          setError(signUpError?.message || "Could not create your login account.");
+          setError(signUpError?.message || t("auth.reg.errSignupLogin"));
           setIsLoading(false);
           return;
         }
@@ -204,7 +204,7 @@ export default function ClientRegisterPage() {
         });
         if (otpError) {
           console.error("[CLIENT_REGISTRATION_OTP_SEND_ERROR]", otpError);
-          setError("We couldn't send the email verification code. Please retry registration with the same email address.");
+          setError(t("auth.reg.errSendOtp"));
           return;
         }
       }
@@ -228,7 +228,7 @@ export default function ClientRegisterPage() {
       const profileData = await readRegistrationResponse(res);
 
       if (!res.ok) {
-        setError(profileData.error || "Profile creation failed.");
+        setError(profileData.error || t("auth.reg.errProfileFail"));
       } else {
         if (typeof window !== "undefined") {
           window.sessionStorage.setItem("direskill_just_registered", "true");
@@ -260,7 +260,7 @@ export default function ClientRegisterPage() {
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img 
             src="/images/artisan-register-hero.jpg" 
-            alt="Artisan Background" 
+            alt={t("auth.reg.bgAlt")} 
             className="w-full h-full object-cover object-top opacity-90 scale-100 transition-transform duration-1000"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/30 to-[#09090b]/40" />
@@ -341,14 +341,14 @@ export default function ClientRegisterPage() {
             {/* Profile Photo */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between ml-1">
-                <label className="text-[13px] font-medium text-zinc-300">Profile photo <span className="text-red-400">*</span></label>
+                <label className="text-[13px] font-medium text-zinc-300">{t("auth.reg.profilePhoto")} <span className="text-red-400">*</span></label>
                 {avatarDataUrl && (
                   <button
                     type="button"
                     onClick={() => { setAvatarDataUrl(""); setAvatarFileName(""); }}
                     className="text-[11px] text-zinc-400 hover:text-red-400 transition-colors"
                   >
-                    Remove
+                    {t("auth.reg.remove")}
                   </button>
                 )}
               </div>
@@ -358,16 +358,16 @@ export default function ClientRegisterPage() {
                   : "border-zinc-800 bg-zinc-900/80 text-zinc-400 hover:border-zinc-700"
               }`}>
                 {avatarDataUrl ? (
-                  <img src={avatarDataUrl} alt="Profile photo preview" className="h-11 w-11 rounded-full object-cover border border-green-400/40 shrink-0" />
+                  <img src={avatarDataUrl} alt={t("auth.reg.profilePhoto")} className="h-11 w-11 rounded-full object-cover border border-green-400/40 shrink-0" />
                 ) : (
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-800 text-zinc-400 font-bold text-lg shrink-0">+</span>
                 )}
                 <div className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-xs text-white">
-                    {avatarFileName || "Add a clear photo of yourself (max 250 KB)"}
+                    {avatarFileName || t("auth.reg.addClearPhoto")}
                   </span>
                   <span className="block text-[11px] text-zinc-500">
-                    {avatarDataUrl ? "Click to change photo" : "JPG, PNG, or WebP"}
+                    {avatarDataUrl ? t("auth.reg.changePhoto") : t("auth.reg.photoHint")}
                   </span>
                 </div>
                 <input
@@ -377,7 +377,7 @@ export default function ClientRegisterPage() {
                   onChange={(event) => handleAvatarFile(event.target.files?.[0] ?? null)}
                 />
               </label>
-              <p className="ml-1 text-[11px] leading-4 text-zinc-500">Only workers who are verified and have accepted your job can see your photo.</p>
+              <p className="ml-1 text-[11px] leading-4 text-zinc-500">{t("auth.reg.photoPrivacyClient")}</p>
             </div>
 
             {/* Display Name Input */}
@@ -455,7 +455,7 @@ export default function ClientRegisterPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-4 flex items-center transition-colors text-zinc-500 hover:text-white"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("auth.reset.hidePass") : t("auth.reset.showPass")}
                 >
                   {showPassword ? (
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

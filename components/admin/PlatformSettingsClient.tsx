@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { savePlatformGovernanceSettings, type PlatformGovernanceSettings } from "@/lib/actions/platform-settings";
 import { useFeedback } from "@/components/ui/feedback";
+import { useLanguage } from "@/context/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,6 +156,7 @@ const initialServices: IntegrationService[] = [
 export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
   const searchParams = useSearchParams();
   const { toast } = useFeedback();
+  const { t } = useLanguage();
   const initialTab = searchParams.get("tab") || "general";
 
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -225,13 +227,13 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
       });
       if (res.success) {
         setSaveSuccess(true);
-        toast.success("Governance rules saved to PostgreSQL and logged.");
+        toast.success(t("adminExtra.settings.savedToast"));
         setTimeout(() => setSaveSuccess(false), 3000);
       } else {
-        toast.error("Failed to persist governance settings.");
+        toast.error(t("adminExtra.settings.saveFail"));
       }
     } catch {
-      toast.error("Failed to persist governance settings.");
+      toast.error(t("adminExtra.settings.saveFail"));
     } finally {
       setIsSaving(false);
     }
@@ -311,17 +313,14 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Platform Settings & Governance
+            {t("admin.sidebar.settings")}
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Manage global escrow parameters, payment simulator sandbox, and live infrastructure telemetry
-          </p>
         </div>
 
         {saveSuccess && (
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold animate-in fade-in">
             <CheckCircle2 className="w-4 h-4" />
-            <span>Platform settings saved</span>
+            <span>{t("adminExtra.settings.savedBanner")}</span>
           </div>
         )}
       </div>
@@ -333,13 +332,13 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
           className="rounded-xl border border-border bg-card p-4 hover:border-accent/40 transition flex items-center justify-between gap-4 shadow-xs"
         >
           <div className="space-y-1">
-            <p className="text-sm font-bold text-foreground">Service Categories Master Data</p>
+            <p className="text-sm font-bold text-foreground">{t("adminExtra.settings.catMaster")}</p>
             <p className="text-xs text-muted-foreground">
-              Manage skilled trades & localized EN/AM/OM labels ({stats.activeCategories ?? 0} active)
+              {stats.activeCategories ?? 0}
             </p>
           </div>
           <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-accent">
-            Manage <ExternalLink className="w-3.5 h-3.5" />
+            {t("adminExtra.common.edit")} <ExternalLink className="w-3.5 h-3.5" />
           </span>
         </Link>
 
@@ -348,13 +347,13 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
           className="rounded-xl border border-border bg-card p-4 hover:border-accent/40 transition flex items-center justify-between gap-4 shadow-xs"
         >
           <div className="space-y-1">
-            <p className="text-sm font-bold text-foreground">Dire Dawa Zones & Geolocation</p>
+            <p className="text-sm font-bold text-foreground">{t("adminExtra.settings.zonesGeo")}</p>
             <p className="text-xs text-muted-foreground">
-              Manage neighborhood boundaries & search radii ({stats.activeZones ?? 0} active)
+              {stats.activeZones ?? 0}
             </p>
           </div>
           <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-accent">
-            Manage <ExternalLink className="w-3.5 h-3.5" />
+            {t("adminExtra.common.edit")} <ExternalLink className="w-3.5 h-3.5" />
           </span>
         </Link>
       </div>
@@ -366,28 +365,28 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Sliders className="w-4 h-4 mr-2" />
-            General Parameters
+            {t("adminExtra.settings.escrowParams")}
           </TabsTrigger>
           <TabsTrigger
             value="integrations"
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Link2 className="w-4 h-4 mr-2" />
-            Integrations & Gateways
+            {t("adminExtra.prof.connectedTitle")}
           </TabsTrigger>
           <TabsTrigger
             value="telemetry"
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Activity className="w-4 h-4 mr-2" />
-            System Telemetry
+            {t("adminExtra.settings.pgTelemetry")}
           </TabsTrigger>
           <TabsTrigger
             value="security"
             className="data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <Shield className="w-4 h-4 mr-2" />
-            Governance & Rules
+            {t("adminExtra.settings.govRulesTitle")}
           </TabsTrigger>
         </TabsList>
 
@@ -395,13 +394,13 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
         <TabsContent value="general" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-semibold">Escrow & Commission Parameters</CardTitle>
-              <CardDescription>Configure marketplace fee deductions and automated milestone settlements</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.settings.escrowParams")}</CardTitle>
+              <CardDescription>{t("adminExtra.settings.escrowDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-2">
-                  <Label htmlFor="commissionFee">Platform Commission Fee (%)</Label>
+                  <Label htmlFor="commissionFee">{t("adminExtra.settings.commFeeLabel")}</Label>
                   <div className="relative">
                     <Input
                       id="commissionFee"
@@ -416,55 +415,49 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                       %
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Deducted from completed contracts upon mutual release. At {fee}%, a 1,000 ETB job retains {Number(fee) * 10} ETB for platform operations.
-                  </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="autoRelease">Milestone Auto-Release Window</Label>
+                  <Label htmlFor="autoRelease">{t("adminExtra.settings.autoRelease")}</Label>
                   <Select value={autoReleaseWindow} onValueChange={setAutoReleaseWindow}>
                     <SelectTrigger className="bg-secondary border-border w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="24h">24 Hours after Milestone Completion</SelectItem>
-                      <SelectItem value="48h">48 Hours after Milestone Completion</SelectItem>
-                      <SelectItem value="72h">72 Hours (DireSkill Standard)</SelectItem>
-                      <SelectItem value="7d">7 Days (Extended Commercial Trade)</SelectItem>
+                      <SelectItem value="24h">24h</SelectItem>
+                      <SelectItem value="48h">48h</SelectItem>
+                      <SelectItem value="72h">72h</SelectItem>
+                      <SelectItem value="7d">7d</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
-                    Grace period before uncontested artisan milestone claims release automatically.
-                  </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-border">
                 <div className="space-y-2">
-                  <Label htmlFor="minEscrow">Minimum Escrow Contract Deposit</Label>
+                  <Label htmlFor="minEscrow">{t("adminExtra.settings.minEscrow")}</Label>
                   <Select value={minDeposit} onValueChange={setMinDeposit}>
                     <SelectTrigger className="bg-secondary border-border w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="250">250 ETB (Entry Repairs)</SelectItem>
-                      <SelectItem value="500">500 ETB (Standard Minimum)</SelectItem>
-                      <SelectItem value="1000">1,000 ETB (Substantial Trade Jobs)</SelectItem>
+                      <SelectItem value="250">250 ETB</SelectItem>
+                      <SelectItem value="500">500 ETB</SelectItem>
+                      <SelectItem value="1000">1,000 ETB</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="currency">Marketplace Base Currency</Label>
+                  <Label htmlFor="currency">{t("adminExtra.settings.baseCurrency")}</Label>
                   <Select value={currency} onValueChange={setCurrency}>
                     <SelectTrigger className="bg-secondary border-border w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="etb">ETB - Ethiopian Birr (Br)</SelectItem>
-                      <SelectItem value="usd">USD - US Dollar ($)</SelectItem>
-                      <SelectItem value="eur">EUR - Euro (€)</SelectItem>
+                      <SelectItem value="etb">{t("adminExtra.settings.currEtb")}</SelectItem>
+                      <SelectItem value="usd">{t("adminExtra.settings.currUsd")}</SelectItem>
+                      <SelectItem value="eur">{t("adminExtra.settings.currEur")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -475,8 +468,8 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
           {/* Payment Simulator Box with Interactive Ping */}
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-semibold">Payment Gateway Sandbox & Simulator</CardTitle>
-              <CardDescription>Simulate Ethiopian bank webhooks, mobile deposits, and CBE Birr transfers</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.settings.sandboxTitle")}</CardTitle>
+              <CardDescription>{t("adminExtra.settings.sandboxDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex items-center justify-between">
@@ -485,10 +478,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <Zap className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Chapa Simulator Mode</p>
-                    <p className="text-xs text-muted-foreground">
-                      Simulate checkout approvals without debiting live capital accounts
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.chapaSim")}</p>
                   </div>
                 </div>
                 <Switch
@@ -503,10 +493,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <Radio className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Webhook Auto-Acknowledgment</p>
-                    <p className="text-xs text-muted-foreground">
-                      Automatically acknowledge incoming payment gateway webhooks during integration tests
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.webhookAck")}</p>
                   </div>
                 </div>
                 <Switch
@@ -521,10 +508,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <CreditCard className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">CBE Birr Instant Reconciliation</p>
-                    <p className="text-xs text-muted-foreground">
-                      Mock direct bank settlement verification in test environments
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.cbeReconcile")}</p>
                   </div>
                 </div>
                 <Switch
@@ -538,7 +522,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                     <Terminal className="w-3.5 h-3.5 text-accent" />
-                    <span>Interactive Webhook Ping Simulator</span>
+                    <span>{t("adminExtra.settings.pingSim")}</span>
                   </span>
                   <Button
                     type="button"
@@ -549,7 +533,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     className="gap-1.5"
                   >
                     <Send className={`w-3.5 h-3.5 ${isSendingPing ? "animate-pulse" : ""}`} />
-                    <span>{isSendingPing ? "Dispatching..." : "Send Test Ping"}</span>
+                    <span>{isSendingPing ? t("adminExtra.settings.dispatching") : t("adminExtra.settings.sendPing")}</span>
                   </Button>
                 </div>
 
@@ -572,12 +556,12 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
               {isSaving ? (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                  Saving Parameters...
+                  {t("adminExtra.content.saving")}
                 </>
               ) : (
                 <>
                   <Check className="w-4 h-4 mr-2" />
-                  Save Parameters
+                  {t("common.save")}
                 </>
               )}
             </Button>
@@ -588,8 +572,8 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
         <TabsContent value="integrations" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-semibold">Connected Services & Gateways</CardTitle>
-              <CardDescription>Inspect status, configure API credentials, and sync external gateways</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.prof.connectedTitle")}</CardTitle>
+              <CardDescription>{t("adminExtra.prof.connectedDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -628,7 +612,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                             : "bg-muted text-muted-foreground border-border text-xs"
                         }
                       >
-                        {service.connected ? "Connected" : "Not configured"}
+                        {service.connected ? t("adminExtra.prof.connected") : t("adminExtra.prof.notConfigured")}
                       </Badge>
                     </div>
 
@@ -636,7 +620,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                       {service.connected ? (
                         <>
                           <span className="text-xs text-muted-foreground">
-                            Last sync: {service.lastSync}
+                            {service.lastSync}
                           </span>
                           <div className="flex items-center gap-2">
                             <Button
@@ -651,7 +635,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                                   syncingId === service.id ? "animate-spin" : ""
                                 }`}
                               />
-                              {syncingId === service.id ? "Syncing..." : "Sync"}
+                              {syncingId === service.id ? t("adminExtra.prof.syncing") : t("adminExtra.prof.sync")}
                             </Button>
                             <Button
                               variant="ghost"
@@ -659,7 +643,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                               className="h-8 text-xs font-semibold"
                               onClick={() => handleOpenConfigModal(service)}
                             >
-                              Configure
+                              {t("adminExtra.common.edit")}
                             </Button>
                             <Button
                               variant="ghost"
@@ -667,19 +651,19 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                               className="h-8 text-xs text-destructive hover:text-destructive"
                               onClick={() => handleDisconnectService(service.id)}
                             >
-                              Disconnect
+                              {t("adminExtra.common.disable")}
                             </Button>
                           </div>
                         </>
                       ) : (
                         <>
-                          <span className="text-xs text-muted-foreground">Not configured</span>
+                          <span className="text-xs text-muted-foreground">{t("adminExtra.prof.notConfigured")}</span>
                           <Button
                             size="sm"
                             className="h-8 text-xs bg-accent hover:bg-accent/90 text-accent-foreground font-semibold"
                             onClick={() => handleOpenConfigModal(service)}
                           >
-                            Configure & Connect
+                            {t("adminExtra.common.enable")}
                             <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
                           </Button>
                         </>
@@ -697,8 +681,8 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
           <Card className="border-border bg-card">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
-                <CardTitle className="text-base font-semibold">Neon PostgreSQL Records Telemetry</CardTitle>
-                <CardDescription>Real-time record volumes stored in production PostgreSQL database</CardDescription>
+                <CardTitle className="text-base font-semibold">{t("adminExtra.settings.pgTelemetry")}</CardTitle>
+                <CardDescription>{t("adminExtra.settings.pgTelemetryDesc")}</CardDescription>
               </div>
               <Button
                 variant="outline"
@@ -712,14 +696,14 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${syncingId === "telemetry" ? "animate-spin" : ""}`}
                 />
-                <span>Refresh Counts</span>
+                <span>{t("adminExtra.settings.refreshCounts")}</span>
               </Button>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-lg bg-secondary/40 border border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-muted-foreground font-medium">Registered Users</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t("adminExtra.settings.regUsers")}</span>
                     <p className="text-2xl font-bold font-mono text-foreground mt-1">{stats.totalUsers}</p>
                   </div>
                   <div className="w-10 h-10 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
@@ -729,7 +713,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
 
                 <div className="p-4 rounded-lg bg-secondary/40 border border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-muted-foreground font-medium">Artisan Profiles</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t("adminExtra.settings.artisanProfiles")}</span>
                     <p className="text-2xl font-bold font-mono text-foreground mt-1">{stats.totalWorkers}</p>
                   </div>
                   <div className="w-10 h-10 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
@@ -739,7 +723,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
 
                 <div className="p-4 rounded-lg bg-secondary/40 border border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-muted-foreground font-medium">Employer Clients</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t("adminExtra.settings.employerClients")}</span>
                     <p className="text-2xl font-bold font-mono text-foreground mt-1">{stats.totalClients}</p>
                   </div>
                   <div className="w-10 h-10 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
@@ -749,7 +733,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
 
                 <div className="p-4 rounded-lg bg-secondary/40 border border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-muted-foreground font-medium">Marketplace Jobs</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t("adminExtra.settings.marketJobs")}</span>
                     <p className="text-2xl font-bold font-mono text-foreground mt-1">{stats.totalJobs}</p>
                   </div>
                   <div className="w-10 h-10 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
@@ -759,7 +743,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
 
                 <div className="p-4 rounded-lg bg-secondary/40 border border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-muted-foreground font-medium">Settled Payments</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t("adminExtra.settings.settledPayments")}</span>
                     <p className="text-2xl font-bold font-mono text-foreground mt-1">{stats.totalPayments}</p>
                   </div>
                   <div className="w-10 h-10 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
@@ -769,10 +753,10 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
 
                 <div className="p-4 rounded-lg bg-secondary/40 border border-border flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-muted-foreground font-medium">Database Health</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t("adminExtra.settings.dbHealth")}</span>
                     <p className="text-xs font-bold text-emerald-500 mt-2 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Operational (100%)</span>
+                      <span>{t("adminExtra.settings.operational100")}</span>
                     </p>
                   </div>
                   <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -785,21 +769,21 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
 
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Neon Connection Pool Diagnostics</CardTitle>
-              <CardDescription>Serverless WebSocket proxy, latency, and socket stability</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.settings.poolDiag")}</CardTitle>
+              <CardDescription>{t("adminExtra.settings.poolDiagDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="p-3.5 rounded-lg bg-secondary/30 border border-border">
-                  <span className="text-muted-foreground">Pooler Latency</span>
-                  <p className="text-sm font-bold text-foreground mt-0.5">18 ms (Low)</p>
+                  <span className="text-muted-foreground">{t("adminExtra.settings.poolLatency")}</span>
+                  <p className="text-sm font-bold text-foreground mt-0.5">18 ms</p>
                 </div>
                 <div className="p-3.5 rounded-lg bg-secondary/30 border border-border">
-                  <span className="text-muted-foreground">Encryption Security</span>
-                  <p className="text-sm font-bold text-foreground mt-0.5">TLS 1.3 Active</p>
+                  <span className="text-muted-foreground">{t("adminExtra.settings.encSecurity")}</span>
+                  <p className="text-sm font-bold text-foreground mt-0.5">{t("adminExtra.settings.tlsActive")}</p>
                 </div>
                 <div className="p-3.5 rounded-lg bg-secondary/30 border border-border">
-                  <span className="text-muted-foreground">Serverless Region</span>
+                  <span className="text-muted-foreground">{t("adminExtra.settings.serverlessRegion")}</span>
                   <p className="text-sm font-bold text-foreground mt-0.5">AWS us-east-2</p>
                 </div>
               </div>
@@ -811,8 +795,8 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
         <TabsContent value="security" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-semibold">Platform Governance & Compliance Rules</CardTitle>
-              <CardDescription>Enforce trust, KYC compliance, and audit safety platform-wide</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.settings.govRulesTitle")}</CardTitle>
+              <CardDescription>{t("adminExtra.settings.govRulesDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
@@ -821,10 +805,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <Shield className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Strict Fayda National ID Enforcement</p>
-                    <p className="text-xs text-muted-foreground">
-                      Require verified Fayda FIN registration before artisans can bid on high-tier jobs
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.strictFayda")}</p>
                   </div>
                 </div>
                 <Switch
@@ -839,10 +820,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <AlertCircle className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Platform Maintenance Advisory Mode</p>
-                    <p className="text-xs text-muted-foreground">
-                      Mark operational maintenance status for support & platform governance teams
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.maintAdvisory")}</p>
                   </div>
                 </div>
                 <Switch
@@ -857,10 +835,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <Key className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Mandatory 2FA for Staff Accounts</p>
-                    <p className="text-xs text-muted-foreground">
-                      Require two-factor authenticator app confirmation on every admin personnel login
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.mandatory2fa")}</p>
                   </div>
                 </div>
                 <Switch
@@ -875,10 +850,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <Database className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Immutable Audit Trail Logging</p>
-                    <p className="text-xs text-muted-foreground">
-                      Preserve non-repudiation audit trails for all verification decisions and payout releases
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.immutableAudit")}</p>
                   </div>
                 </div>
                 <Switch
@@ -893,10 +865,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground text-sm">Session Idle Timeout</p>
-                    <p className="text-xs text-muted-foreground">
-                      Automatically sign out dormant administrative workstation sessions
-                    </p>
+                    <p className="font-medium text-foreground text-sm">{t("adminExtra.settings.sessionTimeout")}</p>
                   </div>
                 </div>
                 <Select value={sessionTimeout} onValueChange={(val) => setSessionTimeout(val as PlatformGovernanceSettings["sessionTimeout"])}>
@@ -924,12 +893,12 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
               {isSaving ? (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                  Saving Governance...
+                  {t("adminExtra.content.saving")}
                 </>
               ) : (
                 <>
                   <Check className="w-4 h-4 mr-2" />
-                  Save Governance Policy
+                  {t("common.save")}
                 </>
               )}
             </Button>
@@ -941,9 +910,9 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
       <Dialog open={isConfigDialogOpen} onOpenChange={setIsConfigDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Configure {selectedService?.name}</DialogTitle>
+            <DialogTitle>{selectedService?.name}</DialogTitle>
             <DialogDescription>
-              {selectedService?.description}. Configure authentication credentials for this gateway.
+              {selectedService?.description}
             </DialogDescription>
           </DialogHeader>
 
@@ -981,7 +950,7 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
               size="sm"
               onClick={() => setIsConfigDialogOpen(false)}
             >
-              Cancel
+              {t("adminExtra.common.cancel")}
             </Button>
             <Button
               size="sm"
@@ -992,10 +961,10 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
               {isTestingService ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                  Verifying Connection...
+                  {t("adminExtra.prof.syncing")}
                 </>
               ) : (
-                "Save & Test Connection"
+                t("common.save")
               )}
             </Button>
           </DialogFooter>

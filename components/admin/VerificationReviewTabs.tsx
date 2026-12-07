@@ -190,10 +190,10 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Identity Verification
+            {t("adminExtra.verifTabs.title")}
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Review Fayda National ID credentials and trade certifications
+            {t("adminExtra.verifTabs.subtitle")}
           </p>
         </div>
 
@@ -210,7 +210,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
             )}
           >
             <Briefcase className="w-3.5 h-3.5" />
-            <span>Artisans</span>
+            <span>{t("adminExtra.verifTabs.artisans")}</span>
             <span className="rounded-full bg-secondary/80 px-1.5 py-0.2 text-[10px] font-mono border border-border">
               {workers.length}
             </span>
@@ -231,7 +231,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
             )}
           >
             <UserRound className="w-3.5 h-3.5" />
-            <span>Clients</span>
+            <span>{t("adminExtra.verifTabs.clients")}</span>
             <span className="rounded-full bg-secondary/80 px-1.5 py-0.2 text-[10px] font-mono border border-border">
               {clients.length}
             </span>
@@ -248,7 +248,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-muted-foreground font-medium">Pending Review</p>
+            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.pendingReview")}</p>
             <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{pendingTotal}</p>
           </div>
           <div className="w-9 h-9 rounded-lg bg-warning/10 text-warning flex items-center justify-center">
@@ -258,7 +258,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
         <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-muted-foreground font-medium">Verified Accounts</p>
+            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.verifiedAccounts")}</p>
             <p className="text-xl font-bold text-foreground mt-1 tabular-nums">{verifiedTotal}</p>
           </div>
           <div className="w-9 h-9 rounded-lg bg-success/10 text-success flex items-center justify-center">
@@ -268,7 +268,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
         <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-muted-foreground font-medium">Fayda On File</p>
+            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.faydaOnFile")}</p>
             <p className="text-xl font-bold text-foreground mt-1 tabular-nums">
               {faydaOnFile} / {totalAccounts}
             </p>
@@ -280,8 +280,8 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
         <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-muted-foreground font-medium">Review SLA</p>
-            <p className="text-xl font-bold text-foreground mt-1">&lt; 2 Hours</p>
+            <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.verifTabs.reviewSla")}</p>
+            <p className="text-xl font-bold text-foreground mt-1">{t("adminExtra.verifTabs.slaVal")}</p>
           </div>
           <div className="w-9 h-9 rounded-lg bg-secondary text-muted-foreground flex items-center justify-center">
             <CheckCircle2 className="w-4 h-4" />
@@ -299,8 +299,8 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
               type="text"
               placeholder={
                 tab === "workers"
-                  ? "Search artisans by name, email, phone, or FIN..."
-                  : "Search clients by name, email, phone, or FIN..."
+                  ? t("adminExtra.verifTabs.searchArtisansPh")
+                  : t("adminExtra.verifTabs.searchClientsPh")
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -354,7 +354,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
           )}
         >
           <Filter className="w-3.5 h-3.5" />
-          <span>Filters</span>
+          <span>{t("search.filtersBtn")}</span>
           {hasActiveAdvanced && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
           <ChevronDown
             className={cn(
@@ -370,7 +370,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
         <div className="bg-card border border-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs animate-in fade-in duration-200">
           <div className="space-y-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Date From
+              {t("adminExtra.verifTabs.dateFrom")}
             </label>
             <input
               type="date"
@@ -382,7 +382,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
           <div className="space-y-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Date To
+              {t("adminExtra.verifTabs.dateTo")}
             </label>
             <input
               type="date"
@@ -394,12 +394,12 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
           <div className="space-y-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Reviewer Name
+              {t("adminExtra.verifTabs.reviewerName")}
             </label>
             <input
               value={reviewerFilter}
               onChange={(e) => setReviewerFilter(e.target.value)}
-              placeholder="Filter by admin..."
+              placeholder={t("adminExtra.verifTabs.filterAdminPh")}
               className="w-full rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
             />
           </div>
@@ -412,7 +412,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
                 onChange={(e) => setResubmittedOnly(e.target.checked)}
                 className="rounded text-accent focus:ring-accent"
               />
-              <span className="truncate text-xs font-medium">Resubmissions only</span>
+              <span className="truncate text-xs font-medium">{t("adminExtra.verifTabs.resubOnly")}</span>
             </label>
           </div>
         </div>
@@ -425,11 +425,11 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase font-bold text-muted-foreground tracking-wider bg-secondary/50">
-                  <th className="py-3 px-4">Artisan</th>
-                  <th className="py-3 px-4">Verification Status</th>
-                  <th className="py-3 px-4">Fayda National ID</th>
-                  <th className="py-3 px-4">Reviewer & Age</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("adminExtra.queue.col.artisan")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.verifTabs.col.verifStatus")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.queue.col.faydaId")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.verifTabs.col.reviewerAge")}</th>
+                  <th className="py-3 px-4 text-right">{t("adminExtra.verifTabs.col.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -478,33 +478,33 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
                       <td className="py-3 px-4 text-xs text-muted-foreground">
                         <p className="font-mono text-xs font-semibold text-foreground">
-                          {worker.maskedFin || "No FIN Provided"}
+                          {worker.maskedFin || t("adminExtra.common.noFinProvided")}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {worker.hasDocument ? "Fayda Scan On File" : "No Document"}
+                          {worker.hasDocument ? t("adminExtra.common.faydaScanOnFile") : t("adminExtra.common.noDocument")}
                         </p>
                       </td>
 
                       <td className="py-3 px-4 text-xs text-muted-foreground">
                         <p className="font-medium text-foreground">
-                          {worker.reviewerName || "Unassigned"}
+                          {worker.reviewerName || t("adminExtra.common.unassigned")}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          Attempt #{worker.attemptNumber || 1} · {ageLabel(worker.createdAt)}
+                          {t("adminExtra.verifTabs.attemptNum", { num: worker.attemptNumber || 1 })} · {ageLabel(worker.createdAt)}
                         </p>
                       </td>
 
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           {canReview && (
-                            <button
+                              <button
                               type="button"
                               onClick={() => handleOpenReview(worker)}
                               className="px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground text-xs font-medium transition flex items-center gap-1"
-                              title="Quick Review Drawer"
+                              title={t("adminExtra.common.review")}
                             >
                               <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span>Review</span>
+                              <span>{t("adminExtra.common.review")}</span>
                             </button>
                           )}
 
@@ -512,9 +512,9 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
                             <Link
                               href={`/admin/verify/${worker.userId}`}
                               className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-accent/10 hover:text-accent text-muted-foreground font-medium transition"
-                              title="Full Inspection Studio"
+                              title={t("adminExtra.common.view")}
                             >
-                              <span>Studio</span>
+                              <span>{t("adminExtra.common.view")}</span>
                               <ExternalLink className="h-3 w-3" />
                             </Link>
                           )}
@@ -538,11 +538,11 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase font-bold text-muted-foreground tracking-wider bg-secondary/50">
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Verification Status</th>
-                  <th className="py-3 px-4">Fayda National ID</th>
-                  <th className="py-3 px-4">Reviewer & Age</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("adminExtra.verifTabs.col.client")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.verifTabs.col.verifStatus")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.queue.col.faydaId")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.verifTabs.col.reviewerAge")}</th>
+                  <th className="py-3 px-4 text-right">{t("adminExtra.verifTabs.col.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -591,19 +591,19 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
                       <td className="py-3 px-4 text-xs text-muted-foreground">
                         <p className="font-mono text-xs font-semibold text-foreground">
-                          {client.maskedFin || "No FIN Provided"}
+                          {client.maskedFin || t("adminExtra.common.noFinProvided")}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {client.hasDocument ? "Fayda Scan On File" : "No Document"}
+                          {client.hasDocument ? t("adminExtra.common.faydaScanOnFile") : t("adminExtra.common.noDocument")}
                         </p>
                       </td>
 
                       <td className="py-3 px-4 text-xs text-muted-foreground">
                         <p className="font-medium text-foreground">
-                          {client.reviewerName || "Unassigned"}
+                          {client.reviewerName || t("adminExtra.common.unassigned")}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          Attempt #{client.attemptNumber || 1} · {ageLabel(client.createdAt)}
+                          {t("adminExtra.verifTabs.attemptNum", { num: client.attemptNumber || 1 })} · {ageLabel(client.createdAt)}
                         </p>
                       </td>
 
@@ -613,7 +613,7 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
                             href={`/admin/clients/${client.userId}/verify`}
                             className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-secondary hover:bg-accent/10 hover:text-accent text-muted-foreground font-semibold transition"
                           >
-                            <span>{canReview ? "Review" : "View"}</span>
+                            <span>{canReview ? t("adminExtra.common.review") : t("adminExtra.common.view")}</span>
                             <ExternalLink className="h-3 w-3" />
                           </Link>
                         )}

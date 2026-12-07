@@ -142,7 +142,7 @@ export default function WorkerProfilePage() {
         </div>
         <h1 className="text-xl font-black text-slate-900 dark:text-white">{t("worker.profile.loadFailed") || "Worker Profile Not Found"}</h1>
         <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-md">
-          {error || "The artisan profile could not be loaded or does not exist in Dire Dawa."}
+          {error || t("worker.profile.notFoundDesc")}
         </p>
         <button
           onClick={() => router.back()}
@@ -191,7 +191,7 @@ export default function WorkerProfilePage() {
           className="flex items-center gap-1.5 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
         >
           <RiShareForwardLine className="w-4 h-4" />
-          <span>Share Profile</span>
+          <span>{t("worker.profile.shareProfile")}</span>
         </button>
       </div>
 
@@ -216,7 +216,7 @@ export default function WorkerProfilePage() {
             <button
               onClick={() => router.back()}
               className="w-10 h-10 rounded-full bg-[#09090b]/70 text-white backdrop-blur-md border border-white/20 flex items-center justify-center hover:bg-[#09090b]/90 active:scale-95 transition-all shadow-md cursor-pointer"
-              title="Go Back"
+              title={t("worker.profile.goBack")}
             >
               <RiArrowLeftLine className="w-5 h-5" />
             </button>
@@ -231,7 +231,7 @@ export default function WorkerProfilePage() {
             <button
               onClick={handleShare}
               className="w-10 h-10 rounded-full bg-[#09090b]/70 text-white backdrop-blur-md border border-white/20 flex items-center justify-center hover:bg-[#09090b]/90 active:scale-95 transition-all shadow-md cursor-pointer"
-              title="Share"
+              title={t("worker.profile.share")}
             >
               <RiShareForwardLine className="w-5 h-5" />
             </button>
@@ -258,7 +258,7 @@ export default function WorkerProfilePage() {
             />
             {/* Verified Badge on Avatar */}
             {worker.is_verified && (
-              <span className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-[#134e27] text-[#a4fe47] flex items-center justify-center border-2 border-[#f8fafc] dark:border-[#09090b] shadow-md" title="Kebele & Fayda Verified Pro">
+              <span className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-[#134e27] text-[#a4fe47] flex items-center justify-center border-2 border-[#f8fafc] dark:border-[#09090b] shadow-md" title={t("worker.profile.verifiedBadgeTitle")}>
                 <RiCheckboxCircleFill className="w-5 h-5 fill-[#45BA50]" />
               </span>
             )}
@@ -266,15 +266,15 @@ export default function WorkerProfilePage() {
 
           {/* Pill Badge (Reference Photo: ✧ sandow plus style) */}
           <div className="mt-3">
-            <span className="px-3.5 py-1 rounded-full text-xs font-black bg-[#134e27]/25 text-[#a4fe47] border border-[#45BA50]/40 inline-flex items-center gap-1.5 shadow-xs">
-              <RiSparklingFill className="w-3.5 h-3.5 text-[#a4fe47]" />
-              <span>{primarySkill} Pro</span>
+            <span className="px-3.5 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 dark:bg-[#134e27]/35 dark:text-[#a4fe47] dark:border-[#45BA50]/40 inline-flex items-center gap-1.5 shadow-xs">
+              <RiSparklingFill className="w-3.5 h-3.5 text-emerald-600 dark:text-[#a4fe47]" />
+              <span>{t("worker.profile.proBadge", { skill: primarySkill })}</span>
             </span>
           </div>
 
           {/* Membership & District Subtitle */}
           <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5 font-medium">
-            Verified Artisan • Serving Dire Dawa ({worker.district || "Kezira"})
+            {t("worker.profile.verifiedServing", { district: worker.district || "Kezira" })}
           </p>
 
           {/* Artisan Full Name */}
@@ -291,21 +291,21 @@ export default function WorkerProfilePage() {
             <div className="space-y-0.5">
               <RiBriefcaseLine className="w-4 h-4 text-slate-400 dark:text-zinc-500 mx-auto mb-1" />
               <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{totalJobs}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">Total Jobs</p>
+              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">{t("worker.profile.totalJobs")}</p>
             </div>
 
             {/* Metric 2: Client Rating (Bordered by hairlines) */}
             <div className="space-y-0.5 border-x border-slate-200/80 dark:border-zinc-800 px-1">
               <RiStarFill className="w-4 h-4 text-amber-500 fill-amber-500 mx-auto mb-1" />
               <p className="text-base sm:text-lg font-black text-amber-500">{rating.toFixed(1)}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">Rating ({worker.total_ratings || 0})</p>
+              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">{t("search.rating")} ({worker.total_ratings || 0})</p>
             </div>
 
             {/* Metric 3: Hourly Rate */}
             <div className="space-y-0.5">
               <RiCoinsLine className="w-4 h-4 text-[#45BA50] mx-auto mb-1" />
               <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white">ETB {worker.hourly_rate || "450"}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">Hourly Rate</p>
+              <p className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-wider">{t("search.hourlyRate")}</p>
             </div>
           </div>
 
@@ -316,7 +316,7 @@ export default function WorkerProfilePage() {
               href={`/client/contract/new?workerId=${worker.id}`}
               className="flex-1 h-12 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs sm:text-sm shadow-[0_4px_16px_rgba(69,186,80,0.35)] flex items-center justify-center gap-1.5 active:scale-98 transition-all"
             >
-              <span>Book Artisan</span>
+              <span>{t("search.bookArtisan")}</span>
               <span className="text-base font-black">+</span>
             </Link>
 
@@ -330,7 +330,7 @@ export default function WorkerProfilePage() {
                 <div className="w-4 h-4 border-2 border-[#45BA50] border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Chat</span>
+                  <span>{t("worker.profile.chatBtn")}</span>
                   <RiChat1Line className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
                 </>
               )}
@@ -357,7 +357,7 @@ export default function WorkerProfilePage() {
                   : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-800"
               )}
             >
-              About & Skills
+              {t("worker.profile.aboutSkills")}
             </button>
             <button
               onClick={() => setActiveTab("reviews")}
@@ -368,7 +368,7 @@ export default function WorkerProfilePage() {
                   : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-800"
               )}
             >
-              Reviews ({reviews.length})
+              {t("worker.profile.reviewsCount")} ({reviews.length})
             </button>
           </div>
 
@@ -383,26 +383,26 @@ export default function WorkerProfilePage() {
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-zinc-800">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <RiSparklingFill className="w-4 h-4 text-[#45BA50]" />
-                    <span>About Artisan</span>
+                    <span>{t("search.aboutArtisan")}</span>
                   </h3>
-                  <span className="text-xs text-[#45BA50] font-bold">Fayda Verified</span>
+                  <span className="text-xs text-[#45BA50] font-bold">{t("worker.profile.verified")}</span>
                 </div>
 
                 <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
-                  {worker.bio || `Certified and experienced ${primarySkill.toLowerCase()} artisan serving residential and commercial clients across Dire Dawa. Committed to precision, fair pricing, and reliable service.`}
+                  {worker.bio || t("search.defaultBio")}
                 </p>
 
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800/80 space-y-0.5">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">Experience</p>
-                    <p className="text-xs font-black text-slate-900 dark:text-white">5+ Years in Dire Dawa</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.experience")}</p>
+                    <p className="text-xs font-black text-slate-900 dark:text-white">{t("worker.profile.expYears")}</p>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800/80 space-y-0.5">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">Response Time</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("worker.profile.responseTime")}</p>
                     <p className="text-xs font-black text-[#45BA50] flex items-center gap-1">
                       <RiTimeLine className="w-3.5 h-3.5" />
-                      <span>Within 1 hour</span>
+                      <span>{t("worker.profile.within1hr")}</span>
                     </p>
                   </div>
                 </div>
@@ -413,7 +413,7 @@ export default function WorkerProfilePage() {
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-zinc-800">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <RiCheckLine className="w-4 h-4 text-[#45BA50]" />
-                    <span>Verified Skills & Specialties</span>
+                    <span>{t("search.verifiedSkills")}</span>
                   </h3>
                   <span className="text-xs text-slate-400 dark:text-zinc-500 font-semibold">{skillsList.length} specialties</span>
                 </div>
@@ -435,10 +435,10 @@ export default function WorkerProfilePage() {
               <div className="p-6 rounded-3xl bg-white dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 shadow-xs space-y-3">
                 <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                   <RiMapPinLine className="w-4 h-4 text-[#45BA50]" />
-                  <span>Coverage & Location</span>
+                  <span>{t("worker.profile.coverageLoc")}</span>
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-zinc-400 font-medium leading-relaxed">
-                  Based in <strong className="text-slate-900 dark:text-white">{worker.district || "Kezira"}</strong>, serving all kebeles across Dire Dawa with on-site dispatched service.
+                  {t("worker.profile.basedInServing", { district: worker.district || "Kezira" })}
                 </p>
               </div>
 
@@ -450,9 +450,9 @@ export default function WorkerProfilePage() {
               <div className="p-6 rounded-3xl bg-white dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 shadow-xs space-y-5">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-zinc-800">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                    Client Reviews
+                    {t("worker.profile.clientReviews")}
                   </h3>
-                  <span className="text-xs text-slate-400 dark:text-zinc-500 font-semibold">{reviews.length} reviews</span>
+                  <span className="text-xs text-slate-400 dark:text-zinc-500 font-semibold">{reviews.length} {t("worker.profile.reviewsCount")}</span>
                 </div>
 
                 {/* Score Summary Box */}
@@ -464,7 +464,7 @@ export default function WorkerProfilePage() {
                         <RiStarFill key={i} className="w-3 h-3 fill-amber-500" />
                       ))}
                     </div>
-                    <p className="text-[10px] text-slate-400 dark:text-zinc-500 font-bold uppercase">Overall</p>
+                    <p className="text-[10px] text-slate-400 dark:text-zinc-500 font-bold uppercase">{t("worker.profile.overall")}</p>
                   </div>
 
                   <div className="flex-1 space-y-1">
@@ -486,7 +486,7 @@ export default function WorkerProfilePage() {
                 <div className="space-y-3.5 divide-y divide-slate-200/80 dark:divide-zinc-800">
                   {reviews.length > 0 ? (
                     reviews.map((rev, i) => {
-                      const reviewerName = rev.reviewer_name || (rev.rater_email ? rev.rater_email.split("@")[0] : "Dire Dawa Client");
+                      const reviewerName = rev.reviewer_name || (rev.rater_email ? rev.rater_email.split("@")[0] : t("worker.profile.clientFallback"));
                       return (
                         <div key={i} className="pt-3.5 first:pt-0 space-y-1.5">
                           <div className="flex items-center justify-between">
@@ -535,14 +535,14 @@ export default function WorkerProfilePage() {
             className="h-11 px-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs shrink-0 active:scale-95 transition-all"
           >
             <RiChat1Line className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
-            <span>Chat</span>
+            <span>{t("worker.profile.chatBtn")}</span>
           </button>
 
           <Link
             href={`/client/contract/new?workerId=${worker.id}`}
             className="flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
           >
-            <span>Book Artisan</span>
+            <span>{t("search.bookArtisan")}</span>
             <span className="font-black">+</span>
           </Link>
         </div>

@@ -115,7 +115,7 @@ export default function PendingVerificationPage() {
         <div className="flex flex-col items-center gap-3">
           <div className="size-10 border-4 border-accent-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-caption-1-semibold text-text-secondary animate-pulse">
-            Verifying Fayda credentials...
+            {t("pending.verifying")}
           </p>
         </div>
       </div>
@@ -144,16 +144,16 @@ export default function PendingVerificationPage() {
               </span>
             </div>
             <span className="text-caption-2 text-text-tertiary">
-              Toggle account states without DB locks
+              {t("pending.demoToggleHint")}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { id: "pending", label: "Pending Audit" },
-              { id: "rejected", label: "Resubmit Doc" },
-              { id: "suspended", label: "Suspended" },
-              { id: "approved", label: "Approved (Active)" },
+              { id: "pending", label: t("pending.demo.pending") },
+              { id: "rejected", label: t("pending.demo.rejected") },
+              { id: "suspended", label: t("pending.demo.suspended") },
+              { id: "approved", label: t("worker.verification.approved_active") || "Approved (Active)" },
             ].map((st) => (
               <button
                 key={st.id}
@@ -183,7 +183,7 @@ export default function PendingVerificationPage() {
               href="/worker/notifications"
               className="shrink-0 rounded-full border border-border-button-default bg-background-primary-default px-3 py-1.5 text-caption-2-semibold text-text-primary hover:bg-background-secondary-hover transition"
             >
-              View
+              {t("pending.demo.view")}
             </Link>
           </div>
         )}
@@ -212,22 +212,22 @@ export default function PendingVerificationPage() {
             <div className="space-y-1.5 max-w-md">
               <h1 className="text-title-1-medium text-text-primary tracking-tight">
                 {isApproved
-                  ? "Identity Verified & Active"
+                  ? t("worker.verification.verified_active") || "Identity Verified & Active"
                   : isSuspended
-                  ? "Account Under Compliance Review"
+                  ? t("pending.title.suspended")
                   : isRejected
-                  ? "Document Resubmission Required"
-                  : "Fayda Verification In Progress"}
+                  ? t("pending.title.rejected")
+                  : t("pending.title.pending")}
               </h1>
 
               <p className="text-body-medium text-text-secondary leading-relaxed">
                 {isApproved
-                  ? `Welcome aboard ${worker?.full_name || "Professional"}! Your Ethiopian Fayda biometric identity and trade certification are certified on DireSkill.`
+                  ? (t("worker.verification.welcome_verified") || `Welcome aboard {name}! Your Ethiopian Fayda biometric identity and trade certification are certified on DireSkill.`).replace("{name}", worker?.full_name || t("profile.fallback.pro"))
                   : isSuspended
-                  ? "Your trade profile is temporarily paused pending dispute investigation."
+                  ? t("pending.desc.suspended")
                   : isRejected
-                  ? "The uploaded National ID document was blurry or unreadable. Please capture a clear photo of your ID card."
-                  : `Greetings ${worker?.full_name || "Professional"}. Your Ethiopian Fayda National ID and trade credentials are currently undergoing secure cryptographic verification.`}
+                  ? t("pending.desc.rejected")
+                  : (t("worker.verification.pending_desc") || `Greetings {name}. Your Ethiopian Fayda National ID and trade credentials are currently undergoing secure cryptographic verification.`).replace("{name}", worker?.full_name || t("profile.fallback.pro"))}
               </p>
             </div>
           </div>
@@ -236,7 +236,7 @@ export default function PendingVerificationPage() {
           {(isRejected || isSuspended) && (
             <div className="rounded-2xl border border-chart-5/30 bg-chart-5/10 p-4 text-start space-y-1">
               <p className="text-[10px] font-black uppercase tracking-wider text-chart-5">
-                Audit Feedback
+                {t("pending.auditFeedback")}
               </p>
               <p className="text-caption-1-semibold text-text-primary">
                 {worker?.verification_reason ||
@@ -249,14 +249,14 @@ export default function PendingVerificationPage() {
           <div className="rounded-2xl border border-border-button-default bg-background-secondary-default p-4 space-y-3 text-caption-1-semibold">
             <div className="flex justify-between items-center">
               <span className="text-text-tertiary uppercase tracking-wider text-[10px] font-bold">
-                Platform Role
+                {t("pending.platformRole")}
               </span>
-              <span className="text-text-primary font-bold">Certified Trade Professional</span>
+              <span className="text-text-primary font-bold">{t("pending.certifiedPro")}</span>
             </div>
 
             <div className="flex justify-between items-center border-t border-separator-border pt-2.5">
               <span className="text-text-tertiary uppercase tracking-wider text-[10px] font-bold">
-                Fayda Biometric Document
+                {t("pending.faydaDocLabel")}
               </span>
               <span
                 className={cx(
@@ -264,13 +264,13 @@ export default function PendingVerificationPage() {
                   worker?.has_fayda_doc ? "text-accent-600" : "text-chart-5"
                 )}
               >
-                {worker?.has_fayda_doc ? "Uploaded & Cryptographically Hashed" : "Missing / Unverified"}
+                {worker?.has_fayda_doc ? t("pending.docUploaded") : t("pending.docMissing")}
               </span>
             </div>
 
             <div className="flex justify-between items-center border-t border-separator-border pt-2.5">
               <span className="text-text-tertiary uppercase tracking-wider text-[10px] font-bold">
-                Audit Status
+                {t("pending.auditStatus")}
               </span>
               <span
                 className={cx(
@@ -300,7 +300,7 @@ export default function PendingVerificationPage() {
                 href="/worker/dashboard"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent-600 py-4 text-caption-1-semibold font-bold uppercase tracking-wider text-white hover:bg-accent-700 transition"
               >
-                <span>Enter Worker Dashboard</span>
+                <span>{t("pending.enterDashboard")}</span>
                 <RiCheckDoubleLine className="size-4" />
               </Link>
             </div>
@@ -317,7 +317,7 @@ export default function PendingVerificationPage() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-border-button-default bg-background-secondary-default py-3.5 text-caption-1-semibold font-bold text-text-secondary hover:text-text-primary hover:bg-background-tertiary-default transition"
             >
               <RiLogoutBoxRLine className="size-4" />
-              <span>Sign Out of Account</span>
+              <span>{t("pending.signOutAccount")}</span>
             </Link>
           </div>
         </div>

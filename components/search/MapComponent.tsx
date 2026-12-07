@@ -7,6 +7,7 @@ import "leaflet/dist/leaflet.css";
 import { Worker } from "./types";
 import { useTheme } from "next-themes";
 import { useLocation, DEFAULT_CENTER } from "@/context/LocationContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { Crosshair } from "lucide-react";
 
 // Fix for default Leaflet icons in Next.js
@@ -87,6 +88,7 @@ const MapController = ({
   recenterSignal?: number;
 }) => {
   const map = useMap();
+  const { t } = useLanguage();
   const initialFittedRef = useRef(false);
   const hasCenteredLiveRef = useRef(false);
   const pendingLocateRef = useRef(false);
@@ -193,6 +195,7 @@ const LocateMeControl = ({
   onTriggerRecenter: () => void;
 }) => {
   const map = useMap();
+  const { t } = useLanguage();
 
   const handleLocate = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -211,8 +214,8 @@ const LocateMeControl = ({
           type="button"
           onClick={handleLocate}
           className="relative h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-2 border-[#45BA50] text-[#45BA50] shadow-[0_8px_30px_rgba(0,0,0,0.35)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all cursor-pointer group"
-          title="Center on My Real-Time Location"
-          aria-label="Center on My Real-Time Location"
+          title={t("search.centerLocation")}
+          aria-label={t("search.centerLocation")}
         >
           <Crosshair className="h-5 w-5 sm:h-6 sm:w-6 text-[#45BA50] stroke-[2.2] group-hover:rotate-45 transition-transform duration-300" />
           <span className="absolute -top-1 -right-1 flex h-3 w-3">
@@ -224,6 +227,15 @@ const LocateMeControl = ({
     </div>
   );
 };
+
+function MapUnavailableFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="h-full w-full bg-background-secondary-default flex items-center justify-center p-6 text-center text-text-tertiary">
+      <p className="text-xs font-bold">{t("search.mapUnavailable")}</p>
+    </div>
+  );
+}
 
 export class MapErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
   constructor(props: { children: React.ReactNode }) {
@@ -238,11 +250,7 @@ export class MapErrorBoundary extends React.Component<{ children: React.ReactNod
   }
   render() {
     if (this.state.hasError) {
-      return (
-        <div className="h-full w-full bg-background-secondary-default flex items-center justify-center p-6 text-center text-text-tertiary">
-          <p className="text-xs font-bold">Interactive map unavailable. Artisans are listed below.</p>
-        </div>
-      );
+      return <MapUnavailableFallback />;
     }
     return this.props.children;
   }
@@ -259,6 +267,7 @@ export default function MapComponent({
   const [isMounted, setIsMounted] = useState(false);
   const [internalRecenter, setInternalRecenter] = useState(0);
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const { location, accuracy, isLive, refreshLocation } = useLocation();
 
   useEffect(() => {
@@ -351,9 +360,9 @@ export default function MapComponent({
           <Marker position={center} icon={userLocationIcon()}>
             <Popup className="compact-popup">
               <div className="p-1 font-sans text-center">
-                <p className="font-black text-xs text-white">Your Location</p>
+                <p className="font-black text-xs text-white">{t("search.yourLocation")}</p>
                 <p className="text-[10px] text-[#a4fe47] font-bold">
-                  {isLive ? `Live GPS (±${accuracy || 20}m)` : "Dire Dawa (Default)"}
+                  {isLive ? t("search.gpsAccuracy", { acc: accuracy || 20 }) : t("search.direDawaCity")}
                 </p>
               </div>
             </Popup>

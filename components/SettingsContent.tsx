@@ -126,26 +126,26 @@ export default function SettingsContent({ initialData, role }: Props) {
     setPinError(null);
     setPinSuccess(null);
     if (!/^\d{4}$/.test(newPin)) {
-      setPinError("New Contract PIN must be exactly 4 digits.");
+      setPinError(t("settings.pin.errDigits"));
       return;
     }
     if (newPin !== confirmPin) {
-      setPinError("New PIN and confirmation do not match.");
+      setPinError(t("settings.pin.errMismatch"));
       return;
     }
     setPinLoading(true);
     try {
       const res = await changeContractPin(currentPin, newPin, confirmPin);
       if (res.success) {
-        setPinSuccess(res.message || "Contract PIN updated successfully!");
+        setPinSuccess(res.message || t("settings.pin.success"));
         setCurrentPin("");
         setNewPin("");
         setConfirmPin("");
       } else {
-        setPinError(res.error || "Failed to update Contract PIN.");
+        setPinError(res.error || t("settings.pin.errFailed"));
       }
     } catch {
-      setPinError("Unexpected error while updating PIN.");
+      setPinError(t("settings.pin.errUnexpected"));
     } finally {
       setPinLoading(false);
     }
@@ -156,11 +156,11 @@ export default function SettingsContent({ initialData, role }: Props) {
     setPasswordError(null);
     setPasswordSuccess(null);
     if (newPassword.length < 8) {
-      setPasswordError("New password must be at least 8 characters long.");
+      setPasswordError(t("settings.pass.errLen"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError("Password confirmation does not match.");
+      setPasswordError(t("settings.pass.errMismatch"));
       return;
     }
     setPasswordLoading(true);
@@ -171,15 +171,15 @@ export default function SettingsContent({ initialData, role }: Props) {
         revokeOtherSessions: false,
       });
       if (error) {
-        setPasswordError(error.message || "Failed to update password. Please check your current password.");
+        setPasswordError(error.message || t("settings.pass.errFailed"));
       } else {
-        setPasswordSuccess("Password updated successfully!");
+        setPasswordSuccess(t("settings.pass.success"));
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
       }
     } catch (err: any) {
-      setPasswordError(err?.message || "Failed to update password.");
+      setPasswordError(err?.message || t("settings.pass.errFailed"));
     } finally {
       setPasswordLoading(false);
     }
@@ -224,7 +224,7 @@ export default function SettingsContent({ initialData, role }: Props) {
     }
     const maxAvatarSize = role === "worker" ? 250 * 1024 : 2 * 1024 * 1024;
     if (file.size > maxAvatarSize) {
-      setError(role === "worker" ? "Worker profile photos must be 250 KB or smaller." : t("settings.errAvatarSize"));
+      setError(role === "worker" ? t("settings.photo.errSizeWorker") : t("settings.errAvatarSize"));
       input.value = "";
       return;
     }
@@ -240,7 +240,7 @@ export default function SettingsContent({ initialData, role }: Props) {
         if (role === "worker") {
           const request = await requestWorkerAvatarChange(data.url);
           if (!request.success) {
-            setError(request.error || "Could not request a photo change.");
+            setError(request.error || t("settings.photo.errRequest"));
           } else {
             setAvatarRequestStatus("pending");
             setAvatarRequestReason("");
@@ -400,7 +400,7 @@ export default function SettingsContent({ initialData, role }: Props) {
              type="button"
              onClick={() => router.back()} 
              className="w-10 h-10 flex items-center justify-center bg-background-secondary-default hover:bg-background-tertiary-default text-text-primary rounded-full border border-border-button-default transition-all active:scale-90 cursor-pointer shadow-sm"
-             aria-label="Go Back"
+             aria-label={t("settings.backAria")}
            >
               <ArrowLeft className="h-4 w-4" />
            </button>
@@ -518,34 +518,34 @@ export default function SettingsContent({ initialData, role }: Props) {
                       <div className="flex-1 min-w-0 text-center sm:text-left space-y-3">
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                           <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">
-                            {role === "worker" ? "Verified Worker Photo" : "Profile Photo"}
+                            {role === "worker" ? t("settings.photo.workerTitle") : t("settings.photo.clientTitle")}
                           </h3>
                           {avatarRequestStatus === "pending" && (
                             <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                              Review Pending
+                              {t("settings.photo.pendingBadge")}
                             </span>
                           )}
                           {avatarRequestStatus === "approved" && (
                             <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                              Approved & Verified
+                              {t("settings.photo.approvedBadge")}
                             </span>
                           )}
                           {avatarRequestStatus === "rejected" && (
                             <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-destructive/10 text-destructive border border-destructive/20">
-                              Photo Rejected
+                              {t("settings.photo.rejectedBadge")}
                             </span>
                           )}
                         </div>
 
                         <p className="text-xs text-text-secondary leading-relaxed">
                           {role === "worker"
-                            ? "Your photo is validated against your Fayda National ID for trust and fraud prevention. To replace your profile photo, upload a new image for administrator review."
-                            : "Upload a clear headshot photo to help skilled artisans identify you during on-site milestone visits."}
+                            ? t("settings.photo.workerDesc")
+                            : t("settings.photo.clientDesc")}
                         </p>
 
                         {avatarRequestStatus === "rejected" && (
                           <div className="p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold">
-                            Rejection Reason: {avatarRequestReason || "Photo did not match the Fayda ID document. Please upload a clear, front-facing portrait."}
+                            {t("settings.photo.rejectionLabel")} {avatarRequestReason || t("settings.photo.rejectionFallback")}
                           </div>
                         )}
 
@@ -557,10 +557,10 @@ export default function SettingsContent({ initialData, role }: Props) {
                             className="h-10 px-5 rounded-2xl bg-background-secondary-default hover:bg-background-tertiary-default text-text-primary text-xs font-black uppercase tracking-wider border border-border-button-default transition active:scale-95 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                           >
                             <Camera className="h-3.5 w-3.5 text-[#45BA50]" />
-                            <span>{avatarRequestStatus === "pending" ? "Request Pending" : "Request New Photo"}</span>
+                            <span>{avatarRequestStatus === "pending" ? t("settings.photo.btnPending") : t("settings.photo.btnRequest")}</span>
                           </button>
                           <span className="text-[10px] text-text-tertiary">
-                            JPG, PNG or WebP &bull; Max 250 KB
+                            {t("settings.photo.formatHint")}
                           </span>
                         </div>
                       </div>
@@ -933,11 +933,11 @@ export default function SettingsContent({ initialData, role }: Props) {
                               <KeyRound className="h-4 w-4 text-amber-500" />
                               <div className="text-left">
                                 <span className="text-xs font-bold text-text-primary uppercase tracking-widest block">{t("settings.changePin")}</span>
-                                <span className="text-[10px] text-text-secondary opacity-60">Digital contract signing PIN</span>
+                                <span className="text-[10px] text-text-secondary opacity-60">{t("settings.pin.subtitle")}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-bold text-amber-500/80 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">4 digits</span>
+                              <span className="text-[10px] font-bold text-amber-500/80 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">{t("settings.pin.badge")}</span>
                               {activeSecurityPanel === "pin" ? (
                                 <ChevronDown className="h-4 w-4 text-[#45BA50] transition-transform" />
                               ) : (
@@ -949,7 +949,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                           {activeSecurityPanel === "pin" && (
                             <form onSubmit={handlePinSubmit} className="p-6 border-t border-border-button-default bg-background-secondary-default/50 space-y-4 animate-in fade-in duration-200">
                               <p className="text-xs text-text-secondary leading-relaxed">
-                                Your 4-digit PIN secures your electronic contract signatures and agreements.
+                                {t("settings.pin.desc")}
                               </p>
 
                               {pinError && (
@@ -968,7 +968,7 @@ export default function SettingsContent({ initialData, role }: Props) {
 
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">Current PIN (if set)</label>
+                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">{t("settings.pin.currentLabel")}</label>
                                   <input
                                     type="password"
                                     maxLength={4}
@@ -979,7 +979,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">New PIN (4 digits)</label>
+                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">{t("settings.pin.newLabel")}</label>
                                   <input
                                     type="password"
                                     required
@@ -991,7 +991,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">Confirm New PIN</label>
+                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">{t("settings.pin.confirmLabel")}</label>
                                   <input
                                     type="password"
                                     required
@@ -1010,7 +1010,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                   onClick={() => setActiveSecurityPanel("none")}
                                   className="h-10 px-4 rounded-xl border border-border-button-default text-xs font-bold text-text-primary hover:bg-background-secondary-default transition"
                                 >
-                                  Cancel
+                                  {t("settings.cancel")}
                                 </button>
                                 <button
                                   type="submit"
@@ -1018,7 +1018,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                   className="h-10 px-5 rounded-xl bg-[#134e27] text-[#a4fe47] text-xs font-black uppercase tracking-wider hover:opacity-90 active:scale-95 transition disabled:opacity-50 flex items-center gap-2"
                                 >
                                   {pinLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                  <span>Update Contract PIN</span>
+                                  <span>{t("settings.pin.updateBtn")}</span>
                                 </button>
                               </div>
                             </form>
@@ -1040,11 +1040,11 @@ export default function SettingsContent({ initialData, role }: Props) {
                               <Lock className="h-4 w-4 text-[#45BA50]" />
                               <div className="text-left">
                                 <span className="text-xs font-bold text-text-primary uppercase tracking-widest block">{t("settings.updatePassword")}</span>
-                                <span className="text-[10px] text-text-secondary opacity-60">Account login credentials</span>
+                                <span className="text-[10px] text-text-secondary opacity-60">{t("settings.pass.subtitle")}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-bold text-[#45BA50] bg-[#134e27]/20 px-2.5 py-0.5 rounded-full border border-[#45BA50]/30">Better Auth</span>
+                              <span className="text-[10px] font-bold text-[#45BA50] bg-[#134e27]/20 px-2.5 py-0.5 rounded-full border border-[#45BA50]/30">{t("settings.pass.badge")}</span>
                               {activeSecurityPanel === "password" ? (
                                 <ChevronDown className="h-4 w-4 text-[#45BA50] transition-transform" />
                               ) : (
@@ -1056,7 +1056,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                           {activeSecurityPanel === "password" && (
                             <form onSubmit={handlePasswordSubmit} className="p-6 border-t border-border-button-default bg-background-secondary-default/50 space-y-4 animate-in fade-in duration-200">
                               <p className="text-xs text-text-secondary leading-relaxed">
-                                Enter your current password and choose a secure new password (minimum 8 characters).
+                                {t("settings.pass.desc")}
                               </p>
 
                               {passwordError && (
@@ -1075,11 +1075,11 @@ export default function SettingsContent({ initialData, role }: Props) {
 
                               <div className="space-y-3">
                                 <div>
-                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">Current Password</label>
+                                  <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">{t("settings.pass.currentLabel")}</label>
                                   <input
                                     type="password"
                                     required
-                                    placeholder="Enter current password"
+                                    placeholder={t("settings.pass.currentPlaceholder")}
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}
                                     className="w-full h-11 px-4 text-xs font-medium rounded-xl border border-border-button-default bg-background-primary-default text-text-primary outline-none focus:border-[#45BA50] transition"
@@ -1087,7 +1087,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                   <div>
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">New Password (min 8)</label>
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">{t("settings.pass.newLabel")}</label>
                                     <input
                                       type="password"
                                       required
@@ -1099,7 +1099,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">Confirm New Password</label>
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary block mb-1.5 opacity-70">{t("settings.pass.confirmLabel")}</label>
                                     <input
                                       type="password"
                                       required
@@ -1119,7 +1119,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                   onClick={() => setActiveSecurityPanel("none")}
                                   className="h-10 px-4 rounded-xl border border-border-button-default text-xs font-bold text-text-primary hover:bg-background-secondary-default transition"
                                 >
-                                  Cancel
+                                  {t("settings.cancel")}
                                 </button>
                                 <button
                                   type="submit"
@@ -1127,7 +1127,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                                   className="h-10 px-5 rounded-xl bg-[#134e27] text-[#a4fe47] text-xs font-black uppercase tracking-wider hover:opacity-90 active:scale-95 transition disabled:opacity-50 flex items-center gap-2"
                                 >
                                   {passwordLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                  <span>Update Password</span>
+                                  <span>{t("settings.pass.updateBtn")}</span>
                                 </button>
                               </div>
                             </form>
@@ -1163,14 +1163,14 @@ export default function SettingsContent({ initialData, role }: Props) {
                        <h3 className="text-sm font-black text-text-primary tracking-tight">{t("footer.language") || "Language Preference"}</h3>
                      </div>
                      <p className="text-xs text-text-secondary">
-                       Choose your preferred interface language. The marketplace instantly updates and saves your preference across devices.
+                       {t("settings.pref.langDesc")}
                      </p>
 
                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                         {[
-                          { code: "en", script: "English", sub: "Platform Default", label: "EN" },
-                          { code: "am", script: "አማርኛ", sub: "የኢትዮጵያ ፌዴራል ቋንቋ", label: "አማ" },
-                          { code: "om", script: "Afaan Oromoo", sub: "Afaan Hawaasaa", label: "OM" },
+                          { code: "en", script: "English", sub: t("settings.pref.langEnSub"), label: "EN" },
+                          { code: "am", script: "አማርኛ", sub: t("settings.pref.langAmSub"), label: "አማ" },
+                          { code: "om", script: "Afaan Oromoo", sub: t("settings.pref.langOmSub"), label: "OM" },
                         ].map((item) => {
                           const isSelected = language === item.code;
                           return (
@@ -1208,10 +1208,10 @@ export default function SettingsContent({ initialData, role }: Props) {
                        <div className="space-y-1">
                          <div className="flex items-center gap-2">
                            <Compass className="w-5 h-5 text-[#45BA50]" />
-                           <h4 className="text-sm font-black text-text-primary">First-Time Guided Tour</h4>
+                           <h4 className="text-sm font-black text-text-primary">{t("settings.pref.tourTitle")}</h4>
                          </div>
                          <p className="text-xs text-text-secondary leading-relaxed max-w-md">
-                           Revisit the step-by-step interactive onboarding walkthrough to learn about DireSkill Milestone Protection, signed contracts, and verified trade features.
+                           {t("settings.pref.tourDesc")}
                          </p>
                        </div>
                        <button
@@ -1220,7 +1220,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                          className="px-5 py-2.5 rounded-2xl bg-[#134e27] hover:bg-[#1a6834] text-[#a4fe47] font-bold text-xs shrink-0 active:scale-95 transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
                        >
                          <Compass className="w-4 h-4" />
-                         <span>Replay Tour</span>
+                         <span>{t("settings.pref.replayTour")}</span>
                        </button>
                      </div>
                   </div>
@@ -1233,9 +1233,9 @@ export default function SettingsContent({ initialData, role }: Props) {
                      </div>
                      <div className="space-y-2.5">
                         {[
-                          { label: t("settings.notifyJobRequests"), id: "notify_requests", desc: "Alerts when clients send direct work or gig requests" },
-                          { label: t("settings.notifyContractUpdates"), id: "notify_contracts", desc: "Status changes on milestone funding and signature approvals" },
-                          { label: t("settings.notifyMessages"), id: "notify_messages", desc: "Real-time client-artisan direct chat messages" },
+                          { label: t("settings.notifyJobRequests"), id: "notify_requests", desc: t("settings.pref.notifyReqDesc") },
+                          { label: t("settings.notifyContractUpdates"), id: "notify_contracts", desc: t("settings.pref.notifyContractsDesc") },
+                          { label: t("settings.notifyMessages"), id: "notify_messages", desc: t("settings.pref.notifyMessagesDesc") },
                         ].map(n => (
                           <div key={n.id} className="flex items-center justify-between p-4 bg-background-secondary-default border border-border-button-default rounded-2xl">
                              <div className="min-w-0 pr-4">

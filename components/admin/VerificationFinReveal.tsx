@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { VerificationAccountType } from "@/lib/verification-operations";
 import { Eye, EyeOff, KeyRound, Copy, Check, Loader2, ShieldAlert } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface VerificationFinRevealProps {
   accountType: VerificationAccountType;
@@ -19,6 +20,7 @@ export default function VerificationFinReveal({
   maskedFin,
   canReveal,
 }: VerificationFinRevealProps) {
+  const { t } = useLanguage();
   const [revealedFin, setRevealedFin] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,18 +86,18 @@ export default function VerificationFinReveal({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
           <KeyRound className="h-3.5 w-3.5 text-blue-500" />
-          <span className="text-[11px] font-bold uppercase tracking-wider">Fayda FIN Identity</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider">{t("adminExtra.fin.title")}</span>
         </div>
         {revealedFin && (
           <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            Expires in {timeLeft}s
+            {t("adminExtra.fin.expiresIn", { sec: timeLeft })}
           </span>
         )}
       </div>
 
       <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
         <p className="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-widest select-none truncate">
-          {revealedFin || maskedFin || "Not recorded"}
+          {revealedFin || maskedFin || t("common.notRecorded")}
         </p>
 
         {revealedFin ? (
@@ -103,7 +105,7 @@ export default function VerificationFinReveal({
             <button
               type="button"
               onClick={handleCopy}
-              title="Copy FIN"
+              title={t("adminExtra.fin.copy")}
               className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
@@ -111,7 +113,7 @@ export default function VerificationFinReveal({
             <button
               type="button"
               onClick={() => setRevealedFin(null)}
-              title="Hide FIN"
+              title={t("adminExtra.fin.hide")}
               className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
             >
               <EyeOff className="h-3.5 w-3.5" />
@@ -129,14 +131,14 @@ export default function VerificationFinReveal({
             ) : (
               <Eye className="h-3 w-3" />
             )}
-            <span>Reveal</span>
+            <span>{t("adminExtra.fin.reveal")}</span>
           </button>
         ) : null}
       </div>
 
       {canReveal && !revealedFin && (
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
-          Click Reveal to verify full FIN against document. Authorized for active reviews only.
+          {t("adminExtra.fin.hint")}
         </p>
       )}
 

@@ -281,7 +281,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent cursor-pointer"
-                aria-label="Close navigation"
+                aria-label={t("adminExtra.sidebar.closeNav")}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -337,7 +337,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                 type="button"
                 onClick={handleLogout}
                 className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer"
-                aria-label="Sign out"
+                aria-label={t("adminExtra.sidebar.signOut")}
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -367,7 +367,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
         <button
           onClick={toggleCollapse}
           className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200 cursor-pointer"
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={collapsed ? t("adminExtra.sidebar.expand") : t("adminExtra.sidebar.collapse")}
         >
           {collapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -529,7 +529,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
           <Link
             href="/admin/profile"
             className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#45BA50] to-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs hover:opacity-90 transition"
-            title="Profile"
+            title={t("adminExtra.common.profile")}
           >
             {getInitials(userEmail || adminName || "AD")}
           </Link>
@@ -570,7 +570,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
               <button
                 onClick={() => setTheme(isDark ? "light" : "dark")}
                 className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition cursor-pointer"
-                title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                title={isDark ? t("adminExtra.sidebar.toLight") : t("adminExtra.sidebar.toDark")}
               >
                 {isDark ? <Moon className="w-3.5 h-3.5 text-[#45BA50]" /> : <Sun className="w-3.5 h-3.5 text-amber-500" />}
               </button>
@@ -587,7 +587,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                   )}
                 >
                   <Sun className={cn("w-3.5 h-3.5", !isDark ? "text-amber-500" : "text-muted-foreground")} />
-                  <span>Light</span>
+                  <span>{t("adminExtra.sidebar.light")}</span>
                 </button>
                 <button
                   type="button"
@@ -600,7 +600,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                   )}
                 >
                   <Moon className={cn("w-3.5 h-3.5", isDark ? "text-[#45BA50]" : "text-muted-foreground")} />
-                  <span>Dark</span>
+                  <span>{t("adminExtra.sidebar.dark")}</span>
                 </button>
               </>
             )}

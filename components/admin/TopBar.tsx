@@ -363,7 +363,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent("admin-sidebar:toggle"))}
           className="lg:hidden inline-flex items-center justify-center w-8.5 h-8.5 rounded-lg border border-border bg-secondary/70 text-foreground hover:bg-secondary shrink-0 cursor-pointer"
-          aria-label="Open admin navigation"
+          aria-label={t("adminExtra.topbar.openNav")}
         >
           <Menu className="w-4 h-4" />
         </button>
@@ -412,7 +412,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
 
       <Dialog open={isCommandOpen} onOpenChange={setIsCommandOpen}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden bg-popover border-border">
-          <DialogTitle className="sr-only">Admin Command Palette</DialogTitle>
+          <DialogTitle className="sr-only">{t("adminExtra.topbar.commandPalette")}</DialogTitle>
           <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
             <Search className="w-4 h-4 text-muted-foreground shrink-0" />
             <input
@@ -441,7 +441,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
                   executeCommandItem(flattenedResults[selectedIndex]);
                 }
               }}
-              placeholder="Search queues, verification, reviews, categories, zones, or actions..."
+              placeholder={t("adminExtra.topbar.searchQueuesPh")}
               className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
             {searchQuery && (
@@ -479,7 +479,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
                       >
                         <span>{item.title}</span>
                         <span className="font-mono text-[10px] text-muted-foreground">
-                          {item.actionId === "new_note" ? "Action" : "Open ↵"}
+                          {item.actionId === "new_note" ? t("adminExtra.topbar.actionLabel") : `${t("adminExtra.topbar.openLabel")} ↵`}
                         </span>
                       </button>
                     );
@@ -494,7 +494,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
           </div>
 
           <div className="flex items-center justify-between border-t border-border bg-secondary/40 px-3.5 py-2 text-[10px] text-muted-foreground">
-            <span>↑ ↓ navigate · ↵ select · Esc close</span>
+            <span>↑ ↓ · ↵ · Esc</span>
             <span className="font-mono capitalize">{adminRole.replaceAll("_", " ")}</span>
           </div>
         </DialogContent>
@@ -533,7 +533,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
           size="icon"
           onClick={() => setIsCommandOpen(true)}
           className="sm:hidden h-8.5 w-8.5 border-border bg-card hover:bg-secondary shadow-2xs cursor-pointer shrink-0"
-          aria-label="Search queues and actions"
+          aria-label={t("adminExtra.topbar.searchAria")}
         >
           <Search className="w-3.5 h-3.5" />
         </Button>
@@ -646,7 +646,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
                 id="reportHeadline"
                 value={reportTitle}
                 onChange={(e) => setReportTitle(e.target.value)}
-                placeholder="Enter report headline"
+                placeholder={t("adminExtra.topbar.headlinePh")}
                 className="bg-secondary border-border text-xs"
               />
             </div>
@@ -659,14 +659,14 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Identity & Verification">Identity & Verification</SelectItem>
-                    <SelectItem value="Artisan Operations">Artisan Operations</SelectItem>
-                    <SelectItem value="Client Accounts">Client Accounts</SelectItem>
-                    <SelectItem value="Dispute Adjudication">Dispute Adjudication</SelectItem>
-                    <SelectItem value="Escrow & Settlements">Escrow & Settlements</SelectItem>
-                    <SelectItem value="User Support">User Support</SelectItem>
-                    <SelectItem value="Platform Governance">Platform Governance</SelectItem>
-                    <SelectItem value="Platform Operations">Platform Operations</SelectItem>
+                    <SelectItem value="Identity & Verification">{t("adminExtra.topbar.cat.identity")}</SelectItem>
+                    <SelectItem value="Artisan Operations">{t("adminExtra.topbar.cat.artisanOps")}</SelectItem>
+                    <SelectItem value="Client Accounts">{t("adminExtra.topbar.cat.clientAccounts")}</SelectItem>
+                    <SelectItem value="Dispute Adjudication">{t("adminExtra.topbar.cat.disputes")}</SelectItem>
+                    <SelectItem value="Escrow & Settlements">{t("adminExtra.topbar.cat.escrow")}</SelectItem>
+                    <SelectItem value="User Support">{t("adminExtra.topbar.cat.support")}</SelectItem>
+                    <SelectItem value="Platform Governance">{t("adminExtra.topbar.cat.governance")}</SelectItem>
+                    <SelectItem value="Platform Operations">{t("adminExtra.topbar.cat.ops")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -678,9 +678,9 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Routine">Routine Observation</SelectItem>
-                    <SelectItem value="Flagged">Flagged for Follow-up</SelectItem>
-                    <SelectItem value="Urgent">Urgent Action Item</SelectItem>
+                    <SelectItem value="Routine">{t("adminExtra.topbar.prio.routine")}</SelectItem>
+                    <SelectItem value="Flagged">{t("adminExtra.topbar.prio.flagged")}</SelectItem>
+                    <SelectItem value="Urgent">{t("adminExtra.topbar.prio.urgent")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

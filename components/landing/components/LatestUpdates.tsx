@@ -94,7 +94,7 @@ export const LatestUpdates: React.FC<LatestUpdatesProps> = ({ onFindWorker }) =>
               {/* Problem */}
               <div>
                 <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.15em] text-white/50 block mb-0.5 sm:mb-1 font-bold">
-                  Problem
+                  {t.latestUpdates.problemLabel}
                 </span>
                 <p className="text-xs sm:text-sm text-white/75 leading-relaxed font-normal line-clamp-2 sm:line-clamp-none">
                   {card.problem}
@@ -104,7 +104,7 @@ export const LatestUpdates: React.FC<LatestUpdatesProps> = ({ onFindWorker }) =>
               {/* Solution (Main Headline) */}
               <div>
                 <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.15em] text-[#00E575] block mb-0.5 sm:mb-1 font-bold">
-                  Solution
+                  {t.latestUpdates.solutionLabel}
                 </span>
                 <h3 className="font-sans text-base xs:text-lg sm:text-xl font-bold text-white leading-snug drop-shadow-md">
                   {card.solution}
@@ -114,7 +114,7 @@ export const LatestUpdates: React.FC<LatestUpdatesProps> = ({ onFindWorker }) =>
               {/* Benefit */}
               <div>
                 <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.15em] text-white/50 block mb-0.5 sm:mb-1 font-bold">
-                  Benefit
+                  {t.latestUpdates.benefitLabel}
                 </span>
                 <p className="text-xs sm:text-sm font-medium text-white/90 leading-relaxed drop-shadow-sm line-clamp-1 sm:line-clamp-none">
                   {card.benefit}
@@ -130,11 +130,11 @@ export const LatestUpdates: React.FC<LatestUpdatesProps> = ({ onFindWorker }) =>
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-bold text-white uppercase tracking-wider transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <ArrowUpRight size={13} className="text-white" />
-                <span>Find Solution</span>
+                <span>{t.latestUpdates.findSolution}</span>
               </button>
 
               <span className="text-[10px] sm:text-[11px] font-mono text-white/45">
-                DireSkill Verified
+                {t.latestUpdates.verifiedBadge}
               </span>
             </div>
           </motion.div>

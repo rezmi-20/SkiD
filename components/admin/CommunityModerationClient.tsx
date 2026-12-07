@@ -33,13 +33,13 @@ export function CommunityModerationClient({ initialPosts, canModerate }: Props) 
   const handleToggleRemove = async (postId: string, currentRemoved: boolean) => {
     const nextStatus = !currentRemoved;
     const reason = await promptDialog({
-      title: nextStatus ? "Hide Community Post" : "Restore Community Post",
-      description: "Reason is required to moderate content.",
-      placeholder: nextStatus ? "Reason for hiding post..." : "Reason for restoring post...",
-      confirmLabel: nextStatus ? "Hide Post" : "Restore Post",
+      title: nextStatus ? t("adminExtra.comm.hideTitle") : t("adminExtra.comm.restoreTitle"),
+      description: t("adminExtra.comm.reasonReq"),
+      placeholder: nextStatus ? t("adminExtra.comm.hidePh") : t("adminExtra.comm.restorePh"),
+      confirmLabel: nextStatus ? t("adminExtra.comm.hideConfirm") : t("adminExtra.comm.restoreConfirm"),
       variant: nextStatus ? "danger" : "primary",
       required: true,
-      requiredError: "Reason is required to moderate content.",
+      requiredError: t("adminExtra.comm.reasonReq"),
     });
     if (!reason) return;
 
@@ -49,9 +49,9 @@ export function CommunityModerationClient({ initialPosts, canModerate }: Props) 
         setPosts((prev) =>
           prev.map((p) => (p.id === postId ? { ...p, isRemoved: nextStatus } : p))
         );
-        toast.success(nextStatus ? "Post hidden from feed." : "Post restored.");
+        toast.success(nextStatus ? t("adminExtra.comm.hiddenToast") : t("adminExtra.comm.restoredToast"));
       } else {
-        toast.error(res.error || "Failed to update post status.");
+        toast.error(res.error || t("adminExtra.comm.updateErr"));
       }
     });
   };
@@ -265,7 +265,7 @@ export function CommunityModerationClient({ initialPosts, canModerate }: Props) 
                           )}
                         </button>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground">Read only</span>
+                        <span className="text-[10px] text-muted-foreground">{t("adminExtra.common.readOnly")}</span>
                       )}
                     </td>
                   </tr>

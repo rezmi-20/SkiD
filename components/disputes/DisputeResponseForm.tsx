@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { useLanguage } from "@/context/LanguageContext";
 
 type Props = {
   responseId: string;
@@ -9,6 +10,7 @@ type Props = {
 };
 
 function SubmitButton({ locked }: { locked: boolean }) {
+  const { t } = useLanguage();
   const { pending } = useFormStatus();
   const disabled = pending || locked;
 
@@ -17,7 +19,7 @@ function SubmitButton({ locked }: { locked: boolean }) {
       disabled={disabled}
       className="h-10 rounded-lg bg-primary px-4 text-xs font-black uppercase tracking-widest text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {disabled ? "Submitting..." : "Submit Response"}
+      {disabled ? t("disputes.response.submitting") : t("disputes.response.submit")}
     </button>
   );
 }

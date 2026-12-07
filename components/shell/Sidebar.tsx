@@ -44,32 +44,32 @@ interface NavItem {
 }
 
 interface NavGroup {
-  label: string;
+  labelKey: TranslationKey;
   items: NavItem[];
 }
 
 const CLIENT_GROUPS: NavGroup[] = [
   {
-    label: "Main",
+    labelKey: "nav.group.main",
     items: [
       { key: "nav.dashboard", label: "Dashboard", href: "/client/dashboard", icon: <LayoutDashboard size={18} /> },
       { key: "nav.discover", label: "Find Workers", href: "/client/search", icon: <Search size={18} /> },
     ],
   },
   {
-    label: "Workspace",
+    labelKey: "nav.group.workspace",
     items: [
       { key: "nav.contracts", label: "Contracts", href: "/client/contracts", icon: <FileText size={18} /> },
       { key: "nav.payments", label: "Payments", href: "/client/payments", icon: <CreditCard size={18} /> },
       { key: "nav.disputes", label: "Disputes", href: "/client/disputes", icon: <Scale size={18} /> },
-      { key: "nav.appeals" as any, label: "Appeals", href: "/client/appeals", icon: <Gavel size={18} /> },
+      { key: "nav.appeals", label: "Appeals", href: "/client/appeals", icon: <Gavel size={18} /> },
       { key: "nav.support", label: "Support", href: "/client/support", icon: <LifeBuoy size={18} /> },
       { key: "nav.chat", label: "Messages", href: "/client/messages", icon: <MessageSquare size={18} /> },
       { key: "nav.feed", label: "Community", href: "/client/community", icon: <Users size={18} /> },
     ],
   },
   {
-    label: "Account",
+    labelKey: "nav.group.account",
     items: [
       { key: "nav.profile", label: "Profile", href: "/client/profile", icon: <User size={18} /> },
     ],
@@ -78,26 +78,26 @@ const CLIENT_GROUPS: NavGroup[] = [
 
 const WORKER_GROUPS: NavGroup[] = [
   {
-    label: "Main",
+    labelKey: "nav.group.main",
     items: [
       { key: "nav.dashboard", label: "Dashboard", href: "/worker/dashboard", icon: <LayoutDashboard size={18} /> },
       { key: "nav.mygigs", label: "My Gigs", href: "/worker/gigs", icon: <Briefcase size={18} /> },
     ],
   },
   {
-    label: "Workspace",
+    labelKey: "nav.group.workspace",
     items: [
       { key: "nav.contracts", label: "Contracts", href: "/worker/contracts", icon: <FileText size={18} /> },
       { key: "nav.earnings", label: "Earnings", href: "/worker/earnings", icon: <Wallet size={18} /> },
       { key: "nav.disputes", label: "Disputes", href: "/worker/disputes", icon: <Scale size={18} /> },
-      { key: "nav.appeals" as any, label: "Appeals", href: "/worker/appeals", icon: <Gavel size={18} /> },
+      { key: "nav.appeals", label: "Appeals", href: "/worker/appeals", icon: <Gavel size={18} /> },
       { key: "nav.support", label: "Support", href: "/worker/support", icon: <LifeBuoy size={18} /> },
       { key: "nav.chat", label: "Messages", href: "/worker/messages", icon: <MessageSquare size={18} /> },
       { key: "nav.feed", label: "Community", href: "/worker/community", icon: <Users size={18} /> },
     ],
   },
   {
-    label: "Account",
+    labelKey: "nav.group.account",
     items: [
       { key: "nav.profile", label: "Profile", href: "/worker/profile", icon: <User size={18} /> },
     ],
@@ -186,11 +186,11 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
         {/* ── Nav Groups ── */}
         <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 px-2 no-scrollbar space-y-3">
           {groups.map((group, gi) => (
-            <div key={group.label} className={cn("space-y-1", gi > 0 && "pt-1")}>
+            <div key={group.labelKey} className={cn("space-y-1", gi > 0 && "pt-1")}>
               {/* Group label — only shown expanded */}
               {!collapsed && (
                 <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                  {group.label}
+                  {t(group.labelKey)}
                 </p>
               )}
               {collapsed && gi > 0 && (
@@ -299,10 +299,10 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
             {!collapsed && (
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-sidebar-foreground truncate">
-                  {userEmail?.split("@")[0] || "User"}
+                  {userEmail?.split("@")[0] || t("common.user")}
                 </p>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#45BA50]/15 text-[#45BA50] capitalize">
-                  {role}
+                  {role === "worker" ? t("common.role.worker") : t("common.role.client")}
                 </span>
               </div>
             )}

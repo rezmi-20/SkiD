@@ -40,8 +40,8 @@ export default function Footer({
               {t?.footer?.tagline || "Dire Dawa's verified skilled labor marketplace connecting homeowners and businesses with accredited artisans."}
             </p>
             <div className="text-xs text-white/40">
-              A Dire Dawa University Project<br />
-              <strong className="text-white/70">ICT Department Innovation Lab</strong>
+              {language === 'አማ' ? 'የድሬዳዋ ዩኒቨርሲቲ ፕሮጀክት' : language === 'ORO' ? 'Pirojektii Yuunivarsiitii Dirre Dhawaa' : 'A Dire Dawa University Project'}<br />
+              <strong className="text-white/70">{language === 'አማ' ? 'የICT ትምህርት ክፍል ኢኖቬሽን ላብ' : language === 'ORO' ? 'Laabii Kalaqa Kutaa Barnootaa ICT' : 'ICT Department Innovation Lab'}</strong>
             </div>
 
             <div className="flex gap-4">
@@ -142,7 +142,7 @@ export default function Footer({
           {/* Language Selection Column */}
           <div>
             <h4 className="font-sans text-white mb-6 uppercase tracking-widest text-[10px] font-bold">
-              Language
+              {language === 'አማ' ? 'ቋንቋ' : language === 'ORO' ? 'Afaan' : 'Language'}
             </h4>
             <ul className="flex flex-col gap-4 text-[15px]">
               <li>
@@ -185,26 +185,30 @@ export default function Footer({
         {/* Bottom Bar matching exact layout */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="font-sans text-[11px] text-white/40 text-center md:text-left">
-            © 2026 DireSkill. A Dire Dawa University Project. Compliant with Ethiopian Labour Proclamation 1156/2019.
+            {language === 'አማ'
+              ? '© 2026 DireSkill። የድሬዳዋ ዩኒቨርሲቲ ፕሮጀክት። ከኢትዮጵያ የሥራ አዋጅ 1156/2019 ጋር የሚስማማ።'
+              : language === 'ORO'
+              ? '© 2026 DireSkill. Pirojektii Yuunivarsiitii Dirre Dhawaa. Labsii Hojii Itoophiyaa 1156/2019 wajjin kan walsimu.'
+              : '© 2026 DireSkill. A Dire Dawa University Project. Compliant with Ethiopian Labour Proclamation 1156/2019.'}
           </p>
           <div className="flex flex-wrap justify-center md:justify-end gap-x-6 gap-y-2">
             <Link
               href="/privacy"
               className="font-sans text-[11px] text-white/40 hover:text-white cursor-pointer transition-colors"
             >
-              Privacy Policy
+              {language === 'አማ' ? 'የግላዊነት ፖሊሲ' : language === 'ORO' ? 'Imaammata Iccitii' : 'Privacy Policy'}
             </Link>
             <Link
               href="/terms"
               className="font-sans text-[11px] text-white/40 hover:text-white cursor-pointer transition-colors"
             >
-              Terms of Service
+              {language === 'አማ' ? 'የአገልግሎት ውሎች' : language === 'ORO' ? 'Waliigaltee Tajaajilaa' : 'Terms of Service'}
             </Link>
             <Link
               href="/cookies"
               className="font-sans text-[11px] text-white/40 hover:text-white cursor-pointer transition-colors"
             >
-              Cookie Policy
+              {language === 'አማ' ? 'የኩኪ ፖሊሲ' : language === 'ORO' ? 'Imaammata Kuukii' : 'Cookie Policy'}
             </Link>
             <button
               type="button"
@@ -215,7 +219,7 @@ export default function Footer({
               }}
               className="font-sans text-[11px] text-white/40 hover:text-white cursor-pointer transition-colors"
             >
-              Cookie Settings
+              {language === 'አማ' ? 'የኩኪ ቅንብሮች' : language === 'ORO' ? 'Qindaa’ina Kuukii' : 'Cookie Settings'}
             </button>
           </div>
         </div>

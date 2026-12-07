@@ -13,6 +13,7 @@ import {
   RiFolderUploadLine,
   RiInformationLine,
 } from "@remixicon/react";
+import { useLanguage } from "@/context/LanguageContext";
 import { cx } from "@/utils/cx";
 
 const DEMO_ELIGIBLE_JOBS = [
@@ -30,6 +31,7 @@ export default function DisputeCreateForm({
   role: "client" | "worker";
   initialJobId?: string;
 }) {
+  const { t, tEnum } = useLanguage();
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -73,7 +75,7 @@ export default function DisputeCreateForm({
         router.push(`/${role}/disputes/${result.disputeId}`);
         return;
       }
-      setMessage(result.error || "Could not create dispute.");
+      setMessage(result.error || t("disputes.form.createError"));
     });
   }
 
@@ -84,11 +86,11 @@ export default function DisputeCreateForm({
           <div className="flex items-center gap-2">
             <RiInformationLine className="size-4 text-accent-600 shrink-0" />
             <span>
-              Showing preview eligible jobs. Submitting will open the interactive dispute inspection view.
+              {t("disputes.form.previewBanner")}
             </span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-600 text-white shrink-0">
-            Preview Mode
+            {t("common.previewMode")}
           </span>
         </div>
       )}
@@ -101,7 +103,7 @@ export default function DisputeCreateForm({
           <div className="flex items-start gap-3 rounded-2xl border border-chart-5/30 bg-chart-5/10 p-4 text-caption-1-semibold text-chart-5">
             <RiAlertLine className="size-5 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">Submission Notice</p>
+              <p className="font-bold">{t("disputes.form.submissionNotice")}</p>
               <p className="text-body-2-regular mt-0.5">{message}</p>
             </div>
           </div>
@@ -111,9 +113,9 @@ export default function DisputeCreateForm({
         <div className="flex items-start gap-3 rounded-2xl border border-chart-4/30 bg-chart-4/10 p-4 text-text-primary">
           <RiShieldFlashLine className="size-5 text-chart-4 shrink-0 mt-0.5" />
           <div className="space-y-1 text-caption-1-semibold">
-            <p className="font-bold">Milestone Protection Safe Harbour</p>
+            <p className="font-bold">{t("disputes.form.safeHarbourTitle")}</p>
             <p className="text-body-2-regular text-text-secondary leading-relaxed">
-              Opening a dispute case immediately halts milestone payout releases without penalty. Both client and worker can submit photos, message logs, and technical receipts for independent mediation.
+              {t("disputes.form.safeHarbourDesc")}
             </p>
           </div>
         </div>
@@ -121,7 +123,7 @@ export default function DisputeCreateForm({
         {/* Eligible Job Select */}
         <div className="space-y-1.5">
           <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-            Related Job or Contract *
+            {t("disputes.form.relatedJob")}
           </label>
           <select
             name="jobId"
@@ -129,11 +131,11 @@ export default function DisputeCreateForm({
             defaultValue={initialJobId || activeJobs[0]?.id || ""}
             className="w-full rounded-xl border border-border-button-default bg-background-secondary-default p-3.5 text-body-medium text-text-primary focus:border-accent-500 focus:outline-none transition-colors"
           >
-            <option value="">Select contract or job</option>
+            <option value="">{t("disputes.form.selectJob")}</option>
             {activeJobs.map((job) => (
               <option key={job.id} value={job.id} disabled={job.has_active_dispute}>
-                {job.title} · Status: {job.status}
-                {job.has_active_dispute ? " (Active dispute already in progress)" : ""}
+                {job.title} · {t("disputes.form.statusLabel")} {tEnum("enum.status", job.status)}
+                {job.has_active_dispute ? ` ${t("disputes.form.activeDisputeTag")}` : ""}
               </option>
             ))}
           </select>
@@ -143,7 +145,7 @@ export default function DisputeCreateForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-              Dispute Category *
+              {t("disputes.form.category")}
             </label>
             <select
               name="category"
@@ -152,7 +154,7 @@ export default function DisputeCreateForm({
             >
               {DISPUTE_CATEGORIES.map((value) => (
                 <option key={value} value={value}>
-                  {value.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                  {tEnum("disputes.cat", value)}
                 </option>
               ))}
             </select>
@@ -160,7 +162,7 @@ export default function DisputeCreateForm({
 
           <div className="space-y-1.5">
             <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-              Requested Resolution *
+              {t("disputes.form.requestedResolution")}
             </label>
             <select
               name="requestedResolution"
@@ -169,7 +171,7 @@ export default function DisputeCreateForm({
             >
               {DISPUTE_REQUESTED_RESOLUTIONS.map((value) => (
                 <option key={value} value={value}>
-                  {value.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                  {tEnum("disputes.res", value)}
                 </option>
               ))}
             </select>
@@ -179,13 +181,13 @@ export default function DisputeCreateForm({
         {/* Short Summary Title */}
         <div className="space-y-1.5">
           <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-            Case Summary Title *
+            {t("disputes.form.caseSummaryTitle")}
           </label>
           <input
             name="title"
             required
             maxLength={160}
-            placeholder="e.g. Incomplete installation of bathroom fixtures and drain leakage"
+            placeholder={t("disputes.form.caseSummaryPlaceholder")}
             className="w-full rounded-xl border border-border-button-default bg-background-secondary-default px-4 py-3 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
           />
         </div>
@@ -193,13 +195,13 @@ export default function DisputeCreateForm({
         {/* Detailed Explanation */}
         <div className="space-y-1.5">
           <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-            Factual Description & Timeline *
+            {t("disputes.form.description")}
           </label>
           <textarea
             name="description"
             required
             rows={5}
-            placeholder="Describe what occurred, dates, contract deliverables missed, and any prior communication with the other party..."
+            placeholder={t("disputes.form.descriptionPlaceholder")}
             className="w-full rounded-xl border border-border-button-default bg-background-secondary-default p-4 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors leading-relaxed"
           />
         </div>
@@ -209,35 +211,35 @@ export default function DisputeCreateForm({
           <div className="flex items-center gap-2">
             <RiFolderUploadLine className="size-4 text-accent-600" />
             <span className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-              Initial Evidence Attachment (Optional)
+              {t("disputes.form.initialEvidence")}
             </span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-text-tertiary">Evidence URL</label>
+              <label className="text-[11px] font-bold uppercase text-text-tertiary">{t("disputes.form.evidenceUrl")}</label>
               <input
                 name="evidenceUrl"
-                placeholder="https://... (or image URL)"
+                placeholder={t("disputes.form.evidenceUrlPlaceholder")}
                 className="w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 text-caption-1-semibold text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase text-text-tertiary">Format</label>
+              <label className="text-[11px] font-bold uppercase text-text-tertiary">{t("disputes.form.format")}</label>
               <select
                 name="evidenceMime"
                 className="w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 text-caption-1-semibold text-text-primary focus:border-accent-500 focus:outline-none"
               >
-                <option value="image/png">PNG Photo</option>
-                <option value="image/jpeg">JPEG Photo</option>
-                <option value="image/webp">WEBP Image</option>
-                <option value="application/pdf">PDF Contract / Doc</option>
+                <option value="image/png">{t("disputes.form.formatPng")}</option>
+                <option value="image/jpeg">{t("disputes.form.formatJpeg")}</option>
+                <option value="image/webp">{t("disputes.form.formatWebp")}</option>
+                <option value="application/pdf">{t("disputes.form.formatPdf")}</option>
               </select>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase text-text-tertiary">Approx Size</label>
+              <label className="text-[11px] font-bold uppercase text-text-tertiary">{t("disputes.form.approxSize")}</label>
               <input
                 name="evidenceSize"
                 type="number"
@@ -256,7 +258,7 @@ export default function DisputeCreateForm({
             onClick={() => router.back()}
             className="rounded-xl border border-border-button-default px-5 py-3 text-caption-1-semibold font-bold text-text-secondary hover:text-text-primary transition"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
@@ -264,7 +266,7 @@ export default function DisputeCreateForm({
             className="inline-flex items-center gap-2 rounded-xl bg-accent-600 px-6 py-3 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-98 transition disabled:opacity-50"
           >
             <RiScales3Line className="size-4" />
-            <span>{isPending ? "Recording on Ledger..." : "Open Dispute Case"}</span>
+            <span>{isPending ? t("disputes.form.submitting") : t("disputes.form.submit")}</span>
           </button>
         </div>
       </form>

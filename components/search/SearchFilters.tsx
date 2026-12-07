@@ -31,12 +31,12 @@ interface SearchFiltersProps {
 
 // 5 Active Trades strictly (No coming soon trades)
 const CATEGORIES = [
-  { label: "All Trades", value: "", icon: RiAppsLine, color: "text-text-primary" },
-  { label: "Electrical", value: "electrical", icon: RiFlashlightFill, color: "text-amber-500" },
-  { label: "Plumber", value: "plumbing", icon: RiDropFill, color: "text-blue-500" },
-  { label: "Painter", value: "painting", icon: RiPaintBrushFill, color: "text-pink-500" },
-  { label: "House Finishing", value: "house_finishing", icon: RiHomeGearFill, color: "text-emerald-500" },
-  { label: "Satellite Dish", value: "satellite_dish", icon: RiBroadcastFill, color: "text-cyan-500" },
+  { labelKey: "search.trade.all" as const, value: "", icon: RiAppsLine, color: "text-text-primary" },
+  { labelKey: "search.trade.electrical" as const, value: "electrical", icon: RiFlashlightFill, color: "text-amber-500" },
+  { labelKey: "search.trade.plumbing" as const, value: "plumbing", icon: RiDropFill, color: "text-blue-500" },
+  { labelKey: "search.trade.painting" as const, value: "painting", icon: RiPaintBrushFill, color: "text-pink-500" },
+  { labelKey: "search.trade.finishing" as const, value: "house_finishing", icon: RiHomeGearFill, color: "text-emerald-500" },
+  { labelKey: "search.trade.satellite" as const, value: "satellite_dish", icon: RiBroadcastFill, color: "text-cyan-500" },
 ];
 
 const KEBELES = [
@@ -50,10 +50,16 @@ const KEBELES = [
 ];
 
 const RATING_PRESETS = [
-  { label: "Any Rating", value: 0 },
-  { label: "3.5+ ★", value: 3.5 },
-  { label: "4.0+ ★", value: 4.0 },
-  { label: "4.5+ ★", value: 4.5 },
+  { labelKey: "search.ratingAny" as const, label: "", value: 0 },
+  { labelKey: null, label: "3.5+ ★", value: 3.5 },
+  { labelKey: null, label: "4.0+ ★", value: 4.0 },
+  { labelKey: null, label: "4.5+ ★", value: 4.5 },
+];
+
+const SORT_OPTIONS = [
+  { value: "Nearest" as const, labelKey: "search.sortNearest" as const },
+  { value: "Highest Rated" as const, labelKey: "search.sortHighestRated" as const },
+  { value: "Most Reviewed" as const, labelKey: "search.sortMostReviewed" as const },
 ];
 
 const DISTANCE_PRESETS = [5, 10, 25, 50];
@@ -102,7 +108,7 @@ export default function SearchFilters({
               {t("search.refine") || "Filter Artisans"}
             </h3>
             <p className="text-caption-1-semibold text-text-tertiary">
-              {resultsCount} {t("search.found") || "pros"} matching criteria
+              {t("search.matchingCriteria", { count: resultsCount })}
             </p>
           </div>
         </div>
@@ -110,14 +116,14 @@ export default function SearchFilters({
         <div className="flex items-center gap-2">
           {activeCount > 0 && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#134e27] text-[#a4fe47] border border-[#45BA50]/30">
-              {activeCount} active
+              {t("search.activeCount", { count: activeCount })}
             </span>
           )}
           {onClose && (
             <button
               onClick={onClose}
               className="h-8 w-8 rounded-lg bg-background-tertiary-default text-text-secondary hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
-              title="Close Filters"
+              title={t("search.closeFilters")}
             >
               <RiCloseLine className="w-4 h-4" />
             </button>
@@ -129,14 +135,14 @@ export default function SearchFilters({
       <div className="space-y-2">
         <div className="flex items-center justify-between text-caption-1-semibold text-text-tertiary font-bold uppercase tracking-wider">
           <span className="flex items-center gap-1.5">
-            <RiMapPinLine className="w-3.5 h-3.5 text-[#45BA50]" /> Kebele / Neighborhood
+            <RiMapPinLine className="w-3.5 h-3.5 text-[#45BA50]" /> {t("search.kebeleNeighborhood")}
           </span>
           {filters.neighborhood && filters.neighborhood !== "All Dire Dawa" && (
             <button
               onClick={() => setFilters(f => ({ ...f, neighborhood: "All Dire Dawa" }))}
               className="text-[10px] text-[#45BA50] hover:underline font-bold"
             >
-              Reset
+              {t("search.reset")}
             </button>
           )}
         </div>
@@ -155,7 +161,7 @@ export default function SearchFilters({
                     : "bg-background-primary-default border-border-button-default text-text-secondary hover:bg-background-tertiary-default"
                 )}
               >
-                {nh}
+                {nh === "All Dire Dawa" ? t("search.allDireDawa") : nh}
               </button>
             );
           })}
@@ -166,14 +172,14 @@ export default function SearchFilters({
       <div className="space-y-2 pt-1 border-t border-separator-border">
         <div className="flex items-center justify-between text-caption-1-semibold text-text-tertiary font-bold uppercase tracking-wider">
           <span className="flex items-center gap-1.5">
-            <RiAppsLine className="w-3.5 h-3.5 text-[#45BA50]" /> Active Trade
+            <RiAppsLine className="w-3.5 h-3.5 text-[#45BA50]" /> {t("search.activeTrade")}
           </span>
           {filters.category && (
             <button
               onClick={() => setFilters(f => ({ ...f, category: "" }))}
               className="text-[10px] text-[#45BA50] hover:underline font-bold"
             >
-              Reset
+              {t("search.reset")}
             </button>
           )}
         </div>
@@ -183,7 +189,7 @@ export default function SearchFilters({
             const isSelected = (!filters.category && cat.value === "") || filters.category === cat.value;
             return (
               <button
-                key={cat.label}
+                key={cat.value || "all"}
                 type="button"
                 onClick={() => setFilters(f => ({ ...f, category: cat.value }))}
                 className={cx(
@@ -194,7 +200,7 @@ export default function SearchFilters({
                 )}
               >
                 <Icon className={cx("w-4 h-4 shrink-0", isSelected ? "text-white" : cat.color)} />
-                <span className="truncate">{cat.label}</span>
+                <span className="truncate">{t(cat.labelKey)}</span>
               </button>
             );
           })}
@@ -211,15 +217,15 @@ export default function SearchFilters({
             <RiShieldCheckFill className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-body-medium font-bold text-text-primary leading-tight">Verified Artisans Only</p>
-            <p className="text-caption-1-semibold text-text-tertiary truncate">Kebele & Fayda ID verified</p>
+            <p className="text-body-medium font-bold text-text-primary leading-tight">{t("search.verifiedOnlyTitle")}</p>
+            <p className="text-caption-1-semibold text-text-tertiary truncate">{t("search.kebeleFayda")}</p>
           </div>
         </div>
 
         <Switch
           isSelected={Boolean(filters.verifiedOnly)}
           onChange={(checked) => setFilters(f => ({ ...f, verifiedOnly: checked }))}
-          aria-label="Toggle Verified Artisans Only"
+          aria-label={t("search.verifiedOnlyTitle")}
         />
       </div>
 
@@ -227,10 +233,10 @@ export default function SearchFilters({
       <div className="space-y-2 pt-1 border-t border-separator-border">
         <div className="flex items-center justify-between text-caption-1-semibold text-text-tertiary font-bold uppercase tracking-wider">
           <span className="flex items-center gap-1.5">
-            <RiStarFill className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> Minimum Rating
+            <RiStarFill className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t("search.minRating")}
           </span>
           <span className="font-black text-amber-500 text-xs">
-            {filters.minRating > 0 ? `${filters.minRating.toFixed(1)} ★` : "Any"}
+            {filters.minRating > 0 ? `${filters.minRating.toFixed(1)} ★` : t("search.ratingAnyShort")}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
@@ -238,7 +244,7 @@ export default function SearchFilters({
             const isSelected = (filters.minRating || 0) === preset.value;
             return (
               <button
-                key={preset.label}
+                key={preset.value}
                 type="button"
                 onClick={() => setFilters(f => ({ ...f, minRating: preset.value }))}
                 className={cx(
@@ -248,7 +254,7 @@ export default function SearchFilters({
                     : "bg-background-primary-default border-border-button-default text-text-primary hover:bg-background-tertiary-default"
                 )}
               >
-                {preset.label}
+                {preset.labelKey ? t(preset.labelKey) : preset.label}
               </button>
             );
           })}
@@ -259,7 +265,7 @@ export default function SearchFilters({
       <div className="space-y-2 pt-1 border-t border-separator-border">
         <div className="flex items-center justify-between text-caption-1-semibold text-text-tertiary font-bold uppercase tracking-wider">
           <span className="flex items-center gap-1.5">
-            <RiCompassLine className="w-3.5 h-3.5 text-[#45BA50]" /> Maximum Distance
+            <RiCompassLine className="w-3.5 h-3.5 text-[#45BA50]" /> {t("search.maxDistance")}
           </span>
           <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-[#134e27] text-[#a4fe47] border border-[#45BA50]/30">
             {filters.maxDistance || 50} km
@@ -294,15 +300,15 @@ export default function SearchFilters({
 
       {/* ── Sort By Selection ── */}
       <div className="space-y-2 pt-1 border-t border-separator-border">
-        <p className="text-caption-1-semibold text-text-tertiary font-bold uppercase tracking-wider">Sort Results</p>
+        <p className="text-caption-1-semibold text-text-tertiary font-bold uppercase tracking-wider">{t("search.sortResults")}</p>
         <div className="grid grid-cols-3 gap-1.5">
-          {(["Nearest", "Highest Rated", "Most Reviewed"] as const).map((opt) => {
-            const isSelected = (filters.sortBy || "Nearest") === opt;
+          {SORT_OPTIONS.map((opt) => {
+            const isSelected = (filters.sortBy || "Nearest") === opt.value;
             return (
               <button
-                key={opt}
+                key={opt.value}
                 type="button"
-                onClick={() => setFilters(f => ({ ...f, sortBy: opt }))}
+                onClick={() => setFilters(f => ({ ...f, sortBy: opt.value }))}
                 className={cx(
                   "py-1.5 px-2 rounded-lg text-[10px] font-bold border text-center transition-all active:scale-95 truncate",
                   isSelected
@@ -310,7 +316,7 @@ export default function SearchFilters({
                     : "bg-background-primary-default border-border-button-default text-text-secondary hover:bg-background-tertiary-default"
                 )}
               >
-                {opt}
+                {t(opt.labelKey)}
               </button>
             );
           })}
@@ -324,7 +330,7 @@ export default function SearchFilters({
           className="h-10 px-3.5 rounded-xl border border-border-button-default bg-background-primary-default hover:bg-background-tertiary-default text-text-primary text-xs font-bold inline-flex items-center gap-1.5 transition-colors active:scale-95"
         >
           <RiRestartLine className="w-3.5 h-3.5" />
-          <span>Reset</span>
+          <span>{t("search.reset")}</span>
         </button>
 
         {onApply ? (
@@ -332,11 +338,11 @@ export default function SearchFilters({
             onClick={onApply}
             className="flex-1 h-10 px-4 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
           >
-            Apply Filters ({resultsCount} Pros)
+            {t("search.applyFiltersPros", { count: resultsCount })}
           </button>
         ) : (
           <div className="flex-1 text-end text-caption-1-semibold text-text-tertiary">
-            {resultsCount} matching pros
+            {t("search.matchingPros", { count: resultsCount })}
           </div>
         )}
       </div>

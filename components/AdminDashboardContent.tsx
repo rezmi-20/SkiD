@@ -47,7 +47,7 @@ export default function AdminDashboardContent({
       const result = await toggleWorkerVerification(userId, approve);
       if (result.success) {
         setWorkers(prev => prev.filter(w => w.user_id !== userId));
-        toast.success(approve ? "Worker verification approved." : "Worker verification updated.");
+        toast.success(approve ? t("adminExtra.dash.approvedToast") : t("adminExtra.dash.updatedToast"));
       } else {
         toast.error(t("admin.dashboard.updateStatusFailed" as any));
       }
@@ -192,9 +192,9 @@ export default function AdminDashboardContent({
                                 {w.has_document ? (
                                   <Link href={`/admin/verify/${w.user_id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 px-3 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high">
                                     <span className="material-symbols-outlined text-[16px]">lock</span>
-                                    Protected
+                                    {t("adminExtra.dash.protected")}
                                   </Link>
-                                ) : <span className="text-xs text-on-surface-variant">No document</span>}
+                                ) : <span className="text-xs text-on-surface-variant">{t("adminExtra.common.noDocument")}</span>}
                               </td>
                               <td className="p-6 text-right">
                                 <div className="flex items-center justify-end gap-2">

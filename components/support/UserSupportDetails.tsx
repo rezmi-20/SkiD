@@ -19,6 +19,7 @@ import { reopenSupportTicket, submitSupportReply } from "@/lib/actions/support";
 import { playNotificationSound } from "@/lib/sound";
 import { DEMO_SUPPORT_TICKET } from "@/lib/mock-support";
 import { cx } from "@/utils/cx";
+import { useLanguage } from "@/context/LanguageContext";
 
 function formatDate(value: unknown) {
   if (!value) return "Not recorded";
@@ -39,6 +40,7 @@ export default function UserSupportDetails({
   role: "client" | "worker";
   isDemoMode?: boolean;
 }) {
+  const { t, tEnum } = useLanguage();
   const activeData = data || DEMO_SUPPORT_TICKET;
   const { ticket, messages = [], attachments = [] } = activeData;
   const [messagesList, setMessagesList] = useState<any[]>(messages || []);
@@ -128,8 +130,8 @@ export default function UserSupportDetails({
           {
             id: `reply-${Date.now()}`,
             actor_type: "staff",
-            message: "Thank you for the update! Our desk has noted your comments and verified the milestone status.",
-            content: "Thank you for the update! Our desk has noted your comments and verified the milestone status.",
+            message: t("support.details.demoStaffReply"),
+            content: t("support.details.demoStaffReply"),
             created_at: new Date().toISOString(),
           },
         ]);
@@ -142,10 +144,10 @@ export default function UserSupportDetails({
       try {
         const result = await submitSupportReply(ticket.id, text);
         if (!result.success) {
-          setError(result.error || "Could not send reply.");
+          setError(result.error || t("support.details.errReply"));
         }
       } catch (err: any) {
-        setError(err.message || "An unexpected error occurred.");
+        setError(err.message || t("support.details.errUnexpected"));
       }
     });
   };
@@ -166,14 +168,14 @@ export default function UserSupportDetails({
       try {
         const result = await reopenSupportTicket(ticket.id, reopenReason.trim());
         if (!result.success) {
-          setError(result.error || "Could not reopen ticket.");
+          setError(result.error || t("support.details.errReopen"));
           return;
         }
         setShowReopen(false);
         setReopenReason("");
         setCurrentStatus("open");
       } catch (err: any) {
-        setError(err.message || "An unexpected error occurred.");
+        setError(err.message || t("support.details.errUnexpected"));
       }
     });
   };
@@ -184,10 +186,10 @@ export default function UserSupportDetails({
         <div className="rounded-2xl border border-accent-500/30 bg-accent-500/10 p-3.5 flex items-center justify-between gap-3 text-caption-1-semibold text-text-primary">
           <div className="flex items-center gap-2">
             <RiInformationLine className="size-4 text-accent-600 shrink-0" />
-            <span>Preview Mode: Live support messaging preview with automated desk simulation.</span>
+            <span>{t("support.details.previewDesc")}</span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-600 text-white shrink-0">
-            Preview Active
+            {t("common.previewActive")}
           </span>
         </div>
       )}
@@ -199,7 +201,7 @@ export default function UserSupportDetails({
           className="inline-flex items-center gap-1.5 text-caption-1-semibold text-text-secondary hover:text-text-primary mb-3"
         >
           <RiArrowLeftLine className="size-4" />
-          <span>Back to tickets</span>
+          <span>{t("support.details.back")}</span>
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -215,10 +217,10 @@ export default function UserSupportDetails({
                     : "border-chart-4/30 bg-chart-4/10 text-chart-4"
                 )}
               >
-                {String(currentStatus).replaceAll("_", " ")}
+                {tEnum("enum.status", currentStatus)}
               </span>
               <span className="rounded-full bg-background-secondary-default px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-text-tertiary border border-border-button-default">
-                {ticket.priority} priority
+                {t("support.prioritySuffix", { priority: tEnum("support.priority", ticket.priority) })}
               </span>
             </div>
             <h1 className="mt-2 text-title-1-medium text-text-primary tracking-tight">
@@ -231,7 +233,7 @@ export default function UserSupportDetails({
               className="flex items-center gap-1.5 rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-1.5 text-caption-1-semibold font-bold text-text-primary hover:bg-background-tertiary-default transition"
             >
               <RiRefreshLine className="size-4" />
-              <span>Reopen Ticket</span>
+              <span>{t("support.details.reopen")}</span>
             </button>
           )}
         </div>
@@ -241,15 +243,15 @@ export default function UserSupportDetails({
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 space-y-4 shadow-xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">
-            Original Inquiry · Category: {String(ticket.category).replaceAll("_", " ")}
+            {t("support.details.originalInquiry")} {tEnum("support.cat", ticket.category)}
           </span>
-          <span className="text-caption-2 text-text-tertiary">{formatDate(ticket.created_at)}</span>
+          <span className="text-caption-2 text-text-tertiary">{ticket.created_at ? formatDate(ticket.created_at) : t("common.notRecorded")}</span>
         </div>
         <p className="text-body-medium text-text-primary leading-relaxed whitespace-pre-wrap">
           {ticket.description}
         </p>
         {ticket.job_title && (
-          <p className="text-caption-1-semibold text-accent-600">Linked Job: {ticket.job_title}</p>
+          <p className="text-caption-1-semibold text-accent-600">{t("support.details.linkedJob", { title: ticket.job_title })}</p>
         )}
 
         {attachments.length > 0 && (
@@ -263,7 +265,7 @@ export default function UserSupportDetails({
                 className="inline-flex items-center gap-2 rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-1.5 text-caption-1-semibold text-accent-600 hover:border-accent-500 transition"
               >
                 <RiFileTextLine className="size-4" />
-                <span>{item.file_name || "Attachment"}</span>
+                <span>{item.file_name || t("support.details.attachment")}</span>
               </a>
             ))}
           </div>
@@ -278,14 +280,14 @@ export default function UserSupportDetails({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-              Reopen Support Request
+              {t("support.details.reopenTitle")}
             </h3>
             <button
               type="button"
               onClick={() => setShowReopen(false)}
               className="text-caption-2 text-text-secondary hover:text-text-primary"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </div>
           <textarea
@@ -293,7 +295,7 @@ export default function UserSupportDetails({
             onChange={(e) => setReopenReason(e.target.value)}
             rows={3}
             required
-            placeholder="Please explain what details or issues still require resolution..."
+            placeholder={t("support.details.reopenPlaceholder")}
             className="w-full rounded-2xl border border-border-button-default bg-background-primary-default p-3 text-body-medium text-text-primary outline-none focus:border-accent-500"
           />
           <button
@@ -301,7 +303,7 @@ export default function UserSupportDetails({
             disabled={isPending}
             className="rounded-xl bg-accent-600 px-4 py-2 text-caption-1-semibold font-bold uppercase tracking-wider text-white hover:bg-accent-700 disabled:opacity-50"
           >
-            {isPending ? "Reopening..." : "Confirm Reopen"}
+            {isPending ? t("support.form.submitting") : t("support.details.confirmReopen")}
           </button>
         </form>
       )}
@@ -311,11 +313,11 @@ export default function UserSupportDetails({
         <div className="flex items-center justify-between border-b border-separator-border pb-4">
           <div className="flex items-center gap-2">
             <RiCustomerService2Line className="size-5 text-accent-600" />
-            <h2 className="text-title-3-semibold text-text-primary">Live Support Desk Thread</h2>
+            <h2 className="text-title-3-semibold text-text-primary">{t("support.details.threadTitle")}</h2>
             <span className="size-2 rounded-full bg-accent-500 animate-pulse" />
           </div>
           <span className="text-caption-2 text-text-tertiary">
-            {messagesList.length} {messagesList.length === 1 ? "entry" : "entries"}
+            {messagesList.length}
           </span>
         </div>
 
@@ -323,7 +325,7 @@ export default function UserSupportDetails({
         <div className="space-y-3.5 max-h-[440px] overflow-y-auto pe-2">
           {messagesList.length === 0 ? (
             <p className="py-12 text-center text-caption-2 text-text-tertiary">
-              No replies logged yet. Support desk will review your inquiry shortly.
+              {t("support.list.noMessageContent")}
             </p>
           ) : (
             messagesList.map((msg: any, idx: number) => {
@@ -332,7 +334,7 @@ export default function UserSupportDetails({
               return (
                 <div key={msg.id || idx} className={cx("flex flex-col", isMe ? "items-end" : "items-start")}>
                   <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] font-bold text-text-tertiary">
-                    <span>{isMe ? "You" : "DireSkill Support"}</span>
+                    <span>{isMe ? t("support.details.youRole") : t("support.details.staffRole")}</span>
                     <span>·</span>
                     <span>{formatDate(msg.created_at)}</span>
                   </div>
@@ -360,7 +362,7 @@ export default function UserSupportDetails({
               type="text"
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              placeholder="Type your response to support staff..."
+              placeholder={t("support.details.replyPlaceholder")}
               className="flex-1 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
             />
             <button

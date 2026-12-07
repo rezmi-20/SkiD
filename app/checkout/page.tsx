@@ -60,7 +60,7 @@ export default function CheckoutPage() {
           <div className="flex items-center justify-between pb-4 border-b border-border-button-default">
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-                DireSkill Secure Checkout
+                {t("checkout.eyebrow")}
               </span>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-text-primary">
                 {t("checkout.title") || "Milestone Payment Checkout"}
@@ -82,21 +82,21 @@ export default function CheckoutPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 sm:col-span-2">
               <span className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-                Job or Milestone Reference
+                {t("checkout.jobRef")}
               </span>
               <div className="relative">
                 <input
                   value={jobId}
                   onChange={(event) => setJobId(event.target.value)}
                   className="h-12 w-full rounded-2xl border border-border-button-default bg-background-secondary-default px-4 text-sm font-semibold text-text-primary outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all"
-                  placeholder="e.g. demo-solar-installation"
+                  placeholder={t("checkout.jobPlaceholder")}
                 />
               </div>
             </label>
 
             <label className="grid gap-1.5">
               <span className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-                Amount (ETB)
+                {t("checkout.amountLabel")}
               </span>
               <input
                 type="number"
@@ -109,7 +109,7 @@ export default function CheckoutPage() {
 
             <label className="grid gap-1.5">
               <span className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-                Payer Mobile (Telebirr / CBE)
+                {t("checkout.payerMobile")}
               </span>
               <input
                 value={phone}
@@ -130,7 +130,7 @@ export default function CheckoutPage() {
             className="flex h-13 sm:h-14 w-full items-center justify-center gap-2 rounded-full bg-zinc-950 dark:bg-zinc-100 px-6 text-sm sm:text-base font-black tracking-tight text-white dark:text-zinc-950 shadow-xl hover:opacity-90 transition active:scale-[0.98] cursor-pointer"
           >
             <RiBankCardLine className="w-5 h-5" />
-            <span>Proceed to Payment Screen</span>
+            <span>{t("checkout.proceed")}</span>
           </button>
         </form>
 
@@ -151,7 +151,7 @@ export default function CheckoutPage() {
             <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default p-3.5 border border-border-button-default mt-1">
               <div>
                 <span className="font-bold text-text-primary block text-xs">{t("checkout.workerReceives") || "Artisan Receives"}</span>
-                <span className="text-[10px] text-text-tertiary">Direct credit via Chapa</span>
+                <span className="text-[10px] text-text-tertiary">{t("checkout.directChapa")}</span>
               </div>
               <span className="font-black text-lg text-emerald-600 dark:text-emerald-400">
                 {formatMoney(breakdown.workerShare)}
@@ -162,10 +162,10 @@ export default function CheckoutPage() {
           <div className="border-t border-border-button-default/70 pt-4 space-y-2 text-xs leading-relaxed text-text-secondary">
             <div className="flex items-center gap-1.5 font-bold text-text-primary">
               <RiShieldCheckFill className="w-4 h-4 text-emerald-500" />
-              <span>Milestone Protected Settlement</span>
+              <span>{t("checkout.milestoneTitle")}</span>
             </div>
             <p className="text-[11px] text-text-tertiary">
-              Funds are held under DireSkill Milestone Protection and released to the verified artisan upon confirmed phase completion.
+              {t("checkout.milestoneDesc")}
             </p>
           </div>
         </aside>

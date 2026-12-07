@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { FileSignature, ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   completed: boolean;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function ContractSetupPrompt({ completed, setupHref }: Props) {
+  const { t } = useLanguage();
   const pathname = usePathname();
   const [showPrompt, setShowPrompt] = useState(false);
 
@@ -35,11 +37,11 @@ export default function ContractSetupPrompt({ completed, setupHref }: Props) {
           </div>
           <div className="min-w-0">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary tracking-wide uppercase mb-1">
-              DireSkill Contracts
+              {t("contractPrompt.badge")}
             </div>
-            <h2 className="text-xl font-black tracking-tight text-foreground">Complete Your Contract Setup</h2>
+            <h2 className="text-xl font-black tracking-tight text-foreground">{t("contractPrompt.title")}</h2>
             <p className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              To securely sign and verify digital 2-party contracts, complete your contract PIN setup.
+              {t("contractPrompt.description")}
             </p>
           </div>
         </div>
@@ -50,7 +52,7 @@ export default function ContractSetupPrompt({ completed, setupHref }: Props) {
             className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 active:scale-95 transition"
           >
             <ShieldCheck className="h-4 w-4" />
-            <span>Set Up Now</span>
+            <span>{t("contractPrompt.setupNow")}</span>
           </Link>
           <button
             type="button"
@@ -60,7 +62,7 @@ export default function ContractSetupPrompt({ completed, setupHref }: Props) {
             }}
             className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-border/70 bg-background hover:bg-muted px-4 text-xs font-bold text-muted-foreground hover:text-foreground active:scale-95 transition"
           >
-            Remind Me Later
+            {t("contractPrompt.remindLater")}
           </button>
         </div>
       </div>

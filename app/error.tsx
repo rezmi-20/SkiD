@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { RiAlertLine, RiHome4Line, RiRefreshLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function Error({
   error,
@@ -11,6 +12,7 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useLanguage();
   useEffect(() => {
     console.error("[DIREDAWA-CRASH]", error);
   }, [error]);
@@ -24,10 +26,10 @@ export default function Error({
 
         <div className="space-y-2.5">
           <h2 className="text-title-1-medium font-bold text-text-primary tracking-tight">
-            Something went wrong
+            {t("error.general.title")}
           </h2>
           <p className="text-body-regular text-text-secondary max-w-sm mx-auto">
-            The application encountered an unexpected error. This usually happens due to temporary connection instability.
+            {t("error.general.desc")}
           </p>
         </div>
       </div>
@@ -39,7 +41,7 @@ export default function Error({
           onClick={() => reset()}
           className="flex-1 h-11 rounded-xl"
         >
-          Try Again
+          {t("common.tryAgain")}
         </Button>
         <Button
           variant="secondary"
@@ -47,12 +49,12 @@ export default function Error({
           onClick={() => (window.location.href = "/")}
           className="flex-1 h-11 rounded-xl"
         >
-          Return Home
+          {t("common.returnHome")}
         </Button>
       </div>
 
       <div className="text-caption-1-semibold font-mono text-text-tertiary">
-        Error ID: {error.digest || "N/A"}
+        {t("error.general.errorId")}: {error.digest || "N/A"}
       </div>
     </div>
   );

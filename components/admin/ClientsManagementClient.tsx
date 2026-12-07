@@ -175,11 +175,11 @@ export function ClientsManagementClient({
 
   const handleSuspension = async (clientUserId: string, suspended: boolean) => {
     const confirmed = await confirmDialog({
-      title: suspended ? "Suspend Client Account?" : "Restore Client Account?",
+      title: suspended ? t("adminExtra.clients.suspendTitle") : t("adminExtra.clients.restoreTitle"),
       description: suspended
-        ? "Suspend this client from posting jobs and funding escrow?"
-        : "Restore this client account to active standing?",
-      confirmLabel: suspended ? "Suspend Client" : "Restore Account",
+        ? t("adminExtra.clients.suspendDesc")
+        : t("adminExtra.clients.restoreTitle"),
+      confirmLabel: suspended ? t("adminExtra.clients.suspendBtn") : t("adminExtra.clients.restoreBtn"),
       variant: suspended ? "danger" : "primary",
     });
     if (!confirmed) {
@@ -189,11 +189,11 @@ export function ClientsManagementClient({
     startTransition(async () => {
       const result = await setSuspendedStatus(clientUserId, suspended);
       if (result.success) {
-        setMessage(suspended ? "Client account suspended." : "Client account restored to active standing.");
+        setMessage(suspended ? t("adminExtra.clients.suspendedMsg") : t("adminExtra.clients.restoredMsg"));
         router.refresh();
         return;
       }
-      setMessage(result.error || "Failed to update suspension status.");
+      setMessage(result.error || t("adminExtra.users.suspendFailToast"));
     });
   };
 
@@ -451,15 +451,15 @@ export function ClientsManagementClient({
                   {/* Card Middle: Fayda Status & Registration details */}
                   <div className="mt-4 pt-3 border-t border-border/60 grid grid-cols-2 gap-2 text-xs">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">Fayda FIN</span>
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground">{t("adminExtra.clients.faydaFin")}</span>
                       <p className="font-mono font-semibold text-foreground truncate">
-                        {client.maskedFin || "No FIN"}
+                        {client.maskedFin || t("adminExtra.clients.noFin")}
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">KYC Document</span>
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground">{t("adminExtra.clients.kycDoc")}</span>
                       <p className="font-semibold text-foreground truncate">
-                        {client.hasDocument ? "Scan On File" : "No Document"}
+                        {client.hasDocument ? t("adminExtra.clients.scanOnFile") : t("adminExtra.common.noDocument")}
                       </p>
                     </div>
                   </div>
@@ -483,7 +483,7 @@ export function ClientsManagementClient({
                         className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent font-semibold border border-accent/20 transition"
                       >
                         <User className="w-3 h-3" />
-                        <span>Profile</span>
+                        <span>{t("adminExtra.common.profile")}</span>
                       </Link>
                     )}
                   </div>
@@ -494,7 +494,7 @@ export function ClientsManagementClient({
                         type="button"
                         onClick={() => handleSendReminder(client.userId)}
                         disabled={coolingDown || isPending}
-                        title={coolingDown ? "Reminder sent recently" : "Send KYC reminder"}
+                        title={coolingDown ? t("adminExtra.clients.coolingTitle") : t("adminExtra.clients.sendKycTitle")}
                         className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-40 transition"
                       >
                         <Bell className="w-3.5 h-3.5" />
@@ -506,7 +506,7 @@ export function ClientsManagementClient({
                         type="button"
                         onClick={() => handleSuspension(client.userId, true)}
                         disabled={isPending}
-                        title="Suspend client account"
+                        title={t("adminExtra.clients.suspendTooltip")}
                         className="p-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition"
                       >
                         <UserX className="w-3.5 h-3.5" />
@@ -518,7 +518,7 @@ export function ClientsManagementClient({
                         type="button"
                         onClick={() => handleSuspension(client.userId, false)}
                         disabled={isPending}
-                        title="Reactivate client account"
+                        title={t("adminExtra.clients.reactivateTooltip")}
                         className="p-1.5 rounded-lg border border-success/30 text-success hover:bg-success/10 transition"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
@@ -531,7 +531,7 @@ export function ClientsManagementClient({
           })}
           {filtered.length === 0 && (
             <div className="col-span-full py-12 text-center text-xs text-muted-foreground bg-card border border-border rounded-xl">
-              No clients found matching the selected filter criteria.
+              {t("adminExtra.clients.noneFound")}
             </div>
           )}
         </div>
@@ -541,12 +541,12 @@ export function ClientsManagementClient({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border text-[10px] uppercase font-bold text-muted-foreground tracking-wider bg-secondary/50">
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Fayda National ID</th>
-                  <th className="py-3 px-4">KYC Document</th>
-                  <th className="py-3 px-4">Registered</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("adminExtra.verifTabs.col.client")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.catMgr.col.status")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.queue.col.faydaId")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.clients.kycDoc")}</th>
+                  <th className="py-3 px-4">{t("adminExtra.clients.col.registered")}</th>
+                  <th className="py-3 px-4 text-right">{t("adminExtra.verifTabs.col.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -587,10 +587,10 @@ export function ClientsManagementClient({
                         {client.hasDocument ? (
                           <span className="text-success flex items-center gap-1">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Uploaded</span>
+                            <span>{t("adminExtra.clients.uploaded")}</span>
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">Missing</span>
+                          <span className="text-muted-foreground">{t("adminExtra.clients.missing")}</span>
                         )}
                       </td>
 
@@ -606,7 +606,7 @@ export function ClientsManagementClient({
                             className="px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground text-xs font-medium transition flex items-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                            <span>Review</span>
+                            <span>{t("adminExtra.common.review")}</span>
                           </button>
 
                           {canOpenDetails && (
@@ -615,7 +615,7 @@ export function ClientsManagementClient({
                               className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent font-medium transition"
                             >
                               <User className="h-3 w-3" />
-                              <span>Profile</span>
+                              <span>{t("adminExtra.common.profile")}</span>
                             </Link>
                           )}
                         </div>
@@ -626,7 +626,7 @@ export function ClientsManagementClient({
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-12 text-center text-xs text-muted-foreground">
-                      No client accounts matching current search.
+                      {t("adminExtra.clients.noneFound")}
                     </td>
                   </tr>
                 )}

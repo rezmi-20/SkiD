@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, BellDot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { playNotificationSound } from "@/lib/sound";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function NotificationBell({ role }: { role: "client" | "worker" }) {
+  const { t } = useLanguage();
   const [count, setCount] = useState(0);
   const prevCountRef = useRef<number | null>(null);
   const inFlightRef = useRef(false);
@@ -78,7 +80,8 @@ export default function NotificationBell({ role }: { role: "client" | "worker" }
   return (
     <Link
       href={href}
-      title="Notifications"
+      title={t("nav.notifications")}
+      aria-label={t("nav.notifications")}
       className={cn(
         "relative inline-flex items-center justify-center w-9 h-9 rounded-full",
         "text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"

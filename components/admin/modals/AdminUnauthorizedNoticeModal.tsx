@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ShieldAlert, ArrowRight, X, UserCheck, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface UnauthorizedNoticeData {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export function AdminUnauthorizedNoticeModal({
   notice: externalNotice,
   onClose: externalOnClose,
 }: Props) {
+  const { t } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [internalNotice, setInternalNotice] = useState<UnauthorizedNoticeData | null>(null);
 
@@ -95,10 +97,10 @@ export function AdminUnauthorizedNoticeModal({
             </div>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                Administrative Clearance
+                {t("adminExtra.authModal.eyebrow")}
               </span>
               <h3 className="text-base font-bold text-foreground">
-                {activeNotice.title || "Authorization Notice"}
+                {activeNotice.title || t("adminExtra.authModal.defaultTitle")}
               </h3>
             </div>
           </div>
@@ -114,24 +116,24 @@ export function AdminUnauthorizedNoticeModal({
         {/* Explanatory Body with Friendly Message */}
         <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
           <p className="text-foreground font-semibold text-sm">
-            You are attempting an action that you are not currently authorized to perform.
+            {t("adminExtra.authModal.heading")}
           </p>
 
           <p className="text-muted-foreground">
             {activeNotice.message ||
-              "Your current administrator credentials do not have permission for this sensitive action. This restriction is enforced to maintain platform integrity, financial escrow safety, and regulatory compliance."}
+              t("adminExtra.authModal.defaultMsg")}
           </p>
 
           {activeNotice.actionName && (
             <div className="py-2 px-3 rounded-lg bg-secondary/50 border border-border flex items-center justify-between text-[11px]">
-              <span className="text-muted-foreground">Action Attempted:</span>
+              <span className="text-muted-foreground">{t("adminExtra.authModal.actionAttempted")}</span>
               <span className="font-semibold text-foreground">{activeNotice.actionName}</span>
             </div>
           )}
 
           {activeNotice.contractId && (
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-muted-foreground">Record Reference:</span>
+              <span className="text-muted-foreground">{t("adminExtra.authModal.recordRef")}</span>
               <span className="font-mono font-bold text-foreground">#{activeNotice.contractId.slice(0, 10)}</span>
             </div>
           )}
@@ -146,14 +148,14 @@ export function AdminUnauthorizedNoticeModal({
           >
             <span className="flex items-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5" />
-              <span>Check My Permissions</span>
+              <span>{t("adminExtra.authModal.checkPerms")}</span>
             </span>
           </Link>
           <Button
             onClick={handleClose}
             className="bg-accent text-accent-foreground hover:opacity-90 font-bold text-xs px-4 py-2 rounded-lg cursor-pointer shadow-xs"
           >
-            <span>Understood, Continue</span>
+            <span>{t("adminExtra.authModal.understood")}</span>
             <ArrowRight className="w-3.5 h-3.5 ml-1" />
           </Button>
         </div>

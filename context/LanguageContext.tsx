@@ -6,10 +6,20 @@ import { translations, Language, TranslationKey } from '@/lib/translations';
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: TranslationKey) => string;
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+  tSafe: (key: string, fallback?: string, params?: Record<string, string | number>) => string;
+  tEnum: (prefix: string, value: string | null | undefined, fallback?: string) => string;
+  dateLocale: string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
+function interpolate(text: string, params?: Record<string, string | number>): string {
+  if (!params) return text;
+  return text.replace(/\{(\w+)\}/g, (_, k) =>
+    params[k] !== undefined ? String(params[k]) : `{${k}}`
+  );
+}
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('en');
@@ -47,17 +57,37 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const t = (key: TranslationKey): string => {
+  const lookup = (key: string): string | undefined => {
     const langRecord = translations[language] as Record<string, string> | undefined;
     const langVal = langRecord?.[key];
     if (langVal !== undefined) return langVal;
     const enVal = (translations['en'] as Record<string, string>)?.[key];
     if (enVal !== undefined) return enVal;
-    return key;
+    return undefined;
   };
 
+  const t = (key: TranslationKey, params?: Record<string, string | number>): string => {
+    const val = lookup(key as string);
+    return interpolate(val ?? String(key), params);
+  };
+
+  const tSafe = (key: string, fallback?: string, params?: Record<string, string | number>): string => {
+    const val = lookup(key);
+    return interpolate(val ?? fallback ?? key, params);
+  };
+
+  const tEnum = (prefix: string, value: string | null | undefined, fallback?: string): string => {
+    if (!value) return fallback ?? "";
+    const normalized = String(value).trim().toLowerCase().replace(/\s+/g, "_");
+    const val = lookup(`${prefix}.${normalized}`);
+    if (val !== undefined) return val;
+    return fallback ?? String(value).replaceAll("_", " ");
+  };
+
+  const dateLocale = language === 'am' ? 'am-ET' : language === 'om' ? 'om-ET' : 'en-US';
+
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, tSafe, tEnum, dateLocale }}>
       {children}
     </LanguageContext.Provider>
   );

@@ -114,10 +114,10 @@ export function AdminEmployeeLoginForm() {
           {/* Bottom Headline: Bold Dual-Tone Typography matching the Reference Photo */}
           <div className="relative z-10 pt-12">
             <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight text-white leading-[1.15]">
-              Securing Dire Dawa&apos;s
+              {t("adminExtra.login.brandTop")}
             </h1>
             <p className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-[#bef264] leading-[1.15] mt-1">
-              Digital Work Marketplace
+              {t("adminExtra.login.brandHighlight")}
             </p>
           </div>
 
@@ -129,10 +129,10 @@ export function AdminEmployeeLoginForm() {
           {/* Title and Subtitle */}
           <div className="mb-6 sm:mb-8">
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              Login to your account
+              {t("adminExtra.login.heading")}
             </h2>
             <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400 mt-2.5 leading-relaxed">
-              Manage operational workflows, dispute settlements, and staff identity clearances from anywhere.
+              {t("adminExtra.login.subtitle")}
             </p>
           </div>
 
@@ -157,7 +157,7 @@ export function AdminEmployeeLoginForm() {
             {/* Input 1: Email / Employee ID */}
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
-                Work Email or Employee ID <span className="text-rose-500">*</span>
+                {t("adminExtra.login.emailOrIdLabel")} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <input
@@ -169,7 +169,7 @@ export function AdminEmployeeLoginForm() {
                     setEmployeeId(e.target.value);
                     setError(null);
                   }}
-                  placeholder="e.g. OWN-0001 or remedanseid00@gmail.com"
+                  placeholder={t("adminExtra.login.emailOrIdPh")}
                   autoComplete="username"
                   className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50/70 dark:bg-zinc-800/60 px-4 py-3.5 text-sm sm:text-base text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#22c55e] focus:border-transparent transition-all shadow-sm"
                 />
@@ -179,7 +179,7 @@ export function AdminEmployeeLoginForm() {
             {/* Input 2: Password with Eye Toggle */}
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">
-                Password <span className="text-rose-500">*</span>
+                {t("adminExtra.login.passwordLabel")} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <input
@@ -191,7 +191,7 @@ export function AdminEmployeeLoginForm() {
                     setPassword(e.target.value);
                     setError(null);
                   }}
-                  placeholder="Enter Password"
+                  placeholder={t("adminExtra.login.enterPasswordPh")}
                   autoComplete="current-password"
                   className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50/70 dark:bg-zinc-800/60 px-4 py-3.5 pr-12 text-sm sm:text-base text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#22c55e] focus:border-transparent transition-all shadow-sm"
                 />
@@ -199,7 +199,7 @@ export function AdminEmployeeLoginForm() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   tabIndex={-1}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("adminExtra.login.hidePassword") : t("adminExtra.login.showPassword")}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1.5 rounded-lg transition"
                 >
                   {showPassword ? (
@@ -215,11 +215,11 @@ export function AdminEmployeeLoginForm() {
                 <button
                   type="button"
                   onClick={() => {
-                    setError("Administrative password resets must be requested directly from the Super Admin (OWN-0001).");
+                    setError(t("adminExtra.login.forgotError"));
                   }}
                   className="text-xs sm:text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline transition"
                 >
-                  Forget Password?
+                  {t("adminExtra.login.forgotPassword")}
                 </button>
               </div>
             </div>
@@ -233,7 +233,7 @@ export function AdminEmployeeLoginForm() {
               {isPending ? (
                 <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
               ) : (
-                <span>Login</span>
+                <span>{t("adminExtra.login.loginBtn")}</span>
               )}
             </button>
           </form>
@@ -244,7 +244,7 @@ export function AdminEmployeeLoginForm() {
               <div className="w-full border-t border-zinc-200 dark:border-zinc-800" />
             </div>
             <div className="relative bg-white dark:bg-zinc-900 px-3 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-              OR QUICK TEST LOGIN
+              {t("adminExtra.login.orQuickTest")}
             </div>
           </div>
 
@@ -282,12 +282,12 @@ export function AdminEmployeeLoginForm() {
 
           {/* Bottom Footer Note */}
           <div className="text-center mt-7 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-            <span>Don&apos;t have an administrative account? </span>
+            <span>{t("adminExtra.login.noAccount")} </span>
             <a
               href="mailto:superadmin@direskill.com"
               className="font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
             >
-              Contact Super Admin
+              {t("adminExtra.login.contactSuperAdmin")}
             </a>
           </div>
 

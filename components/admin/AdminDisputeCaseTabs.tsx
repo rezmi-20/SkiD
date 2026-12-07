@@ -111,7 +111,7 @@ export default function AdminDisputeCaseTabs({
     const reason = String(formData.get("reason") || "").trim();
     if (!reason) {
       event.preventDefault();
-      toast.error("A reason is mandatory when reassigning a dispute away from another admin.");
+      toast.error(t("adminExtra.dispTabs.reassignReasonReq"));
     }
   };
 
@@ -167,24 +167,24 @@ export default function AdminDisputeCaseTabs({
             {/* Contract & Transaction Details */}
             <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Contract & Transaction Scope
+                {t("adminExtra.dispTabs.contractScope")}
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-secondary/30 border border-border space-y-0.5">
-                  <span className="text-[11px] text-muted-foreground">Job Scope</span>
+                  <span className="text-[11px] text-muted-foreground">{t("adminExtra.dispTabs.jobScope")}</span>
                   <p className="font-semibold text-foreground line-clamp-1">
-                    {dispute.job_title || "Skilled trade work"}
+                    {dispute.job_title || t("adminExtra.workers.generalCrafts")}
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-secondary/30 border border-border space-y-0.5">
-                  <span className="text-[11px] text-muted-foreground">Contract Standing</span>
+                  <span className="text-[11px] text-muted-foreground">{t("adminExtra.dispTabs.contractStanding")}</span>
                   <p className="font-semibold text-foreground">
-                    {dispute.current_contract_status || "Standard"}
+                    {dispute.current_contract_status || t("adminExtra.dispTabs.standardStatus")}
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-secondary/30 border border-border space-y-0.5">
-                  <span className="text-[11px] text-muted-foreground">Escrow Custody</span>
+                  <span className="text-[11px] text-muted-foreground">{t("adminExtra.dispTabs.escrowCustody")}</span>
                   <p className="font-mono font-bold text-accent">
                     ETB {escrowAmount.toLocaleString()}
                   </p>
@@ -194,14 +194,14 @@ export default function AdminDisputeCaseTabs({
               {/* Dispute Narrative Claim */}
               <div className="space-y-2 pt-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Initiator Dispute Claim
+                  {t("adminExtra.dispTabs.initiatorClaim")}
                 </span>
                 <div className="rounded-xl border border-border bg-secondary/20 p-4 text-xs leading-relaxed text-foreground">
                   {dispute.description ? (
                     <p className="italic">"{dispute.description}"</p>
                   ) : (
                     <span className="text-muted-foreground italic">
-                      No narrative statement filed with this claim.
+                      {t("adminExtra.dispTabs.noNarrative")}
                     </span>
                   )}
                 </div>
@@ -209,11 +209,11 @@ export default function AdminDisputeCaseTabs({
 
               {/* Remedy requested */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-secondary/20 border border-border text-xs">
-                <span className="text-muted-foreground">Requested Remedy:</span>
+                <span className="text-muted-foreground">{t("adminExtra.dispTabs.requestedRemedy")}</span>
                 <span className="font-semibold text-foreground capitalize">
                   {dispute.requested_resolution
                     ? dispute.requested_resolution.replaceAll("_", " ")
-                    : "Mutual settlement"}
+                    : t("adminExtra.dispTabs.mutualSettlement")}
                 </span>
               </div>
 
@@ -221,17 +221,17 @@ export default function AdminDisputeCaseTabs({
               <div className="pt-3 border-t border-border/60 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Examine & Classify Dispute Category
+                    {t("adminExtra.dispTabs.classifyTitle")}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">Operational categorization</span>
+                  <span className="text-[10px] text-muted-foreground">{t("adminExtra.dispTabs.opCat")}</span>
                 </div>
                 {reclassify && !isTerminal ? (
                   <form action={reclassify} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
-                      { id: "work_quality", label: "Work Quality" },
-                      { id: "payment_issue", label: "Milestone & Escrow" },
-                      { id: "work_not_completed", label: "Non-Completion" },
-                      { id: "contract_violation", label: "Contract Breach" },
+                      { id: "work_quality", label: t("adminExtra.dispTabs.catQuality") },
+                      { id: "payment_issue", label: t("adminExtra.dispTabs.catPayment") },
+                      { id: "work_not_completed", label: t("adminExtra.dispTabs.catNonComp") },
+                      { id: "contract_violation", label: t("adminExtra.dispTabs.catBreach") },
                     ].map((cat) => (
                       <button
                         key={cat.id}
@@ -250,7 +250,7 @@ export default function AdminDisputeCaseTabs({
                   </form>
                 ) : (
                   <span className="text-xs font-semibold text-foreground capitalize">
-                    {dispute.category ? dispute.category.replaceAll("_", " ") : "Work Quality"}
+                    {dispute.category ? dispute.category.replaceAll("_", " ") : t("adminExtra.dispTabs.catQuality")}
                   </span>
                 )}
               </div>
@@ -263,7 +263,7 @@ export default function AdminDisputeCaseTabs({
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-5 h-5 text-success" />
                     <h3 className="text-sm font-bold text-success">
-                      Binding Determination Issued
+                      {t("adminExtra.dispTabs.bindingIssued")}
                     </h3>
                   </div>
                   <span className="font-mono text-xs text-muted-foreground">
@@ -272,15 +272,15 @@ export default function AdminDisputeCaseTabs({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-lg bg-card/60 border border-success/20">
-                    <span className="text-[11px] text-muted-foreground">Determination Ruling</span>
+                    <span className="text-[11px] text-muted-foreground">{t("adminExtra.dispTabs.detRuling")}</span>
                     <p className="font-bold text-foreground mt-0.5 capitalize">
                       {String(dispute.final_decision).replaceAll("_", " ")}
                     </p>
                   </div>
                   <div className="p-3 rounded-lg bg-card/60 border border-success/20">
-                    <span className="text-[11px] text-muted-foreground">Decided By</span>
+                    <span className="text-[11px] text-muted-foreground">{t("adminExtra.dispTabs.decidedBy")}</span>
                     <p className="font-semibold text-foreground mt-0.5">
-                      {dispute.resolved_by_admin_name || dispute.assigned_admin_name || "Mediator"}
+                      {dispute.resolved_by_admin_name || dispute.assigned_admin_name || t("adminExtra.dispTabs.mediatorFallback")}
                     </p>
                   </div>
                 </div>
@@ -300,10 +300,10 @@ export default function AdminDisputeCaseTabs({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Evidence Repository ({evidence.length})
+                  {t("adminExtra.dispTabs.evidenceRepo", { count: evidence.length })}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Photos, service proofs, and documents uploaded by the disputing parties.
+                  {t("adminExtra.dispTabs.evidenceRepoSub")}
                 </p>
               </div>
             </div>
@@ -311,7 +311,7 @@ export default function AdminDisputeCaseTabs({
             {evidence.length === 0 ? (
               <div className="p-12 text-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
                 <Paperclip className="w-8 h-8 opacity-30 mx-auto mb-2" />
-                <span>No photographic or document evidence uploaded for this dispute.</span>
+                <span>{t("adminExtra.dispTabs.noEvidence")}</span>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -326,7 +326,7 @@ export default function AdminDisputeCaseTabs({
                     <div className="flex items-center gap-2.5 truncate">
                       <Paperclip className="w-4 h-4 text-accent shrink-0" />
                       <span className="font-semibold text-foreground truncate group-hover:text-accent">
-                        {item.file_name || "Evidence Attachment"}
+                        {item.file_name || t("adminExtra.dispTabs.evidenceAttachment")}
                       </span>
                     </div>
                     <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-accent shrink-0 ml-2" />
@@ -344,22 +344,22 @@ export default function AdminDisputeCaseTabs({
             {canRequestInCurrentState && (
               <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Dispatch Formal Information Request
+                  {t("adminExtra.dispTabs.dispatchInfoReq")}
                 </h3>
                 <form action={requestInfo} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground">Recipient</label>
+                      <label className="text-[11px] font-semibold text-muted-foreground">{t("adminExtra.dispTabs.recipient")}</label>
                       <select
                         name="target"
                         className="w-full mt-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground"
                       >
-                        <option value="client">Client ({dispute.client_name || "Client"})</option>
-                        <option value="worker">Artisan ({dispute.worker_name || "Worker"})</option>
+                        <option value="client">{t("common.role.client")} ({dispute.client_name || t("common.role.client")})</option>
+                        <option value="worker">{t("common.role.worker")} ({dispute.worker_name || t("common.role.worker")})</option>
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground">Deadline</label>
+                      <label className="text-[11px] font-semibold text-muted-foreground">{t("adminExtra.dispTabs.deadline")}</label>
                       <input
                         name="dueAt"
                         type="date"
@@ -367,11 +367,11 @@ export default function AdminDisputeCaseTabs({
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground">Required Detail</label>
+                      <label className="text-[11px] font-semibold text-muted-foreground">{t("adminExtra.dispTabs.requiredDetail")}</label>
                       <input
                         name="instruction"
                         required
-                        placeholder="e.g. Upload photo of corrected pipe joint"
+                        placeholder="..."
                         className="w-full mt-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground"
                       />
                     </div>
@@ -381,7 +381,7 @@ export default function AdminDisputeCaseTabs({
                     className="h-9 px-4 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 text-xs font-bold transition flex items-center gap-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Send Request</span>
+                    <span>{t("adminExtra.dispTabs.sendRequest")}</span>
                   </button>
                 </form>
               </div>
@@ -390,11 +390,11 @@ export default function AdminDisputeCaseTabs({
             {/* List of responses */}
             <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Participant Submissions ({responses.length})
+                {t("adminExtra.dispTabs.submissionsTitle", { count: responses.length })}
               </h3>
               {responses.length === 0 ? (
                 <div className="p-8 text-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-                  No information requests or responses recorded.
+                  {t("adminExtra.dispTabs.noResponses")}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -405,7 +405,7 @@ export default function AdminDisputeCaseTabs({
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-foreground capitalize">
-                          {resp.requested_from} Response Request
+                          {t("adminExtra.dispTabs.responseRequestTitle", { target: resp.requested_from })}
                         </span>
                         <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-secondary border border-border text-muted-foreground">
                           {resp.status}
@@ -432,21 +432,21 @@ export default function AdminDisputeCaseTabs({
             {!isTerminal && canOperate && (
               <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Record Internal Mediator Note
+                  {t("adminExtra.dispTabs.recordNoteTitle")}
                 </h3>
                 <form action={addNote} className="space-y-3">
                   <textarea
                     name="note"
                     rows={2}
                     required
-                    placeholder="Internal findings, legal assessments, or private mediation observations..."
+                    placeholder={t("adminExtra.dispTabs.notesPh")}
                     className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
                   />
                   <button
                     type="submit"
                     className="h-8 px-4 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-foreground text-xs font-semibold transition"
                   >
-                    Save Internal Note
+                    {t("adminExtra.dispTabs.saveNoteBtn")}
                   </button>
                 </form>
               </div>
@@ -456,7 +456,7 @@ export default function AdminDisputeCaseTabs({
             {notes.length > 0 && (
               <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Internal Notes Archive ({notes.length})
+                  {t("adminExtra.dispTabs.notesArchive", { count: notes.length })}
                 </h3>
                 <div className="space-y-2">
                   {notes.map((n: any) => (
@@ -466,7 +466,7 @@ export default function AdminDisputeCaseTabs({
                     >
                       <div className="flex items-center justify-between text-muted-foreground text-[11px]">
                         <span className="font-semibold text-foreground">
-                          {n.admin_name || n.admin_employee_id || "Mediator"}
+                          {n.admin_name || n.admin_employee_id || t("adminExtra.dispTabs.mediatorFallback")}
                         </span>
                         <span className="font-mono">{formatDate(n.created_at)}</span>
                       </div>
@@ -480,7 +480,7 @@ export default function AdminDisputeCaseTabs({
             {/* Chronological Event Timeline */}
             <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Chronological Dispute Lifecycle ({events.length})
+                {t("adminExtra.dispTabs.lifecycleTitle", { count: events.length })}
               </h3>
               <div className="space-y-3 max-h-96 overflow-y-auto no-scrollbar pt-1">
                 {events.map((ev: any) => (
@@ -498,7 +498,7 @@ export default function AdminDisputeCaseTabs({
                       </span>
                     </div>
                     <p className="text-[11px] text-muted-foreground">
-                      Actor: <strong className="text-foreground capitalize">{ev.actor_type}</strong>
+                      {t("adminExtra.dispTabs.actorLabel")} <strong className="text-foreground capitalize">{ev.actor_type}</strong>
                     </p>
                   </div>
                 ))}
@@ -514,23 +514,23 @@ export default function AdminDisputeCaseTabs({
         <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Escrow Custody
+              {t("adminExtra.dispTabs.escrowCustody")}
             </h3>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20">
               <Coins className="w-3 h-3" />
-              <span>ETB Protected</span>
+              <span>{t("adminExtra.dispTabs.etbProtected")}</span>
             </span>
           </div>
 
           <div className="rounded-xl bg-secondary/30 p-4 border border-border space-y-1">
             <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-              Contract Disputed Value
+              {t("adminExtra.dispTabs.disputedVal")}
             </span>
             <p className="text-2xl font-bold font-mono text-foreground">
               ETB {escrowAmount.toLocaleString()}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Standing: <span className="font-semibold text-foreground">{dispute.payment_status || "Standard Hold"}</span>
+              {t("adminExtra.dispTabs.standingLabel")} <span className="font-semibold text-foreground">{dispute.payment_status || t("adminExtra.dispTabs.standardHold")}</span>
             </p>
           </div>
 
@@ -542,44 +542,44 @@ export default function AdminDisputeCaseTabs({
                   type="submit"
                   className="w-full h-9 rounded-lg border border-warning/30 bg-warning/10 hover:bg-warning/20 text-warning text-xs font-semibold transition"
                 >
-                  Place Immediate Escrow Hold
+                  {t("adminExtra.dispTabs.placeHoldBtn")}
                 </button>
               </form>
 
               {/* Financial Proposal Form */}
               <form action={proposeFinancial} className="space-y-2.5 pt-2">
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Propose Financial Action
+                  {t("adminExtra.dispTabs.proposeFinTitle")}
                 </span>
                 <select
                   name="action"
                   className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground"
                 >
-                  <option value="release_payment">Release 100% to Worker</option>
-                  <option value="refund_review_required">Refund 100% to Client</option>
-                  <option value="partial_refund_review_required">Custom Payout Split (ETB)</option>
-                  <option value="payment_provider_investigation">Gateway Investigation</option>
+                  <option value="release_payment">{t("adminExtra.dispTabs.pay.release")}</option>
+                  <option value="refund_review_required">{t("adminExtra.dispTabs.pay.refund")}</option>
+                  <option value="partial_refund_review_required">{t("adminExtra.dispTabs.pay.partial")}</option>
+                  <option value="payment_provider_investigation">{t("adminExtra.dispTabs.pay.investigate")}</option>
                 </select>
                 <input
                   name="amount"
                   type="number"
                   min="0"
                   max={escrowAmount || undefined}
-                  placeholder="Split amount in ETB"
+                  placeholder={t("adminExtra.dispTabs.splitAmountPh")}
                   className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground"
                 />
                 <textarea
                   name="reason"
                   required
                   rows={2}
-                  placeholder="Financial reasoning for payout..."
+                  placeholder={t("adminExtra.dispTabs.payReasonPh")}
                   className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground"
                 />
                 <button
                   type="submit"
                   className="w-full h-9 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-foreground text-xs font-semibold transition"
                 >
-                  Submit Financial Proposal
+                  {t("adminExtra.dispTabs.submitFinBtn")}
                 </button>
               </form>
             </div>
@@ -589,7 +589,7 @@ export default function AdminDisputeCaseTabs({
           {financialCase?.actions && financialCase.actions.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-border">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Financial Decisions Log
+                {t("adminExtra.dispTabs.finLogTitle")}
               </span>
               <div className="space-y-2">
                 {financialCase.actions.map((act: any) => (
@@ -602,7 +602,7 @@ export default function AdminDisputeCaseTabs({
                         {String(act.action).replaceAll("_", " ")}
                       </span>
                       <span className="font-mono text-accent font-bold">
-                        {act.amount ? `ETB ${Number(act.amount).toLocaleString()}` : "Full"}
+                        {act.amount ? `ETB ${Number(act.amount).toLocaleString()}` : t("adminExtra.dispTabs.fullAmt")}
                       </span>
                     </div>
                     <p className="text-[11px] text-muted-foreground italic">"{act.reason}"</p>
@@ -616,21 +616,20 @@ export default function AdminDisputeCaseTabs({
         {/* Card 2: Mediation Rulings & Determinations */}
         <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
           <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Mediation Rulings
+            {t("adminExtra.dispTabs.rulingsTitle")}
           </h3>
 
           {/* Case Terminal Message */}
           {isTerminal ? (
             <div className="p-3.5 rounded-xl bg-secondary/30 border border-border text-xs space-y-1">
-              <p className="font-semibold text-foreground">Determination Finalized</p>
+              <p className="font-semibold text-foreground">{t("adminExtra.dispTabs.detFinalized")}</p>
               <p className="text-muted-foreground">
-                This dispute has reached final determination ({String(dispute.status).replaceAll("_", " ")}).
-                Actions are permanently archived.
+                {t("adminExtra.dispTabs.finalizedSummary", { status: String(dispute.status).replaceAll("_", " ") })}
               </p>
             </div>
           ) : isConflicted ? (
             <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive">
-              You declared a conflict of interest on this dispute. You may inspect the audit history in read-only mode.
+              {t("adminExtra.dispTabs.conflictNotice")}
             </div>
           ) : (
             <div className="space-y-4">
@@ -638,12 +637,12 @@ export default function AdminDisputeCaseTabs({
               {canClaim && (
                 <form action={claim} onSubmit={requireReassignReason} className="space-y-2">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Mediator Assignment
+                    {t("adminExtra.dispTabs.mediatorAssign")}
                   </span>
                   <textarea
                     name="reason"
                     rows={2}
-                    placeholder="Audit reason required if reassigning..."
+                    placeholder={t("adminExtra.dispTabs.reassignReasonPh")}
                     className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground"
                   />
                   <div className="grid grid-cols-2 gap-2">
@@ -652,14 +651,14 @@ export default function AdminDisputeCaseTabs({
                       value="claim"
                       className="h-9 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 text-xs font-bold transition"
                     >
-                      Claim Case
+                      {t("adminExtra.dispTabs.claimCaseBtn")}
                     </button>
                     <button
                       name="assignmentAction"
                       value="reassign"
                       className="h-9 rounded-lg border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold transition"
                     >
-                      Reassign to Me
+                      {t("adminExtra.dispTabs.reassignBtn")}
                     </button>
                   </div>
                 </form>
@@ -669,44 +668,44 @@ export default function AdminDisputeCaseTabs({
               {canResolve && isAssignedToCurrentAdmin && (
                 <form action={resolve} className="space-y-3 pt-2 border-t border-border">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Issue Binding Ruling
+                    {t("adminExtra.dispTabs.issueRulingTitle")}
                   </span>
                   <div>
-                    <label className="text-[11px] font-medium text-muted-foreground">Determination</label>
+                    <label className="text-[11px] font-medium text-muted-foreground">{t("adminExtra.dispTabs.determination")}</label>
                     <select
                       name="decision"
                       className="w-full mt-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground"
                     >
-                      <option value="resolved_for_client">Resolved in favour of Client</option>
-                      <option value="resolved_for_worker">Resolved in favour of Worker</option>
-                      <option value="resolved_by_agreement">Resolved by Mutual Settlement</option>
-                      <option value="dismissed">Dismiss Case as Unsubstantiated</option>
-                      <option value="escalated">Escalate to Legal Review</option>
+                      <option value="resolved_for_client">{t("adminExtra.dispTabs.res.client")}</option>
+                      <option value="resolved_for_worker">{t("adminExtra.dispTabs.res.worker")}</option>
+                      <option value="resolved_by_agreement">{t("adminExtra.dispTabs.res.agreement")}</option>
+                      <option value="dismissed">{t("adminExtra.dispTabs.res.dismissed")}</option>
+                      <option value="escalated">{t("adminExtra.dispTabs.res.escalated")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-medium text-muted-foreground">Post-Dispute Job Workflow</label>
+                    <label className="text-[11px] font-medium text-muted-foreground">{t("adminExtra.dispTabs.postWorkflow")}</label>
                     <select
                       name="operationalOutcome"
                       required
                       className="w-full mt-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground"
                     >
-                      <option value="">Select post-resolution workflow</option>
-                      <option value="worker_payment_authorized">Authorize payout - mark job complete</option>
-                      <option value="client_no_payment_cancel">Cancel job with zero payment</option>
-                      <option value="redo_work">Redo work - return job to in-progress</option>
-                      <option value="continue_work">Continue work - return job to in-progress</option>
+                      <option value="">{t("adminExtra.dispTabs.selectWorkflow")}</option>
+                      <option value="worker_payment_authorized">{t("adminExtra.dispTabs.wf.authorize")}</option>
+                      <option value="client_no_payment_cancel">{t("adminExtra.dispTabs.wf.cancel")}</option>
+                      <option value="redo_work">{t("adminExtra.dispTabs.wf.redo")}</option>
+                      <option value="continue_work">{t("adminExtra.dispTabs.wf.continue")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-medium text-muted-foreground">Rationale</label>
+                    <label className="text-[11px] font-medium text-muted-foreground">{t("adminExtra.dispTabs.rationale")}</label>
                     <textarea
                       name="reason"
                       rows={2}
                       required
-                      placeholder="State permanent legal rationale for this determination..."
+                      placeholder={t("adminExtra.dispTabs.rationalePh")}
                       className="w-full mt-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
@@ -715,7 +714,7 @@ export default function AdminDisputeCaseTabs({
                     type="submit"
                     className="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider transition active:scale-[0.98] shadow-xs"
                   >
-                    Execute Binding Determination
+                    {t("adminExtra.dispTabs.execDeterminationBtn")}
                   </button>
                 </form>
               )}
@@ -724,20 +723,20 @@ export default function AdminDisputeCaseTabs({
               {canDeclareConflict && (
                 <form action={conflict} className="pt-2 border-t border-border space-y-2">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Recusal
+                    {t("adminExtra.dispTabs.recusalTitle")}
                   </span>
                   <textarea
                     name="reason"
                     rows={1}
                     required
-                    placeholder="Nature of personal or commercial conflict..."
+                    placeholder={t("adminExtra.dispTabs.conflictPh")}
                     className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
                   />
                   <button
                     type="submit"
                     className="w-full h-8 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-xs font-semibold transition"
                   >
-                    Declare Conflict & Recuse
+                    {t("adminExtra.dispTabs.declareConflictBtn")}
                   </button>
                 </form>
               )}

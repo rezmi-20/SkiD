@@ -15,6 +15,7 @@ import {
   RiInformationLine,
 } from "@remixicon/react";
 import { cx } from "@/utils/cx";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface SupportCreateFormProps {
   role: "client" | "worker";
@@ -32,6 +33,7 @@ const DEMO_CONTRACTS = [
 ];
 
 export default function SupportCreateForm({ role, jobs = [], contracts = [] }: SupportCreateFormProps) {
+  const { t, tEnum } = useLanguage();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || "File upload failed.");
+        throw new Error(errData.error || t("support.form.errUpload"));
       }
 
       const data = await res.json();
@@ -94,7 +96,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         fileSize: file.size,
       });
     } catch (err: any) {
-      setError(err.message || "Failed to upload file. Please try again.");
+      setError(err.message || t("support.form.errUpload"));
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -106,11 +108,11 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
     setError(null);
 
     if (!subject.trim()) {
-      setError("Please enter a subject for your ticket.");
+      setError(t("support.form.errSubject"));
       return;
     }
     if (!description.trim()) {
-      setError("Please provide a detailed description.");
+      setError(t("support.form.errDescription"));
       return;
     }
 
@@ -143,13 +145,13 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         });
 
         if (!result.success) {
-          setError(result.error || "Could not submit support ticket.");
+          setError(result.error || t("support.form.errSubmit"));
           return;
         }
 
         router.push(`/${role}/support/${result.ticketId}`);
       } catch (err: any) {
-        setError(err.message || "An unexpected error occurred.");
+        setError(err.message || t("disputes.upload.errUnexpected"));
       }
     });
   }
@@ -161,11 +163,11 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
           <div className="flex items-center gap-2">
             <RiInformationLine className="size-4 text-accent-600 shrink-0" />
             <span>
-              Preview Mode: Submitting will open the interactive support ticket desk demo.
+              {t("support.form.previewDesc")}
             </span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-600 text-white shrink-0">
-            Preview Active
+            {t("common.previewActive")}
           </span>
         </div>
       )}
@@ -185,7 +187,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-              Ticket Category *
+              {t("support.form.category")}
             </label>
             <select
               value={category}
@@ -194,7 +196,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             >
               {SUPPORT_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                  {tEnum("support.cat", cat)}
                 </option>
               ))}
             </select>
@@ -202,7 +204,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
 
           <div className="space-y-1.5">
             <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-              Urgency Level *
+              {t("support.form.urgency")}
             </label>
             <select
               value={priority}
@@ -211,7 +213,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             >
               {SUPPORT_PRIORITIES.map((p) => (
                 <option key={p} value={p}>
-                  {p.replaceAll("_", " ").toUpperCase()} Priority
+                  {t("support.prioritySuffix", { priority: tEnum("support.priority", p) })}
                 </option>
               ))}
             </select>
@@ -221,14 +223,14 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         {/* Subject */}
         <div className="space-y-1.5">
           <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-            Subject *
+            {t("support.form.subject")}
           </label>
           <input
             type="text"
             required
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="e.g. Issue releasing milestone payment via Telebirr"
+            placeholder={t("support.form.subjectPlaceholder")}
             className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3.5 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
           />
         </div>
@@ -236,14 +238,14 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         {/* Description */}
         <div className="space-y-1.5">
           <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-            Detailed Explanation *
+            {t("support.form.description")}
           </label>
           <textarea
             rows={5}
             required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Please detail what happened, timestamps, payment references, or error messages..."
+            placeholder={t("support.form.descriptionPlaceholder")}
             className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default p-4 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors leading-relaxed"
           />
         </div>
@@ -251,7 +253,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         {/* Link to Related Record */}
         <div className="space-y-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-5">
           <span className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-            Link to Related Job or Contract (Optional)
+            {t("support.form.linkSection")}
           </span>
 
           <div className="flex flex-wrap gap-4 text-caption-1-semibold">
@@ -263,7 +265,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
                 onChange={() => setRelatedType("none")}
                 className="accent-accent-600"
               />
-              <span>General Platform Inquiry</span>
+              <span>{t("support.form.generalInquiry")}</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer">
@@ -274,7 +276,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
                 onChange={() => setRelatedType("contract")}
                 className="accent-accent-600"
               />
-              <span>Linked Contract ({activeContracts.length})</span>
+              <span>{t("support.form.linkedContract", { count: activeContracts.length })}</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer">
@@ -285,7 +287,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
                 onChange={() => setRelatedType("job")}
                 className="accent-accent-600"
               />
-              <span>Linked Job ({activeJobs.length})</span>
+              <span>{t("support.form.linkedJob", { count: activeJobs.length })}</span>
             </label>
           </div>
 
@@ -297,7 +299,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             >
               {activeContracts.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.job_title} · Status: {c.status} ({Number(c.payment_amount).toLocaleString()} ETB)
+                  {c.job_title} · {t("disputes.form.statusLabel")} {tEnum("enum.status", c.status)} ({Number(c.payment_amount).toLocaleString()} ETB)
                 </option>
               ))}
             </select>
@@ -311,7 +313,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             >
               {activeJobs.map((j) => (
                 <option key={j.id} value={j.id}>
-                  {j.title} · Status: {j.status}
+                  {j.title} · {t("disputes.form.statusLabel")} {tEnum("enum.status", j.status)}
                 </option>
               ))}
             </select>
@@ -321,7 +323,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
         {/* Attachment Upload */}
         <div className="space-y-2">
           <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-            Attached Evidence Screenshot or Receipt (Optional)
+            {t("support.form.attachmentLabel")}
           </label>
 
           {attachment ? (
@@ -355,9 +357,9 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
                 <>
                   <RiFolderUploadLine className="size-6 text-text-tertiary" />
                   <span className="text-caption-1-semibold text-text-primary font-bold">
-                    Click to attach payment receipt or screenshot
+                    {t("support.form.clickAttach")}
                   </span>
-                  <span className="text-[11px] text-text-tertiary">PNG, JPEG, WebP, or PDF up to 10MB</span>
+                  <span className="text-[11px] text-text-tertiary">{t("support.form.fileHint")}</span>
                 </>
               )}
               <input
@@ -378,7 +380,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             onClick={() => router.back()}
             className="rounded-xl border border-border-button-default px-5 py-3 text-caption-1-semibold font-bold text-text-secondary hover:text-text-primary transition"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
@@ -386,7 +388,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             className="inline-flex items-center gap-2 rounded-xl bg-accent-600 px-6 py-3 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-98 transition disabled:opacity-50"
           >
             <RiSendPlane2Fill className="size-4" />
-            <span>{isPending ? "Submitting Request..." : "Submit Support Ticket"}</span>
+            <span>{isPending ? t("support.form.submitting") : t("support.form.submit")}</span>
           </button>
         </div>
       </form>

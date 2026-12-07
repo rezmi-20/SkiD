@@ -55,7 +55,20 @@ export default function UserSupportList({
   tickets: any[];
   role: "client" | "worker";
 }) {
-  const { t } = useLanguage();
+  const { t, tEnum } = useLanguage();
+
+  const formatTimeAgo = (value: unknown): string => {
+    if (!value) return "";
+    const diff = Date.now() - new Date(String(value)).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return t("support.time.justNow");
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h`;
+    const days = Math.floor(hrs / 24);
+    if (days === 1) return t("support.time.yesterday");
+    return `${days}d`;
+  };
 
   const getStatusLabel = (status: string) => {
     switch (status) {
@@ -148,7 +161,7 @@ export default function UserSupportList({
                   </div>
 
                   <span className="text-[11px] font-medium text-muted-foreground shrink-0">
-                    {timeAgo(ticket.last_message_at || ticket.updated_at)}
+                    {formatTimeAgo(ticket.last_message_at || ticket.updated_at)}
                   </span>
                 </div>
 
@@ -169,12 +182,12 @@ export default function UserSupportList({
                     {hasStaffReplied ? (
                       <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold shrink-0 text-[11px]">
                         <CheckCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                        <span>Staff reply:</span>
+                        <span>{t("support.list.staffReply")}</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-muted-foreground font-medium shrink-0 text-[11px]">
                         <Check className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                        <span>You:</span>
+                        <span>{t("support.list.you")}</span>
                       </span>
                     )}
 
@@ -185,23 +198,23 @@ export default function UserSupportList({
                           : "text-muted-foreground text-xs"
                       }`}
                     >
-                      {ticket.last_message_body || "No message content"}
+                      {ticket.last_message_body || t("support.list.noMessageContent")}
                     </p>
                   </div>
 
                   {/* Unread Action Prompt Pill */}
                   {isUnreadStaffReply && (
                     <span className="shrink-0 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white px-2 py-0.5 rounded-full shadow-sm animate-pulse">
-                      <span>New Reply</span>
+                      <span>{t("support.list.newReply")}</span>
                     </span>
                   )}
                 </div>
 
                 {/* Footer Details: Category & Full Date */}
                 <div className="mt-2.5 flex items-center gap-2 text-[10px] text-muted-foreground/80 font-medium border-t border-border/30 pt-2">
-                  <span className="capitalize">{String(ticket.category).replaceAll("_", " ")}</span>
+                  <span className="capitalize">{tEnum("support.cat", ticket.category)}</span>
                   <span>·</span>
-                  <span>Updated {formatDate(ticket.updated_at)}</span>
+                  <span>{t("support.list.updated")} {ticket.updated_at ? formatDate(ticket.updated_at) : t("common.notRecorded")}</span>
                 </div>
               </div>
 

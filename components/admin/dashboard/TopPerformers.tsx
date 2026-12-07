@@ -1,6 +1,7 @@
 "use client";
 
 import { Trophy, TrendingUp } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface PerformerItem {
   id: string;
@@ -24,14 +25,15 @@ interface TopPerformersProps {
 }
 
 export function TopPerformers({ performers }: TopPerformersProps) {
+  const { t } = useLanguage();
   const items = performers && performers.length > 0 ? performers : defaultPerformers;
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="text-base font-semibold text-foreground">Top Performing Artisans</h3>
-          <p className="text-sm text-muted-foreground mt-0.5">Real verified artisan leaders in Dire Dawa</p>
+          <h3 className="text-base font-semibold text-foreground">{t("adminExtra.dash.topTitle")}</h3>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("adminExtra.dash.topSub")}</p>
         </div>
         <div className="flex items-center gap-1 text-warning">
           <Trophy className="w-5 h-5" />
@@ -64,7 +66,7 @@ export function TopPerformers({ performers }: TopPerformersProps) {
               <div>
                 <p className="text-sm font-medium text-foreground">{person.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {person.contracts} job{person.contracts === 1 ? '' : 's'} • {person.specialty}
+                  {person.contracts === 1 ? t("adminExtra.dash.jobSingle", { count: person.contracts }) : t("adminExtra.dash.jobsCount", { count: person.contracts })} • {person.specialty}
                   {person.rating && ` • ${person.rating}`}
                 </p>
               </div>

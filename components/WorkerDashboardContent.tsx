@@ -169,18 +169,18 @@ export default function WorkerDashboardContent({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setIsOnline(previous);
-        toast.error(data.error || "Failed to update availability.");
+        toast.error(data.error || t("workerDash.toastAvailErr"));
         return;
       }
       toast.success(
         nextOnline
-          ? "You are now Online and open for new job offers."
-          : "You are now Offline. New discovery requests are paused."
+          ? t("workerDash.toastOnline")
+          : t("workerDash.toastOffline")
       );
       router.refresh();
     } catch {
       setIsOnline(previous);
-      toast.error("Network error while updating availability.");
+      toast.error(t("workerDash.toastNetErr"));
     } finally {
       setUpdatingAvailability(false);
     }
@@ -198,14 +198,14 @@ export default function WorkerDashboardContent({
     setAccepting(jobId);
     try {
       const result = await acceptJob(jobId);
-      if (!result.success) toast.error(result.error || "Failed to accept job");
+      if (!result.success) toast.error(result.error || t("workerDash.toastAcceptErr"));
       else {
         setActiveTabJob(null);
-        toast.success("Gig offer accepted. Contract is ready.");
+        toast.success(t("workerDash.toastAccept"));
         router.refresh();
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to accept job");
+      toast.error(err.message || t("workerDash.toastAcceptErr"));
     } finally {
       setAccepting(null);
     }
@@ -216,10 +216,10 @@ export default function WorkerDashboardContent({
     setRejecting(jobId);
     try {
       const result = await rejectJob(jobId);
-      if (!result.success) toast.error(result.error || "Failed to decline job");
+      if (!result.success) toast.error(result.error || t("workerDash.toastDeclineErr"));
       else {
         setActiveTabJob(null);
-        toast.info("Gig offer declined.");
+        toast.info(t("workerDash.toastDecline"));
         router.refresh();
       }
     } catch (err: any) {
@@ -234,17 +234,17 @@ export default function WorkerDashboardContent({
     id: j.id,
     dateLabel: j.requested_date
       ? new Date(j.requested_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-      : "Flexible Date",
+      : t("workerDash.flexDate"),
     timeLabel: j.requested_date
       ? new Date(j.requested_date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      : "Flexible Schedule",
-    budgetDisplay: j.budget ? `${Number(j.budget).toLocaleString()} ETB` : "Negotiable",
+      : t("jobcard.flexSchedule"),
+    budgetDisplay: j.budget ? `${Number(j.budget).toLocaleString()} ETB` : t("jobcard.negotiable"),
     tradeLabel: j.title || worker.skills[0] || "Artisan Craft",
     location: j.location || worker.district || "Dire Dawa",
     clientName: j.client_name || "Dire Dawa Client",
     countdown: j.created_at
       ? new Date(j.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-      : "Pending",
+      : t("jobcard.status.pending"),
     rawJob: j,
   }));
 
@@ -265,7 +265,7 @@ export default function WorkerDashboardContent({
       isHeroDark: idx === 0,
       dayLabel: parsedDate && !Number.isNaN(parsedDate.getTime())
         ? parsedDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-        : "Scheduled",
+        : t("workerDash.scheduled"),
       timeLabel: item.job_status
         ? String(item.job_status).replace(/_/g, " ")
         : String(item.status || "Active").replace(/_/g, " "),
@@ -295,11 +295,19 @@ export default function WorkerDashboardContent({
           {/* Greeting and Offer Count */}
           <div className="relative z-10 max-w-xl">
             <h1 className="text-xl sm:text-2xl lg:text-[1.7rem] font-bold tracking-tight text-white leading-tight">
-              Welcome back {worker.firstName}!
+              {t("workerDash.welcome", { name: worker.firstName })}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 leading-relaxed font-normal">
-              You have <span className="text-emerald-400 font-semibold">{worker.unreadNotificationsCount ?? 0} unread notification{(worker.unreadNotificationsCount ?? 0) === 1 ? "" : "s"}</span> and{" "}
-              <span className="text-white font-semibold">{displayOffers.length} new offer{displayOffers.length === 1 ? "" : "s"}</span> awaiting your response
+              {t("workerDash.summaryLine", {
+                notifs:
+                  (worker.unreadNotificationsCount ?? 0) === 1
+                    ? t("workerDash.unreadSingle")
+                    : t("workerDash.unreadPlural", { count: worker.unreadNotificationsCount ?? 0 }),
+                offers:
+                  displayOffers.length === 1
+                    ? t("workerDash.offerSingle")
+                    : t("workerDash.offerPlural", { count: displayOffers.length }),
+              })}
             </p>
           </div>
 
@@ -309,7 +317,7 @@ export default function WorkerDashboardContent({
               type="button"
               role="switch"
               aria-checked={isOnline}
-              aria-label={isOnline ? "Online — click to go offline" : "Offline — click to go online"}
+              aria-label={isOnline ? t("workerDash.onlineSwitchOn") : t("workerDash.onlineSwitchOff")}
               disabled={updatingAvailability}
               onClick={() => handleToggleAvailability(!isOnline)}
               className={`group inline-flex items-center gap-2 sm:gap-2.5 h-10 px-3 sm:px-3.5 rounded-full border transition-colors duration-150 cursor-pointer active:scale-[0.97] disabled:opacity-60 shrink-0 ${
@@ -326,7 +334,7 @@ export default function WorkerDashboardContent({
                 }`}
               />
               <span className="text-xs font-semibold tracking-tight whitespace-nowrap">
-                {updatingAvailability ? "Saving..." : isOnline ? "Online" : "Offline"}
+                {updatingAvailability ? t("workerDash.saving") : isOnline ? t("workerDash.online") : t("workerDash.offline")}
               </span>
               <span
                 aria-hidden="true"
@@ -346,7 +354,7 @@ export default function WorkerDashboardContent({
               href="#gig-offers"
               className="inline-flex items-center justify-center h-10 px-4 sm:px-5 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 font-semibold text-xs sm:text-sm transition-colors shadow-sm active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
             >
-              See New Offers
+              {t("workerDash.seeNewOffers")}
             </a>
           </div>
 
@@ -379,10 +387,10 @@ export default function WorkerDashboardContent({
             <div className="min-w-0">
               <div className="flex items-center gap-1 text-xs font-bold text-zinc-900 dark:text-white">
                 <RiStarFill className="size-3.5 text-amber-500 fill-amber-500" />
-                <span>{worker.reviewCount && worker.reviewCount > 0 ? worker.avgRating : "New"}</span>
+                <span>{worker.reviewCount && worker.reviewCount > 0 ? worker.avgRating : t("workerDash.newRating")}</span>
               </div>
               <p className="text-[11px] text-zinc-400 font-medium leading-none mt-1">
-                Earnings This Month
+                {t("workerDash.earningsMonth")}
               </p>
               <p className="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-white leading-tight mt-0.5">
                 {Number(worker.monthlyEarned ?? 0).toLocaleString()} ETB
@@ -394,7 +402,7 @@ export default function WorkerDashboardContent({
           <Link
             href="/worker/notifications"
             className="size-12 sm:size-13 rounded-full bg-[#111216] dark:bg-zinc-800 text-white flex items-center justify-center relative hover:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors shadow-sm cursor-pointer shrink-0"
-            aria-label="Notifications"
+            aria-label={t("workerDash.notificationsAria")}
           >
             <RiNotification3Line className="size-5" />
             {(worker.unreadNotificationsCount ?? 0) > 0 && (
@@ -416,10 +424,10 @@ export default function WorkerDashboardContent({
         {/* Section Title */}
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            New Gig Offers
+            {t("workerDash.newGigOffers")}
           </h2>
           <span className="text-xs font-medium text-zinc-400">
-            {displayOffers.length} available
+            {t("workerDash.availableCount", { count: displayOffers.length })}
           </span>
         </div>
 
@@ -428,22 +436,22 @@ export default function WorkerDashboardContent({
           {displayOffers.length === 0 ? (
             <div className="py-10 px-4 text-center space-y-2">
               <EmptyStateIllustration kind="offers" className="w-24 h-18 mx-auto text-zinc-500" />
-              <p className="text-sm font-bold text-zinc-900 dark:text-white">No pending gig offers right now</p>
+              <p className="text-sm font-bold text-zinc-900 dark:text-white">{t("workerDash.noOffersTitle")}</p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
-                Keep your availability active and profile updated so Dire Dawa clients can send direct job offers.
+                {t("workerDash.noOffersDesc")}
               </p>
               <div className="pt-2 flex items-center justify-center gap-2">
                 <Link
                   href="/worker/gigs"
                   className="px-4 py-2 rounded-full bg-[#45BA50] text-zinc-950 text-xs font-bold hover:opacity-90 transition"
                 >
-                  Open My Gigs
+                  {t("workerDash.openMyGigs")}
                 </Link>
                 <Link
                   href="/worker/profile/settings"
                   className="px-4 py-2 rounded-full border border-slate-200 dark:border-zinc-700 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition"
                 >
-                  Update Profile
+                  {t("workerDash.updateProfile")}
                 </Link>
               </div>
             </div>
@@ -539,7 +547,7 @@ export default function WorkerDashboardContent({
                       type="button"
                       onClick={(e) => handleAccept(offer.rawJob.id, e)}
                       disabled={accepting === offer.rawJob.id}
-                      aria-label="Accept Gig Offer"
+                      aria-label={t("workerDash.acceptAria")}
                       className={`flex-1 md:flex-initial h-10 px-4 sm:px-0 sm:size-10.5 rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs transition-all cursor-pointer ${
                         isSelected
                           ? "bg-[#22c55e] hover:bg-[#16a34a] text-zinc-950 shadow-sm"
@@ -551,7 +559,7 @@ export default function WorkerDashboardContent({
                       ) : (
                         <>
                           <RiCheckLine className="size-4 sm:size-5" />
-                          <span className="inline md:hidden">Accept</span>
+                          <span className="inline md:hidden">{t("workerDash.acceptBtn")}</span>
                         </>
                       )}
                     </button>
@@ -561,7 +569,7 @@ export default function WorkerDashboardContent({
                       type="button"
                       onClick={(e) => handleReject(offer.rawJob.id, e)}
                       disabled={rejecting === offer.rawJob.id}
-                      aria-label="Decline Gig Offer"
+                      aria-label={t("workerDash.declineAria")}
                       className={`flex-1 md:flex-initial h-10 px-4 sm:px-0 sm:size-10.5 rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs transition-all cursor-pointer ${
                         isSelected
                           ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700"
@@ -573,7 +581,7 @@ export default function WorkerDashboardContent({
                       ) : (
                         <>
                           <RiCloseLine className="size-4 sm:size-5" />
-                          <span className="inline md:hidden">Decline</span>
+                          <span className="inline md:hidden">{t("workerDash.declineBtn")}</span>
                         </>
                       )}
                     </button>
@@ -595,22 +603,22 @@ export default function WorkerDashboardContent({
         {/* Section Title with 'see all' */}
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            Upcoming Jobs
+            {t("workerDash.upcomingJobs")}
           </h2>
           <Link
             href="/worker/jobs"
             className="text-xs sm:text-sm text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 font-medium transition hover:underline"
           >
-            see all
+            {t("workerDash.seeAllLower")}
           </Link>
         </div>
 
         {/* 5-Card Responsive Grid (Desktop Grid, Mobile Smooth Swipe) */}
         {upcomingCards.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-6 text-center space-y-2 shadow-xs">
-            <p className="text-sm font-bold text-zinc-900 dark:text-white">No upcoming scheduled jobs yet</p>
+            <p className="text-sm font-bold text-zinc-900 dark:text-white">{t("workerDash.noUpcomingTitle")}</p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Accepted contracts and active site schedules will appear here.
+              {t("workerDash.noUpcomingDesc")}
             </p>
           </div>
         ) : (
@@ -691,13 +699,13 @@ export default function WorkerDashboardContent({
         <section className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              Latest Vettings
+              {t("workerDash.latestVettings")}
             </h2>
             <Link
               href="/worker/profile/settings?verify=1"
               className="text-xs sm:text-sm text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 font-medium transition hover:underline"
             >
-              see all
+              {t("workerDash.seeAllLower")}
             </Link>
           </div>
 
@@ -706,17 +714,17 @@ export default function WorkerDashboardContent({
               <FaydaBiometricSealSvg className="size-9 shrink-0" />
               <div>
                 <p className="text-sm font-bold text-zinc-900 dark:text-white leading-tight">
-                  Fayda National ID & TVET
+                  {t("workerDash.faydaTvet")}
                 </p>
                 <p className="text-xs text-zinc-400 font-medium mt-0.5">
-                  Federal Biometric Clearance • Dire Dawa City Administration
+                  {t("workerDash.faydaTvetSub")}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
               <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Fully Onboarded</span>
+              <span>{t("workerDash.fullyOnboarded")}</span>
             </div>
           </div>
         </section>
@@ -725,13 +733,13 @@ export default function WorkerDashboardContent({
         <section className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              Latest Reviews
+              {t("workerDash.latestReviews")}
             </h2>
             <Link
               href="/worker/rate"
               className="text-xs sm:text-sm text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 font-medium transition hover:underline"
             >
-              see all
+              {t("workerDash.seeAllLower")}
             </Link>
           </div>
 
@@ -750,10 +758,10 @@ export default function WorkerDashboardContent({
                   </div>
                   <div>
                     <p className="text-sm font-bold text-zinc-900 dark:text-white leading-tight">
-                      {displayReview.client_name || displayReview.clientName || "Dire Dawa Client"}
+                      {displayReview.client_name || displayReview.clientName || t("worker.jobs.anonymous")}
                     </p>
                     <p className="text-[11px] text-zinc-400 font-medium">
-                      Verified Client Review
+                      {t("workerDash.verifiedReview")}
                     </p>
                   </div>
                 </div>
@@ -766,15 +774,15 @@ export default function WorkerDashboardContent({
 
               {/* Testimonial Quote */}
               <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed italic line-clamp-2">
-                &ldquo;{displayReview.comment || "Completed work approved by client."}&rdquo;
+                &ldquo;{displayReview.comment || t("workerDash.reviewFallback")}&rdquo;
               </p>
             </div>
           ) : (
             <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-5 text-center space-y-2 shadow-sm">
               <EmptyStateIllustration kind="reviews" className="w-24 h-18 mx-auto text-zinc-500" />
-              <p className="text-sm font-bold text-zinc-900 dark:text-white">No client reviews yet</p>
+              <p className="text-sm font-bold text-zinc-900 dark:text-white">{t("workerDash.noReviewsTitle")}</p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Completed contract milestones earn verified ratings from Dire Dawa clients.
+                {t("workerDash.noReviewsDesc")}
               </p>
             </div>
           )}

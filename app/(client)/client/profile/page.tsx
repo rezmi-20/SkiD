@@ -9,9 +9,9 @@ export default async function ClientProfilePage() {
     redirect("/login");
   }
 
-  const name = profile.full_name || "Professional";
+  const name = profile.full_name || "";
   const email = profile.email || "client@direskilld.com";
-  const initials = name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
+  const initials = (name || "P").split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
 
   const stats = [
     { label: "Active Jobs", value: "3" },

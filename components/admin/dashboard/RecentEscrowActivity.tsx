@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface RecentActivityItem {
   id: string;
@@ -32,36 +33,36 @@ const defaultDeals: RecentActivityItem[] = [
   },
 ];
 
-const statusConfig: Record<string, { icon: any; color: string; bg: string; label: string }> = {
+const statusConfig: Record<string, { icon: any; color: string; bg: string; labelKey: string }> = {
   released: {
     icon: CheckCircle2,
     color: "text-success",
     bg: "bg-success/10",
-    label: "Released",
+    labelKey: "adminExtra.dash.status.released",
   },
   escrow: {
     icon: Clock,
     color: "text-warning",
     bg: "bg-warning/10",
-    label: "In Escrow",
+    labelKey: "adminExtra.dash.status.escrow",
   },
   held: {
     icon: Clock,
     color: "text-warning",
     bg: "bg-warning/10",
-    label: "In Escrow",
+    labelKey: "adminExtra.dash.status.escrow",
   },
   active: {
     icon: Clock,
     color: "text-accent",
     bg: "bg-accent/10",
-    label: "Active",
+    labelKey: "adminExtra.dash.status.active",
   },
   disputed: {
     icon: XCircle,
     color: "text-destructive",
     bg: "bg-destructive/10",
-    label: "Disputed",
+    labelKey: "adminExtra.dash.status.disputed",
   },
 };
 
@@ -70,20 +71,21 @@ interface RecentEscrowActivityProps {
 }
 
 export function RecentEscrowActivity({ activities }: RecentEscrowActivityProps) {
+  const { t } = useLanguage();
   const items = activities && activities.length > 0 ? activities : defaultDeals;
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="text-base font-semibold text-foreground">Recent Milestone Activity</h3>
-          <p className="text-sm text-muted-foreground mt-0.5">Real escrow deposits & payouts in Dire Dawa</p>
+          <h3 className="text-base font-semibold text-foreground">{t("adminExtra.dash.recentTitle")}</h3>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("adminExtra.dash.recentSub")}</p>
         </div>
         <Link
           href="/admin/payments"
           className="flex items-center gap-1 text-sm text-accent hover:text-accent/80 font-medium transition-colors group"
         >
-          View all
+          {t("adminExtra.dash.viewAll")}
           <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </Link>
       </div>
@@ -113,7 +115,7 @@ export function RecentEscrowActivity({ activities }: RecentEscrowActivityProps) 
                 <span className="text-sm font-semibold text-foreground tabular-nums">{deal.value}</span>
                 <div className={cn("flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium", status.bg, status.color)}>
                   <StatusIcon className="w-3 h-3" />
-                  {status.label}
+                  {t(status.labelKey as any)}
                 </div>
               </div>
             </div>

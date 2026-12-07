@@ -264,7 +264,7 @@ export default function MisconductReviewManager({
               </select>
               {selectedEmployee && (
                 <p className="text-[11px] text-muted-foreground font-mono">
-                  Role: <span className="font-semibold text-foreground">{selectedEmployee.admin_role}</span> · Flag:{" "}
+                  {t("admin.misconduct.roleLabel")} <span className="font-semibold text-foreground">{selectedEmployee.admin_role}</span> · {t("admin.misconduct.flagLabel")}{" "}
                   <span className="font-semibold capitalize text-foreground">{selectedEmployee.misuse_flag.replaceAll("_", " ")}</span>
                 </p>
               )}
@@ -312,7 +312,7 @@ export default function MisconductReviewManager({
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Processing...</span>
+                  <span>{t("appeals.form.submitting")}</span>
                 </>
               ) : (
                 <>
@@ -426,7 +426,7 @@ export default function MisconductReviewManager({
                             {outcomeBadge.label}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground text-[11px] italic">Pending Ruling</span>
+                          <span className="text-muted-foreground text-[11px] italic">{t("appeals.details.pendingDetermination")}</span>
                         )}
                       </td>
 

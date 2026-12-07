@@ -4,17 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { useLanguage } from "@/context/LanguageContext";
 
-function validatePassword(password: string) {
-  if (password.length < 8) return "Password must be at least 8 characters.";
-  if (!/[A-Z]/.test(password)) return "Password must include an uppercase letter.";
-  if (!/[a-z]/.test(password)) return "Password must include a lowercase letter.";
-  if (!/[0-9]/.test(password)) return "Password must include a number.";
-  if (!/[^A-Za-z0-9]/.test(password)) return "Password must include a special character.";
+function validatePassword(password: string, t: (key: any) => string) {
+  if (password.length < 8) return t("auth.reset.errMinLen");
+  if (!/[A-Z]/.test(password)) return t("auth.reset.errUpper");
+  if (!/[a-z]/.test(password)) return t("auth.reset.errLower");
+  if (!/[0-9]/.test(password)) return t("auth.reset.errNumber");
+  if (!/[^A-Za-z0-9]/.test(password)) return t("auth.reset.errSymbol");
   return null;
 }
 
 export default function ResetPasswordPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
@@ -22,8 +24,8 @@ export default function ResetPasswordPage() {
   const initialError = token
     ? ""
     : linkError?.toUpperCase() === "INVALID_TOKEN"
-      ? "This password reset link is invalid or expired. Request a new reset email."
-      : "Password reset token is missing. Open the reset link from your latest email.";
+      ? t("auth.reset.errInvalidToken")
+      : t("auth.reset.errMissingToken");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -35,13 +37,13 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     if (!token) return;
 
-    const validationError = validatePassword(password);
+    const validationError = validatePassword(password, t);
     if (validationError) {
       setError(validationError);
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(t("auth.reset.errMismatch"));
       return;
     }
 
@@ -55,13 +57,13 @@ export default function ResetPasswordPage() {
       });
 
       if (resetError) {
-        setError(resetError.message || "Could not reset password.");
+        setError(resetError.message || t("auth.reset.errFailed"));
         return;
       }
 
       router.replace("/login?reset=success");
     } catch (err: any) {
-      setError(err.message || "Could not reset password.");
+      setError(err.message || t("auth.reset.errFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -71,10 +73,10 @@ export default function ResetPasswordPage() {
     <div className="min-h-[100dvh] bg-[#09090b] px-6 py-10 text-white">
       <main className="mx-auto flex min-h-[calc(100dvh-80px)] w-full max-w-[420px] flex-col justify-center">
         <div className="mb-8 text-center">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-green-400">Account Recovery</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight">Create a new password</h1>
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-green-400">{t("auth.forgot.badge")}</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight">{t("auth.reset.title")}</h1>
           <p className="mt-3 text-sm font-medium text-zinc-400">
-            Use a strong password with uppercase, lowercase, number, and symbol.
+            {t("auth.reset.subtitle")}
           </p>
         </div>
 
@@ -82,7 +84,7 @@ export default function ResetPasswordPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-950/80 p-5 shadow-2xl">
           <div>
-            <label className="ml-1 text-[13px] font-medium text-zinc-300">New password</label>
+            <label className="ml-1 text-[13px] font-medium text-zinc-300">{t("auth.reset.newPassLabel")}</label>
             <div className="relative mt-1.5">
               <input
                 type={showPassword ? "text" : "password"}
@@ -96,7 +98,7 @@ export default function ResetPasswordPage() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center transition-colors"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t("auth.reset.hidePass") : t("auth.reset.showPass")}
               >
                 {showPassword ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-zinc-500 hover:text-white">
@@ -113,7 +115,7 @@ export default function ResetPasswordPage() {
             </div>
           </div>
           <div>
-            <label className="ml-1 text-[13px] font-medium text-zinc-300">Confirm password</label>
+            <label className="ml-1 text-[13px] font-medium text-zinc-300">{t("auth.reset.confirmPassLabel")}</label>
             <div className="relative mt-1.5">
               <input
                 type={showConfirmPassword ? "text" : "password"}
@@ -127,7 +129,7 @@ export default function ResetPasswordPage() {
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute inset-y-0 right-0 pr-4 flex items-center transition-colors"
-                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                aria-label={showConfirmPassword ? t("auth.reset.hidePass") : t("auth.reset.showPass")}
               >
                 {showConfirmPassword ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-zinc-500 hover:text-white">
@@ -148,12 +150,12 @@ export default function ResetPasswordPage() {
             disabled={isLoading || !token}
             className="h-[52px] w-full rounded-full bg-green-400 text-sm font-black text-black transition hover:bg-green-500 disabled:opacity-70"
           >
-            {isLoading ? "Saving..." : "Reset password"}
+            {isLoading ? t("auth.reset.saving") : t("auth.reset.submitBtn")}
           </button>
         </form>
 
         <Link href="/login" className="mt-6 text-center text-sm font-bold text-green-400 hover:text-green-300">
-          Back to sign in
+          {t("auth.forgot.backLogin")}
         </Link>
       </main>
     </div>

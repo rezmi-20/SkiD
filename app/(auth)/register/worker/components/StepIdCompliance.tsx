@@ -39,8 +39,8 @@ export default function StepIdCompliance({
       {/* Fayda FIN */}
       <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div>
-          <h2 className="text-sm font-bold text-white">Fayda FIN <span className="text-red-400">*</span></h2>
-          <p className="mt-1 text-xs leading-5 text-zinc-400">Enter the 12 digits shown on your Fayda ID. Your full FIN is encrypted and only available to authorized reviewers during an active verification review.</p>
+          <h2 className="text-sm font-bold text-white">{t("auth.reg.faydaFinTitle")} <span className="text-red-400">*</span></h2>
+          <p className="mt-1 text-xs leading-5 text-zinc-400">{t("auth.reg.faydaFinDesc")}</p>
         </div>
         <input
           type="text"
@@ -53,8 +53,8 @@ export default function StepIdCompliance({
             const faydaFinNumber = event.target.value.replace(/\D/g, "").slice(0, 12);
             setFormData((current: any) => ({ ...current, faydaFinNumber }));
           }}
-          aria-label="12-digit Fayda FIN"
-          placeholder="12-digit FIN"
+          aria-label={t("auth.reg.faydaFinAria")}
+          placeholder={t("auth.reg.faydaFinPlaceholder")}
           className="h-12 w-full rounded-xl border border-zinc-800 bg-zinc-950/80 px-4 text-sm font-semibold tracking-[0.18em] text-white outline-none transition focus:border-green-400 focus:ring-1 focus:ring-green-400 shadow-inner"
         />
       </section>
@@ -62,21 +62,21 @@ export default function StepIdCompliance({
       {/* Profile Photo */}
       <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div>
-          <h2 className="text-sm font-bold text-white">Your profile photo <span className="text-red-400">*</span></h2>
-          <p className="mt-1 text-xs leading-5 text-zinc-400">Upload a clear, recent photo of your own uncovered face in good lighting. It must look like your Fayda ID photo so an admin can compare them. Clients see it only after you accept their hiring request.</p>
+          <h2 className="text-sm font-bold text-white">{t("auth.reg.workerPhotoTitle")} <span className="text-red-400">*</span></h2>
+          <p className="mt-1 text-xs leading-5 text-zinc-400">{t("auth.reg.workerPhotoDesc")}</p>
         </div>
         <div className="flex items-center gap-4">
           {profilePhotoPreview ? (
-            <img src={profilePhotoPreview} alt="Profile photo preview" className="h-16 w-16 rounded-full border border-green-400/50 object-cover shrink-0" />
+            <img src={profilePhotoPreview} alt={t("auth.reg.profilePhoto")} className="h-16 w-16 rounded-full border border-green-400/50 object-cover shrink-0" />
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800 text-xs text-zinc-500 font-bold shrink-0">Photo</div>
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800 text-xs text-zinc-500 font-bold shrink-0">{t("auth.reg.photoShort")}</div>
           )}
           <div className="flex flex-col gap-1.5 min-w-0">
             <label className="inline-flex cursor-pointer rounded-xl bg-green-400 px-4 py-2.5 text-xs font-bold text-black hover:bg-green-500 transition-colors active:scale-95 w-max">
-              {profilePhotoPreview ? "Replace photo" : "Choose photo"}
+              {profilePhotoPreview ? t("auth.reg.replacePhoto") : t("auth.reg.choosePhoto")}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => { onProfilePhoto(event.target.files?.[0]); event.target.value = ""; }} />
             </label>
-            <span className="text-[11px] text-zinc-500">JPG, PNG, WEBP · compressed to 250 KB</span>
+            <span className="text-[11px] text-zinc-500">{t("auth.reg.photoFormats")}</span>
           </div>
         </div>
       </section>
@@ -84,11 +84,11 @@ export default function StepIdCompliance({
       {/* Certificates */}
       <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div>
-          <h2 className="text-sm font-bold text-white">Learning certificates <span className="text-red-400">*</span></h2>
-          <p className="mt-1 text-xs leading-5 text-zinc-400">Upload certificates for your training or trade qualifications. Add up to 5 files; each file can be up to 1 MB.</p>
+          <h2 className="text-sm font-bold text-white">{t("auth.reg.certsTitle")} <span className="text-red-400">*</span></h2>
+          <p className="mt-1 text-xs leading-5 text-zinc-400">{t("auth.reg.certsDesc")}</p>
         </div>
         <label className="inline-flex cursor-pointer rounded-xl border border-dashed border-zinc-700 bg-zinc-900/60 px-4 py-2.5 text-xs font-bold text-zinc-200 hover:border-green-400/60 hover:text-white transition-all active:scale-95">
-          + Add certificate
+          {t("auth.reg.addCert")}
           <input type="file" multiple accept="application/pdf,image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => { onTrainingCertificates(event.target.files); event.target.value = ""; }} />
         </label>
         {trainingCertificates.length > 0 && (
@@ -104,8 +104,8 @@ export default function StepIdCompliance({
                     type="button"
                     onClick={() => onRemoveCertificate(index)}
                     className="h-6 w-6 rounded-full bg-zinc-800 text-zinc-400 hover:text-red-400 hover:bg-zinc-700 flex items-center justify-center shrink-0 transition-colors"
-                    title="Remove certificate"
-                    aria-label={`Remove ${file.name}`}
+                    title={t("auth.reg.removeCert")}
+                    aria-label={t("auth.reg.removeFile", { name: file.name })}
                   >
                     ×
                   </button>

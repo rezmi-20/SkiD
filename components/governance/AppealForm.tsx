@@ -3,6 +3,7 @@
 import { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/context/LanguageContext";
 import { createAppeal } from "@/lib/actions/governance";
 import { APPEAL_REASONS, APPEAL_TYPES, GOVERNANCE_APPEAL_WINDOW_DAYS } from "@/lib/governance-constants";
 import {
@@ -93,6 +94,7 @@ export default function AppealForm({
   defaultAppealType?: string;
   eligibleDisputes?: EligibleDispute[];
 }) {
+  const { t, tEnum } = useLanguage();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -140,29 +142,29 @@ export default function AppealForm({
 
     if (category === "photo") {
       if (!mime.startsWith("image/")) {
-        setUploadError("Please select an image file (PNG, JPG, WebP).");
+        setUploadError(t("disputes.upload.errPhotoType"));
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        setUploadError("Photo must be under 10 MB.");
+        setUploadError(t("disputes.upload.errPhotoSize"));
         return;
       }
     } else if (category === "video") {
       if (!mime.startsWith("video/")) {
-        setUploadError("Please select a video file (MP4, WebM, MOV).");
+        setUploadError(t("disputes.upload.errVideoType"));
         return;
       }
       if (file.size > 35 * 1024 * 1024) {
-        setUploadError("Video must be under 35 MB.");
+        setUploadError(t("disputes.upload.errVideoSize"));
         return;
       }
     } else if (category === "pdf") {
       if (mime !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        setUploadError("Please select a valid PDF document.");
+        setUploadError(t("disputes.upload.errPdfType"));
         return;
       }
       if (file.size > 20 * 1024 * 1024) {
-        setUploadError("PDF document must be under 20 MB.");
+        setUploadError(t("disputes.upload.errPdfSize"));
         return;
       }
     }
@@ -190,10 +192,10 @@ export default function AppealForm({
         if (category === "video") setVideoFiles((prev) => [...prev, item]);
         if (category === "pdf") setPdfFiles((prev) => [...prev, item]);
       } else {
-        setUploadError(data.error || "Upload failed. Please try again.");
+        setUploadError(data.error || t("disputes.upload.errUploadFailed"));
       }
     } catch {
-      setUploadError("Network connection error. Upload failed.");
+      setUploadError(t("disputes.upload.errTimeout"));
     } finally {
       setUploadingCategory(null);
       if (photoInputRef.current) photoInputRef.current.value = "";
@@ -281,20 +283,20 @@ export default function AppealForm({
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to appeals
+        {t("appeals.form.back")}
       </Link>
 
       {/* Header */}
       <div className="space-y-1.5">
         <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary tracking-wide uppercase">
           <Scale className="h-3 w-3" />
-          Governance Review Process
+          {t("appeals.form.eyebrow")}
         </div>
         <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-          Request Independent Review
+          {t("appeals.form.title")}
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          If you believe a dispute outcome or account decision was determined in error or without complete facts, you can request an independent Super Admin governance review within {GOVERNANCE_APPEAL_WINDOW_DAYS} days.
+          {t("appeals.form.subtitle", { days: GOVERNANCE_APPEAL_WINDOW_DAYS })}
         </p>
       </div>
 
@@ -303,7 +305,7 @@ export default function AppealForm({
         <div className="flex items-start gap-3 rounded-md border border-destructive/25 bg-destructive/10 p-4 text-xs font-semibold text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <p className="font-bold">Appeal Submission Issue</p>
+            <p className="font-bold">{t("appeals.form.issueTitle")}</p>
             <p className="text-foreground/90 font-normal leading-relaxed">{errorMessage}</p>
           </div>
         </div>
@@ -314,7 +316,7 @@ export default function AppealForm({
         {/* Appeal Type */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Appeal Category
+            {t("appeals.form.category")}
           </label>
           <select
             value={appealType}
@@ -325,8 +327,8 @@ export default function AppealForm({
             {APPEAL_TYPES.map((value) => (
               <option key={value} value={value}>
                 {value === "dispute_resolution"
-                  ? "Dispute Resolution Decision"
-                  : "Worker Verification / Identity Action"}
+                  ? t("appeals.form.typeDispute")
+                  : t("appeals.form.typeVerification")}
               </option>
             ))}
           </select>
@@ -335,7 +337,7 @@ export default function AppealForm({
         {/* Target Decision Selection */}
         <div className="space-y-2">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Target Decision or Case
+            {t("appeals.form.targetLabel")}
           </label>
 
           {activeEligibleDisputes.length > 0 && (
@@ -347,18 +349,18 @@ export default function AppealForm({
               disabled={isPending}
               className="w-full rounded-md border border-input bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-colors"
             >
-              <option value="">Choose from your recent resolved disputes...</option>
+              <option value="">{t("appeals.form.chooseDispute")}</option>
               {activeEligibleDisputes.map((d) => {
                 const expired =
                   Date.now() - new Date(d.resolved_at).getTime() > GOVERNANCE_APPEAL_WINDOW_DAYS * 864e5;
                 const statusTag = d.existingAppealId
-                  ? " [Appeal Already in Review]"
+                  ? ` ${t("appeals.form.tagInReview")}`
                   : expired
-                  ? " [Window Expired]"
-                  : " [Eligible]";
+                  ? ` ${t("appeals.form.tagExpired")}`
+                  : ` ${t("appeals.form.tagEligible")}`;
                 return (
                   <option key={d.id} value={d.id}>
-                    Case #{String(d.id).slice(0, 8)} · {d.title || "Dispute"} ({d.final_decision}){statusTag}
+                    {t("appeals.form.casePrefix")}{String(d.id).slice(0, 8)} · {d.title || t("nav.disputes")} ({tEnum("disputes.dec", d.final_decision)}){statusTag}
                   </option>
                 );
               })}
@@ -370,7 +372,7 @@ export default function AppealForm({
             onChange={(e) => setTargetId(e.target.value)}
             disabled={isPending}
             required
-            placeholder="e.g. 21794c27-b73b-41a0-b8e4-cd504202a662"
+            placeholder={t("appeals.form.targetPlaceholder")}
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-colors"
           />
 
@@ -380,16 +382,16 @@ export default function AppealForm({
               <Info className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
               <div className="flex-1 space-y-1">
                 <p className="font-bold">
-                  Active Appeal Already Submitted ({selectedDispute?.existingAppealReference || "In Review"})
+                  {t("appeals.form.activeAppealTitle", { ref: selectedDispute?.existingAppealReference || t("appeals.form.inReview") })}
                 </p>
                 <p className="text-[11px] leading-relaxed opacity-90">
-                  This decision already has an appeal under governance review. You cannot file a duplicate appeal for the same case.
+                  {t("appeals.form.activeAppealDesc")}
                 </p>
                 <Link
                   href={`/${role}/appeals/${selectedDispute?.existingAppealId}`}
                   className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-300 hover:underline pt-0.5"
                 >
-                  View Existing Appeal Details
+                  {t("appeals.form.viewExisting")}
                   <ExternalLink className="h-3 w-3" />
                 </Link>
               </div>
@@ -399,19 +401,19 @@ export default function AppealForm({
           {/* Window Expired Notice */}
           {!hasExistingAppeal && isSelectedExpired && (
             <p className="text-xs font-semibold text-destructive">
-              Notice: The {GOVERNANCE_APPEAL_WINDOW_DAYS}-day governance appeal window for this decision has passed.
+              {t("appeals.form.expiredNotice", { days: GOVERNANCE_APPEAL_WINDOW_DAYS })}
             </p>
           )}
 
           <p className="text-[11px] text-muted-foreground">
-            The unique identifier of the dispute resolution or account action being appealed.
+            {t("appeals.form.targetHelp")}
           </p>
         </div>
 
         {/* Primary Grounds */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Primary Grounds for Appeal
+            {t("appeals.form.primaryGrounds")}
           </label>
           <select
             value={reason}
@@ -421,13 +423,13 @@ export default function AppealForm({
           >
             {APPEAL_REASONS.map((value) => (
               <option key={value} value={value}>
-                {REASON_LABELS[value]?.title || value.replaceAll("_", " ")}
+                {tEnum("appeals.reason", value)}
               </option>
             ))}
           </select>
           {REASON_LABELS[reason] && (
             <p className="text-[11px] text-muted-foreground italic">
-              {REASON_LABELS[reason].hint}
+              {tEnum("appeals.reasonHint", reason, REASON_LABELS[reason].hint)}
             </p>
           )}
         </div>
@@ -436,7 +438,7 @@ export default function AppealForm({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Detailed Explanation & Justification
+              {t("appeals.form.explanationLabel")}
             </label>
             <span
               className={`text-[11px] font-semibold flex items-center gap-1 ${
@@ -444,7 +446,7 @@ export default function AppealForm({
               }`}
             >
               {isExplanationValid && <CheckCircle2 className="h-3 w-3" />}
-              {charCount} / 25 min chars
+              {t("appeals.form.minChars", { count: charCount })}
             </span>
           </div>
           <textarea
@@ -454,7 +456,7 @@ export default function AppealForm({
             required
             minLength={25}
             rows={4}
-            placeholder="Explain specifically what facts were overlooked, what changed, or why the prior outcome was inconsistent with contract terms or platform policies..."
+            placeholder={t("appeals.form.explanationPlaceholder")}
             className="w-full rounded-md border border-input bg-background p-3 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-colors leading-relaxed"
           />
         </div>
@@ -464,15 +466,15 @@ export default function AppealForm({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Supporting Evidence Files ({totalEvidenceCount})
+                {t("appeals.form.evidenceTitle", { count: totalEvidenceCount })}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Upload photos, video recordings, or PDF documents to substantiate your appeal.
+                {t("appeals.form.evidenceDesc")}
               </p>
             </div>
             {totalEvidenceCount > 0 && (
               <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                {totalEvidenceCount} attached
+                {t("appeals.form.attachedCount", { count: totalEvidenceCount })}
               </span>
             )}
           </div>
@@ -494,8 +496,8 @@ export default function AppealForm({
                     <ImageIcon className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-foreground">Photos</p>
-                    <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP (&lt;10MB)</p>
+                    <p className="text-xs font-bold text-foreground">{t("appeals.form.photos")}</p>
+                    <p className="text-[10px] text-muted-foreground">{t("appeals.form.photosHint")}</p>
                   </div>
                 </div>
 
@@ -540,12 +542,12 @@ export default function AppealForm({
                   {uploadingCategory === "photo" ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                      Uploading...
+                      {t("disputes.upload.uploading")}
                     </>
                   ) : (
                     <>
                       <Plus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      Add Photo
+                      {t("appeals.form.addPhoto")}
                     </>
                   )}
                 </button>
@@ -560,8 +562,8 @@ export default function AppealForm({
                     <Film className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-foreground">Videos</p>
-                    <p className="text-[10px] text-muted-foreground">MP4, WebM, MOV (&lt;35MB)</p>
+                    <p className="text-xs font-bold text-foreground">{t("appeals.form.videos")}</p>
+                    <p className="text-[10px] text-muted-foreground">{t("appeals.form.videosHint")}</p>
                   </div>
                 </div>
 
@@ -606,12 +608,12 @@ export default function AppealForm({
                   {uploadingCategory === "video" ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                      Uploading...
+                      {t("disputes.upload.uploading")}
                     </>
                   ) : (
                     <>
                       <Plus className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                      Add Video
+                      {t("appeals.form.addVideo")}
                     </>
                   )}
                 </button>
@@ -626,8 +628,8 @@ export default function AppealForm({
                     <FileText className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-foreground">Documents</p>
-                    <p className="text-[10px] text-muted-foreground">PDF Files (&lt;20MB)</p>
+                    <p className="text-xs font-bold text-foreground">{t("appeals.form.documents")}</p>
+                    <p className="text-[10px] text-muted-foreground">{t("appeals.form.documentsHint")}</p>
                   </div>
                 </div>
 
@@ -672,12 +674,12 @@ export default function AppealForm({
                   {uploadingCategory === "pdf" ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                      Uploading...
+                      {t("disputes.upload.uploading")}
                     </>
                   ) : (
                     <>
                       <Plus className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                      Add PDF
+                      {t("appeals.form.addPdf")}
                     </>
                   )}
                 </button>
@@ -696,10 +698,10 @@ export default function AppealForm({
             {isPending ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {submissionStep || "Submitting Appeal..."}
+                {submissionStep || t("appeals.form.submitting")}
               </>
             ) : (
-              "Submit Governance Appeal"
+              t("appeals.form.submit")
             )}
           </button>
           {!isPending && (
@@ -707,7 +709,7 @@ export default function AppealForm({
               href={`/${role}/appeals`}
               className="inline-flex h-9 items-center justify-center rounded-md border border-border px-4 text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors"
             >
-              Cancel
+              {t("common.cancel")}
             </Link>
           )}
           {isPending && submissionStep && (

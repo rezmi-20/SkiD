@@ -218,7 +218,7 @@ export function JobsQueueClient({ initialJobs }: Props) {
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.total")}</p>
               <p className="text-2xl font-bold font-mono text-foreground mt-0.5">{jobs.length}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Dire Dawa marketplace</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t("adminExtra.jobs.direDawaMarket")}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-chart-1/10 text-chart-1 flex items-center justify-center">
               <Briefcase className="w-5 h-5" />
@@ -231,7 +231,7 @@ export function JobsQueueClient({ initialJobs }: Props) {
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.active")}</p>
               <p className="text-2xl font-bold font-mono text-foreground mt-0.5">{counts.in_progress}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">In-progress execution</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t("adminExtra.jobs.inProgressExec")}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
               <TrendingUp className="w-5 h-5" />
@@ -244,7 +244,7 @@ export function JobsQueueClient({ initialJobs }: Props) {
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.completed")}</p>
               <p className="text-2xl font-bold font-mono text-emerald-500 mt-0.5">{counts.completed}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">100% Milestone release</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t("adminExtra.jobs.milestoneRelease")}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
@@ -257,7 +257,7 @@ export function JobsQueueClient({ initialJobs }: Props) {
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.jobs.kpi.disputed")}</p>
               <p className="text-2xl font-bold font-mono text-rose-500 mt-0.5">{counts.disputed}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Mediation attention</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{t("adminExtra.jobs.mediationAttn")}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5" />
@@ -438,12 +438,12 @@ export function JobsQueueClient({ initialJobs }: Props) {
 
                       {/* Worker */}
                       <td className="py-3.5 px-4 text-foreground font-medium">
-                        {j.workerName || <span className="text-muted-foreground italic">Unassigned</span>}
+                        {j.workerName || <span className="text-muted-foreground italic">{t("adminExtra.common.unassigned")}</span>}
                       </td>
 
                       {/* Budget */}
                       <td className="py-3.5 px-4 font-mono font-bold text-xs text-foreground">
-                        {j.budget ? `ETB ${Number(j.budget).toLocaleString()}` : "Negotiable"}
+                        {j.budget ? `ETB ${Number(j.budget).toLocaleString()}` : t("jobcard.negotiable")}
                       </td>
 
                       {/* Status */}

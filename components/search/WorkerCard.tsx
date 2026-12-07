@@ -29,14 +29,14 @@ interface WorkerCardProps {
   className?: string;
 }
 
-function getTradeMeta(skill: string) {
+function getTradeMeta(skill: string, t: (key: any) => string) {
   const s = (skill || "").toLowerCase();
-  if (s.includes("electr") || s.includes("wir")) return { icon: RiFlashlightFill, color: "text-amber-500", bg: "bg-amber-500/10", label: "Electrical" };
-  if (s.includes("plumb") || s.includes("pipe")) return { icon: RiDropFill, color: "text-blue-500", bg: "bg-blue-500/10", label: "Plumber" };
-  if (s.includes("paint")) return { icon: RiPaintBrushFill, color: "text-pink-500", bg: "bg-pink-500/10", label: "Painter" };
-  if (s.includes("dish") || s.includes("satell")) return { icon: RiBroadcastFill, color: "text-cyan-500", bg: "bg-cyan-500/10", label: "Satellite Dish" };
-  if (s.includes("finish") || s.includes("decor")) return { icon: RiHomeGearFill, color: "text-emerald-500", bg: "bg-emerald-500/10", label: "House Finishing" };
-  return { icon: RiWrenchFill, color: "text-[#45BA50]", bg: "bg-[#45BA50]/10", label: skill || "Artisan" };
+  if (s.includes("electr") || s.includes("wir")) return { icon: RiFlashlightFill, color: "text-amber-500", bg: "bg-amber-500/10", label: t("search.trade.electrical") };
+  if (s.includes("plumb") || s.includes("pipe")) return { icon: RiDropFill, color: "text-blue-500", bg: "bg-blue-500/10", label: t("search.trade.plumbing") };
+  if (s.includes("paint")) return { icon: RiPaintBrushFill, color: "text-pink-500", bg: "bg-pink-500/10", label: t("search.trade.painting") };
+  if (s.includes("dish") || s.includes("satell")) return { icon: RiBroadcastFill, color: "text-cyan-500", bg: "bg-cyan-500/10", label: t("search.trade.satellite") };
+  if (s.includes("finish") || s.includes("decor")) return { icon: RiHomeGearFill, color: "text-emerald-500", bg: "bg-emerald-500/10", label: t("search.trade.finishing") };
+  return { icon: RiWrenchFill, color: "text-[#45BA50]", bg: "bg-[#45BA50]/10", label: skill || t("search.artisanFallback") };
 }
 
 export default function WorkerCard({
@@ -72,7 +72,7 @@ export default function WorkerCard({
     });
   };
 
-  const tradeMeta = getTradeMeta(worker.skill);
+  const tradeMeta = getTradeMeta(worker.skill, t);
   const TradeIcon = tradeMeta.icon;
 
   // Curated reliable portrait fallback
@@ -137,7 +137,7 @@ export default function WorkerCard({
             {/* Price Badge Overlay (Bottom Left) */}
             <div className="absolute bottom-2.5 start-2.5 px-2.5 py-0.5 rounded-full bg-[#09090b]/80 backdrop-blur-md border border-white/20 text-white text-[10px] sm:text-[11px] font-black shadow-xs">
               <span>ETB {worker.hourlyRate || "450"}</span>
-              <span className="text-zinc-400 font-normal text-[9px] ms-0.5">/hr</span>
+              <span className="text-zinc-400 font-normal text-[9px] ms-0.5">{t("search.perHourShort")}</span>
             </div>
           </div>
 
@@ -149,7 +149,7 @@ export default function WorkerCard({
                   {worker.name}
                 </h3>
                 {worker.isVerified && (
-                  <span className="shrink-0 text-[#45BA50]" title="Kebele & Fayda Verified Artisan">
+                  <span className="shrink-0 text-[#45BA50]" title={t("search.kebeleFayda")}>
                     <RiCheckboxCircleFill className="w-4 h-4 fill-[#45BA50]" />
                   </span>
                 )}
@@ -177,17 +177,17 @@ export default function WorkerCard({
 
             {/* 2-Line Bio Description */}
             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 line-clamp-2 leading-relaxed pt-0.5">
-              {worker.bio || `Certified ${tradeMeta.label.toLowerCase()} artisan serving clients across ${worker.district || "Dire Dawa"} with milestone-protected contracts.`}
+              {worker.bio || t("search.cardBio", { trade: tradeMeta.label, district: worker.district || t("search.direDawaCity") })}
             </p>
 
             {/* District & Distance metadata */}
             <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400 pt-0.5">
               <span className="flex items-center gap-0.5 font-medium text-slate-700 dark:text-zinc-300">
                 <RiMapPinLine className="w-3 h-3 text-[#45BA50] shrink-0" />
-                <span>{worker.district || "Dire Dawa"}</span>
+                <span>{worker.district || t("search.direDawaCity")}</span>
               </span>
               <span>•</span>
-              <span>{worker.distance !== "N/A" ? `${worker.distance} km away` : "Available now"}</span>
+              <span>{worker.distance !== "N/A" ? t("search.kmAway", { dist: worker.distance }) : t("search.availableNow")}</span>
             </div>
           </div>
         </div>
@@ -202,9 +202,9 @@ export default function WorkerCard({
               onPreview?.(worker);
             }}
             className="flex-1 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-800/80 hover:bg-slate-100 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-bold py-2 shadow-xs transition-all active:scale-95 cursor-pointer text-center"
-            title="Preview full profile"
+            title={t("search.previewFullTitle")}
           >
-            Preview
+            {t("search.previewBtn")}
           </button>
 
           <button
@@ -219,9 +219,9 @@ export default function WorkerCard({
               }
             }}
             className="flex-1 rounded-xl bg-[#45BA50] hover:bg-[#3ea847] text-white text-xs font-bold py-2 shadow-xs transition-all active:scale-95 cursor-pointer text-center"
-            title="Book or message artisan"
+            title={t("search.hireMessageTitle")}
           >
-            Hire / Message
+            {t("search.hireMessageBtn")}
           </button>
         </div>
       </motion.div>
@@ -285,7 +285,7 @@ export default function WorkerCard({
             {worker.district || "Kezira"}
           </span>
           <span>•</span>
-          <span>{worker.distance !== "N/A" ? `${worker.distance} km away` : "Dire Dawa"}</span>
+          <span>{worker.distance !== "N/A" ? t("search.kmAway", { dist: worker.distance }) : t("search.direDawaCity")}</span>
         </div>
 
         <p className="text-[11px] text-slate-400 dark:text-zinc-500 truncate mt-0.5">
@@ -299,7 +299,7 @@ export default function WorkerCard({
           <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight">
             ETB {worker.hourlyRate || "450"}
           </p>
-          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">/hr</span>
+          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">{t("search.perHourShort")}</span>
         </div>
 
         <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">

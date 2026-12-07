@@ -58,7 +58,7 @@ export default function UserAppealsList({
   appeals: AppealItem[];
   role: "client" | "worker";
 }) {
-  const { t } = useLanguage();
+  const { t, tEnum } = useLanguage();
   const [showDemo, setShowDemo] = useState(appeals.length === 0);
 
   const displayList = appeals.length > 0 ? appeals : showDemo ? SAMPLE_APPEALS : [];
@@ -69,7 +69,7 @@ export default function UserAppealsList({
         <div className="flex items-center justify-between rounded-2xl border border-accent-500/30 bg-accent-500/10 p-3.5 text-caption-1-semibold text-text-primary">
           <div className="flex items-center gap-2">
             <RiScales3Line className="size-4 text-accent-600 shrink-0" />
-            <span>Zero pending appeals on your record.</span>
+            <span>{t("appeals.list.zeroPending")}</span>
           </div>
           <button
             type="button"
@@ -77,7 +77,7 @@ export default function UserAppealsList({
             className="inline-flex items-center gap-1.5 rounded-xl bg-background-primary-default px-3 py-1.5 text-[11px] font-bold text-accent-600 border border-border-button-default hover:bg-background-secondary-default transition"
           >
             <RiEyeLine className="size-3.5" />
-            <span>{showDemo ? "Hide Sample Appeals" : "Inspect Sample Appeals"}</span>
+            <span>{showDemo ? t("appeals.list.hideDemo") : t("appeals.list.showDemo")}</span>
           </button>
         </div>
       )}
@@ -99,7 +99,7 @@ export default function UserAppealsList({
               className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2.5 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 transition"
             >
               <RiAddLine className="size-4" />
-              <span>Request Appeal</span>
+              <span>{t("appeals.requestNew")}</span>
             </Link>
           </div>
         </div>
@@ -124,12 +124,12 @@ export default function UserAppealsList({
                         {appeal.reference}
                       </span>
                       <span className="text-[11px] text-text-tertiary">
-                        {String(appeal.appeal_type).replaceAll("_", " ")}
+                        {tEnum("appeals.type", appeal.appeal_type)}
                       </span>
                     </div>
 
                     <h3 className="text-title-3-semibold text-text-primary group-hover:text-accent-600 transition-colors">
-                      Grounds: {String(appeal.reason).replaceAll("_", " ")}
+                      {t("appeals.list.grounds")} {tEnum("appeals.reason", appeal.reason)}
                     </h3>
                   </div>
 
@@ -142,17 +142,17 @@ export default function UserAppealsList({
                     )}
                   >
                     {isResolved ? <RiCheckDoubleLine className="size-3.5" /> : <RiTimeLine className="size-3.5" />}
-                    <span>{appeal.outcome ? String(appeal.outcome).replaceAll("_", " ") : String(appeal.status).replaceAll("_", " ")}</span>
+                    <span>{appeal.outcome ? tEnum("appeals.outcome", appeal.outcome) : tEnum("enum.status", appeal.status)}</span>
                   </span>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3 text-caption-2 text-text-secondary">
                   <span>
-                    Filed on {new Date(appeal.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                    {t("appeals.list.filedOn")} {new Date(appeal.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
                   </span>
 
                   <span className="inline-flex items-center gap-1 font-bold text-accent-600 group-hover:translate-x-0.5 transition-transform">
-                    <span>View Docket</span>
+                    <span>{t("appeals.list.viewDocket")}</span>
                     <RiArrowRightLine className="size-3.5" />
                   </span>
                 </div>

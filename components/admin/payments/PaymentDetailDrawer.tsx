@@ -17,6 +17,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import type { AdminPaymentReportRow } from "@/lib/actions/admin-payments";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface PaymentDetailDrawerProps {
   payment: AdminPaymentReportRow | null;
@@ -29,6 +30,7 @@ export function PaymentDetailDrawer({
   isOpen,
   onClose,
 }: PaymentDetailDrawerProps) {
+  const { t, dateLocale } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -59,19 +61,19 @@ export function PaymentDetailDrawer({
         return {
           icon: CheckCircle2,
           class: "bg-success/10 text-success border-success/20",
-          label: "Settled & Released",
+          label: t("adminExtra.payDrawer.released"),
         };
       case "refunded":
         return {
           icon: AlertTriangle,
           class: "bg-destructive/10 text-destructive border-destructive/20",
-          label: "Refunded to Client",
+          label: t("adminExtra.payDrawer.refunded"),
         };
       default:
         return {
           icon: Clock,
           class: "bg-warning/10 text-warning border-warning/20",
-          label: "In Escrow Custody",
+          label: t("adminExtra.payDrawer.custody"),
         };
     }
   };
@@ -122,14 +124,14 @@ export function PaymentDetailDrawer({
           <div className="flex items-baseline justify-between pb-4 border-b border-border">
             <div>
               <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
-                Net Artisan Settlement
+                {t("adminExtra.payDrawer.netSettlement")}
               </span>
               <p className="text-3xl font-bold font-mono text-foreground mt-1">
                 ETB {payment.netAmount.toLocaleString()}
               </p>
             </div>
             <div className="text-right">
-              <span className="text-[11px] text-muted-foreground">Commission Retained</span>
+              <span className="text-[11px] text-muted-foreground">{t("adminExtra.payDrawer.commissionRetained")}</span>
               <p className="text-xs font-bold text-accent mt-0.5 font-mono">
                 ETB {payment.commissionAmount.toLocaleString()} (10%)
               </p>
@@ -139,23 +141,23 @@ export function PaymentDetailDrawer({
           {/* Financial Breakdown - Clean Divider List */}
           <div className="space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
-              Financial Breakdown & Allocation
+              {t("adminExtra.payDrawer.breakdownTitle")}
             </span>
             <div className="divide-y divide-border/60">
               <div className="py-2.5 flex justify-between items-center first:pt-0">
-                <span className="text-muted-foreground">Gross Escrow Deposited</span>
+                <span className="text-muted-foreground">{t("adminExtra.payDrawer.grossDeposited")}</span>
                 <span className="font-mono font-bold text-foreground">
                   ETB {payment.amount.toLocaleString()}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between items-center">
-                <span className="text-muted-foreground">Platform Commission Retention</span>
+                <span className="text-muted-foreground">{t("adminExtra.payDrawer.commissionRetention")}</span>
                 <span className="font-mono font-semibold text-accent">
                   - ETB {payment.commissionAmount.toLocaleString()}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between items-center">
-                <span className="font-bold text-foreground">Net Payee Release</span>
+                <span className="font-bold text-foreground">{t("adminExtra.payDrawer.netRelease")}</span>
                 <span className="font-mono font-bold text-success">
                   ETB {payment.netAmount.toLocaleString()}
                 </span>
@@ -166,7 +168,7 @@ export function PaymentDetailDrawer({
           {/* Transaction Parties - Clean Unboxed Rows */}
           <div className="space-y-3 pt-2 border-t border-border">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
-              Transaction Counterparties
+              {t("adminExtra.payDrawer.counterparties")}
             </span>
             <div className="divide-y divide-border/60">
               {/* Client Row */}
@@ -177,14 +179,14 @@ export function PaymentDetailDrawer({
                   </div>
                   <div>
                     <p className="font-semibold text-foreground text-xs">{payment.clientName}</p>
-                    <p className="text-[10px] text-muted-foreground">Paying Client · Chapa Debited</p>
+                    <p className="text-[10px] text-muted-foreground">{t("adminExtra.payDrawer.payingClient")}</p>
                   </div>
                 </div>
                 <Link
                   href="/admin/clients"
                   className="text-xs text-accent hover:underline font-semibold"
                 >
-                  View Profile
+                  {t("adminExtra.payDrawer.viewProfile")}
                 </Link>
               </div>
 
@@ -196,14 +198,14 @@ export function PaymentDetailDrawer({
                   </div>
                   <div>
                     <p className="font-semibold text-foreground text-xs">{payment.workerName}</p>
-                    <p className="text-[10px] text-muted-foreground">Artisan Payee · Telebirr/Bank</p>
+                    <p className="text-[10px] text-muted-foreground">{t("adminExtra.payDrawer.artisanPayee")}</p>
                   </div>
                 </div>
                 <Link
                   href="/admin/workers"
                   className="text-xs text-accent hover:underline font-semibold"
                 >
-                  View Profile
+                  {t("adminExtra.payDrawer.viewProfile")}
                 </Link>
               </div>
             </div>
@@ -212,29 +214,29 @@ export function PaymentDetailDrawer({
           {/* Gateway Verification & Audit Metadata */}
           <div className="space-y-3 pt-2 border-t border-border">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
-              Gateway Verification & Audit Log
+              {t("adminExtra.payDrawer.gatewayLog")}
             </span>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Payment Processor:</span>
-                <span className="font-semibold text-foreground">Chapa Gateway (ETB)</span>
+                <span className="text-muted-foreground">{t("adminExtra.payDrawer.processor")}</span>
+                <span className="font-semibold text-foreground">{t("adminExtra.payDrawer.chapaGateway")}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Chapa Reference:</span>
+                <span className="text-muted-foreground">{t("adminExtra.payDrawer.chapaRef")}</span>
                 <span className="font-mono font-bold text-foreground truncate max-w-[220px]">
                   {payment.chapaRef || "chapa_live_ref_on_file"}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Gateway State:</span>
+                <span className="text-muted-foreground">{t("adminExtra.payDrawer.gatewayState")}</span>
                 <span className="font-mono font-semibold text-accent capitalize">
                   {payment.chapaStatus || "success"}
                 </span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-muted-foreground">Transaction Initiated:</span>
+                <span className="text-muted-foreground">{t("adminExtra.payDrawer.txInitiated")}</span>
                 <span className="font-mono text-muted-foreground">
-                  {new Date(payment.createdAt).toLocaleString()}
+                  {new Date(payment.createdAt).toLocaleString(dateLocale)}
                 </span>
               </div>
             </div>
@@ -248,13 +250,13 @@ export function PaymentDetailDrawer({
             onClick={onClose}
             className="px-4 py-2 rounded-lg border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition cursor-pointer"
           >
-            Close Drawer
+            {t("adminExtra.payDrawer.closeDrawer")}
           </button>
           <Link
             href="/admin/contracts"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:opacity-90 text-xs font-bold transition shadow-xs"
           >
-            <span>View Related Contract</span>
+            <span>{t("adminExtra.payDrawer.viewContract")}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>

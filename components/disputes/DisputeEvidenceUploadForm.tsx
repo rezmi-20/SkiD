@@ -12,6 +12,7 @@ import {
   X,
   Plus,
 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 type Props = {
   disputeId: string;
@@ -25,6 +26,7 @@ function formatBytes(bytes: number) {
 }
 
 export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [uploadingCategory, setUploadingCategory] = useState<"photo" | "video" | "pdf" | null>(null);
@@ -63,29 +65,29 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
 
     if (category === "photo") {
       if (!mime.startsWith("image/")) {
-        setError("Please choose a valid photo (PNG, JPG, WebP).");
+        setError(t("disputes.upload.errPhotoType"));
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        setError("Photo must be under 10 MB.");
+        setError(t("disputes.upload.errPhotoSize"));
         return;
       }
     } else if (category === "video") {
       if (!mime.startsWith("video/")) {
-        setError("Please choose a valid video clip (MP4, WebM, MOV).");
+        setError(t("disputes.upload.errVideoType"));
         return;
       }
       if (file.size > 35 * 1024 * 1024) {
-        setError("Video must be under 35 MB.");
+        setError(t("disputes.upload.errVideoSize"));
         return;
       }
     } else if (category === "pdf") {
       if (mime !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        setError("Please choose a valid PDF document.");
+        setError(t("disputes.upload.errPdfType"));
         return;
       }
       if (file.size > 20 * 1024 * 1024) {
-        setError("PDF document must be under 20 MB.");
+        setError(t("disputes.upload.errPdfSize"));
         return;
       }
     }
@@ -110,12 +112,12 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
       const data = await res.json();
       if (res.ok && data.url) {
         setEvidenceUrl(data.url);
-        setSuccess(`Evidence ${category} file uploaded and ready to attach.`);
+        setSuccess(t("disputes.upload.fileReady"));
       } else {
-        setError(data.error || "Upload storage failed. Please try again.");
+        setError(data.error || t("disputes.upload.errUploadFailed"));
       }
     } catch {
-      setError("Network timeout during upload. Please try again.");
+      setError(t("disputes.upload.errTimeout"));
     } finally {
       setUploadingCategory(null);
     }
@@ -126,7 +128,7 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
     if (submitting) return;
 
     if (!evidenceUrl.trim()) {
-      setError("Please choose and upload a photo, video, or PDF file first.");
+      setError(t("disputes.upload.errChooseFirst"));
       return;
     }
 
@@ -143,19 +145,19 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
 
       const result = await action(formData);
       if (result && !result.success) {
-        setError(result.error || "Failed to attach evidence.");
+        setError(result.error || t("disputes.upload.errAttachFailed"));
         setSubmitting(false);
         return;
       }
 
-      setSuccess("Evidence attached successfully!");
+      setSuccess(t("disputes.upload.attachedSuccess"));
       setTimeout(() => {
         setIsOpen(false);
         resetForm();
         router.refresh();
       }, 700);
     } catch (err: any) {
-      setError(err?.message || "An unexpected error occurred.");
+      setError(err?.message || t("disputes.upload.errUnexpected"));
     } finally {
       setSubmitting(false);
     }
@@ -172,7 +174,7 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-accent/60 transition-colors shadow-xs"
       >
         <Plus className="h-3.5 w-3.5 text-primary" />
-        Upload Evidence (Photo, Video, or PDF)
+        {t("disputes.upload.button")}
       </button>
     );
   }
@@ -182,10 +184,10 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
       <div className="flex items-center justify-between border-b border-border/60 pb-3">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Attach Dispute Evidence
+            {t("disputes.upload.title")}
           </h3>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Choose from 3 evidence formats: Photo, Video, or PDF document.
+            {t("disputes.upload.subtitle")}
           </p>
         </div>
         <button
@@ -223,8 +225,8 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
               <ImageIcon className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-foreground">Photo</p>
-              <p className="text-[10px] text-muted-foreground">PNG, JPG (&lt;10MB)</p>
+              <p className="text-xs font-bold text-foreground">{t("disputes.upload.photo")}</p>
+              <p className="text-[10px] text-muted-foreground">{t("disputes.upload.photoHint")}</p>
             </div>
           </div>
           <input
@@ -244,12 +246,12 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
             {uploadingCategory === "photo" ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                Uploading...
+                {t("disputes.upload.uploading")}
               </>
             ) : (
               <>
                 <Plus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Choose Photo
+                {t("disputes.upload.choosePhoto")}
               </>
             )}
           </button>
@@ -262,8 +264,8 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
               <Film className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-foreground">Video</p>
-              <p className="text-[10px] text-muted-foreground">MP4, MOV (&lt;35MB)</p>
+              <p className="text-xs font-bold text-foreground">{t("disputes.upload.video")}</p>
+              <p className="text-[10px] text-muted-foreground">{t("disputes.upload.videoHint")}</p>
             </div>
           </div>
           <input
@@ -283,12 +285,12 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
             {uploadingCategory === "video" ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                Uploading...
+                {t("disputes.upload.uploading")}
               </>
             ) : (
               <>
                 <Plus className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                Choose Video
+                {t("disputes.upload.chooseVideo")}
               </>
             )}
           </button>
@@ -301,8 +303,8 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
               <FileText className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-foreground">Document</p>
-              <p className="text-[10px] text-muted-foreground">PDF (&lt;20MB)</p>
+              <p className="text-xs font-bold text-foreground">{t("disputes.upload.document")}</p>
+              <p className="text-[10px] text-muted-foreground">{t("disputes.upload.pdfHint")}</p>
             </div>
           </div>
           <input
@@ -322,12 +324,12 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
             {uploadingCategory === "pdf" ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                Uploading...
+                {t("disputes.upload.uploading")}
               </>
             ) : (
               <>
                 <Plus className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                Choose PDF
+                {t("disputes.upload.choosePdf")}
               </>
             )}
           </button>
@@ -338,12 +340,12 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
         {evidenceUrl && (
           <div className="rounded-md bg-muted/40 p-3 border border-border/70 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-foreground">Selected File Ready:</span>
+              <span className="font-bold text-foreground">{t("disputes.upload.selectedReady")}</span>
               <span className="text-muted-foreground">{formatBytes(evidenceSize)}</span>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                Evidence Title / Label
+                {t("disputes.upload.titleLabel")}
               </label>
               <input
                 type="text"
@@ -351,7 +353,7 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
                 maxLength={120}
                 value={evidenceName}
                 onChange={(e) => setEvidenceName(e.target.value)}
-                placeholder="e.g. Workmanship defect photo, signed agreement, site recording"
+                placeholder={t("disputes.upload.titlePlaceholder")}
                 disabled={submitting}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary"
               />
@@ -368,10 +370,10 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
             {submitting ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Attaching to Case...
+                {t("disputes.upload.attaching")}
               </>
             ) : (
-              "Attach Evidence"
+              t("disputes.upload.attach")
             )}
           </button>
           <button
@@ -383,7 +385,7 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
             disabled={submitting}
             className="h-9 rounded-md border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
         </div>
       </form>

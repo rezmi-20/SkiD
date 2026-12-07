@@ -16,6 +16,7 @@ import {
 import FadeContent from "@/components/ui/fade-content";
 import { useFeedback } from "@/components/ui/feedback";
 import { moderateReviewAction, type AdminReviewRow } from "@/lib/actions/reviews";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   initialReviews: AdminReviewRow[];
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export function AdminReviewsModerationClient({ initialReviews, canModerate }: Props) {
+  const { t, dateLocale } = useLanguage();
   const router = useRouter();
   const { promptDialog, toast } = useFeedback();
   const [reviews, setReviews] = useState<AdminReviewRow[]>(initialReviews);
@@ -67,16 +69,16 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
 
   const handleModerate = async (review: AdminReviewRow, hide: boolean) => {
     const reason = await promptDialog({
-      title: hide ? "Hide Abusive or Retaliatory Review" : "Restore Review Visibility",
+      title: hide ? t("adminExtra.reviews.hideTitle") : t("adminExtra.reviews.restoreTitle"),
       description: hide
-        ? `Hiding this ${review.score}-star review will exclude it from ${review.ratedName}'s public profile and average rating.`
-        : `Restoring this review will include it again in ${review.ratedName}'s average rating.`,
+        ? t("adminExtra.reviews.hideDesc", { score: review.score, name: review.ratedName })
+        : t("adminExtra.reviews.restoreDesc", { name: review.ratedName }),
       placeholder: hide
-        ? "e.g. Contains personal phone number / retaliatory harassment unrelated to job scope."
-        : "e.g. Verified against contract evidence; review complies with marketplace policy.",
-      confirmLabel: hide ? "Hide Review" : "Restore Review",
+        ? t("adminExtra.reviews.hidePh")
+        : t("adminExtra.reviews.restorePh"),
+      confirmLabel: hide ? t("adminExtra.reviews.hideBtn") : t("adminExtra.reviews.restoreBtn"),
       required: true,
-      requiredError: "A moderation reason is required for the audit log.",
+      requiredError: t("adminExtra.reviews.reasonReq"),
       variant: hide ? "danger" : "primary",
     });
 
@@ -90,7 +92,7 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
       });
 
       if (!res.success) {
-        toast.error(res.error || "Moderation failed.");
+        toast.error(res.error || t("adminExtra.reviews.modFailed"));
         return;
       }
 
@@ -132,17 +134,17 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Bidirectional Reviews & Reputation Moderation
+            {t("adminExtra.reviews.pageTitle")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Inspect client-to-worker and worker-to-client ratings. Hidden reviews are automatically excluded from public scores and logged.
+            {t("adminExtra.reviews.pageDesc")}
           </p>
         </div>
 
         {!canModerate && (
           <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-muted-foreground">
             <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-            <span>Read-only oversight (Content Verification Admin moderates)</span>
+            <span>{t("adminExtra.reviews.readOnlyOversight")}</span>
           </div>
         )}
       </div>
@@ -150,10 +152,10 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
       {/* Summary metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { key: "all", label: "Total Reviews", val: counts.all },
-          { key: "flagged", label: "Flagged / Reported", val: counts.flagged },
-          { key: "hidden", label: "Hidden Reviews", val: counts.hidden },
-          { key: "visible", label: "Active Public Reviews", val: counts.visible },
+          { key: "all", label: t("adminExtra.reviews.kpi.total"), val: counts.all },
+          { key: "flagged", label: t("adminExtra.reviews.kpi.flagged"), val: counts.flagged },
+          { key: "hidden", label: t("adminExtra.reviews.kpi.hidden"), val: counts.hidden },
+          { key: "visible", label: t("adminExtra.reviews.kpi.visible"), val: counts.visible },
         ].map((card) => (
           <div key={card.key} className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -172,7 +174,7 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search job title, reviewer, target, or comment..."
+            placeholder={t("adminExtra.reviews.searchPh")}
             className="w-full h-9 pl-9 pr-8 rounded-lg bg-secondary border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
           />
           {search && (
@@ -189,10 +191,10 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: "all", label: `All (${counts.all})` },
-              { id: "flagged", label: `Flagged (${counts.flagged})` },
-              { id: "hidden", label: `Hidden (${counts.hidden})` },
-              { id: "visible", label: `Visible (${counts.visible})` },
+              { id: "all", label: t("adminExtra.reviews.filterAll", { count: counts.all }) },
+              { id: "flagged", label: t("adminExtra.reviews.filterFlagged", { count: counts.flagged }) },
+              { id: "hidden", label: t("adminExtra.reviews.filterHidden", { count: counts.hidden }) },
+              { id: "visible", label: t("adminExtra.reviews.filterVisible", { count: counts.visible }) },
             ] as const
           ).map((chip) => (
             <button
@@ -214,9 +216,9 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
             onChange={(e) => setDirection(e.target.value as any)}
             className="h-8 px-2.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground"
           >
-            <option value="all">Both Directions</option>
-            <option value="to_worker">Client → Worker</option>
-            <option value="to_client">Worker → Client</option>
+            <option value="all">{t("adminExtra.reviews.dirAll")}</option>
+            <option value="to_worker">{t("adminExtra.reviews.dirToWorker")}</option>
+            <option value="to_client">{t("adminExtra.reviews.dirToClient")}</option>
           </select>
         </div>
       </div>
@@ -255,21 +257,21 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
                   {r.isFlagged && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning/15 text-warning border border-warning/30">
                       <Flag className="w-3 h-3" />
-                      <span>Flagged</span>
+                      <span>{t("adminExtra.reviews.flaggedBadge")}</span>
                     </span>
                   )}
 
                   {r.isHidden && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive border border-destructive/30">
                       <EyeOff className="w-3 h-3" />
-                      <span>Hidden from public</span>
+                      <span>{t("adminExtra.reviews.hiddenBadge")}</span>
                     </span>
                   )}
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Job: <span className="font-semibold text-foreground">{r.jobTitle}</span> · Posted{" "}
-                  {new Date(r.createdAt).toLocaleDateString()} · Target current score:{" "}
+                  {t("adminExtra.reviews.jobLabel")} <span className="font-semibold text-foreground">{r.jobTitle}</span> · {t("adminExtra.reviews.postedLabel")}{" "}
+                  {new Date(r.createdAt).toLocaleDateString(dateLocale)} · {t("adminExtra.reviews.targetScore")}{" "}
                   <span className="font-mono font-semibold text-foreground">
                     {r.targetAvgRating.toFixed(1)} ★ ({r.targetVisibleCount})
                   </span>
@@ -286,7 +288,7 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-xs font-semibold transition disabled:opacity-40"
                     >
                       <EyeOff className="w-3.5 h-3.5" />
-                      <span>Hide / Invalidate</span>
+                      <span>{t("adminExtra.reviews.hideInvalidate")}</span>
                     </button>
                   ) : (
                     <button
@@ -296,7 +298,7 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 text-success text-xs font-semibold transition disabled:opacity-40"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Restore Review</span>
+                      <span>{t("adminExtra.reviews.restoreBtn")}</span>
                     </button>
                   )}
                 </div>
@@ -308,14 +310,14 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
                 {r.comment}
               </p>
             ) : (
-              <p className="text-xs italic text-muted-foreground">Rating submitted without written comment.</p>
+              <p className="text-xs italic text-muted-foreground">{t("adminExtra.reviews.noComment")}</p>
             )}
 
             {r.flagReason && (
               <div className="flex items-start gap-2 text-xs text-warning bg-warning/10 border border-warning/20 rounded-lg p-2.5">
                 <MessageSquareWarning className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold">Participant Flag Reason: </span>
+                  <span className="font-bold">{t("adminExtra.reviews.flagReason")} </span>
                   <span>{r.flagReason}</span>
                 </div>
               </div>
@@ -325,7 +327,7 @@ export function AdminReviewsModerationClient({ initialReviews, canModerate }: Pr
               <div className="flex items-start gap-2 text-xs text-muted-foreground bg-secondary/30 border border-border rounded-lg p-2.5">
                 <Eye className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
                 <div>
-                  <span className="font-bold text-foreground">Moderation Decision: </span>
+                  <span className="font-bold text-foreground">{t("adminExtra.reviews.modDecision")} </span>
                   <span>{r.moderationReason}</span>
                   {r.moderatorEmployeeId && (
                     <span className="ml-2 font-mono text-[11px]">

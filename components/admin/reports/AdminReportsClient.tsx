@@ -256,7 +256,7 @@ export function AdminReportsClient({
   governanceReport: GovernanceData;
   indicators: MisuseIndicator[];
 }) {
-  const { t, language } = useLanguage();
+  const { t, language, dateLocale } = useLanguage();
   const { toast } = useFeedback();
   const [timeframe, setTimeframe] = useState("quarterly");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -357,7 +357,7 @@ export function AdminReportsClient({
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Error downloading report PDF:", err);
-      toast.error("Failed to generate PDF report. Please try again.");
+      toast.error(t("adminExtra.reports.pdfFail"));
     } finally {
       if (reportId) setDownloadingId(null);
     }
@@ -551,15 +551,15 @@ export function AdminReportsClient({
             <div className="flex items-center gap-4 text-xs font-medium">
               <div className="flex items-center gap-1.5">
                 <div className="w-2.5 h-2.5 rounded-full bg-accent" />
-                <span className="text-muted-foreground">Actual Escrow</span>
+                <span className="text-muted-foreground">{t("adminExtra.reports.actualEscrow")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <div className="w-2.5 h-2.5 rounded-full bg-chart-1" />
-                <span className="text-muted-foreground">Forecast</span>
+                <span className="text-muted-foreground">{t("adminExtra.reports.forecast")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <div className="w-2.5 h-2.5 rounded-full bg-muted-foreground/40" />
-                <span className="text-muted-foreground">Target</span>
+                <span className="text-muted-foreground">{t("adminExtra.reports.target")}</span>
               </div>
             </div>
           </div>
@@ -598,7 +598,7 @@ export function AdminReportsClient({
                   }}
                   formatter={(value: any, name: any) => [
                     `ETB ${Number(value || 0).toLocaleString()}`,
-                    name === "actual" ? "Actual Escrow" : name === "forecast" ? "Forecast" : "Target Quota",
+                    name === "actual" ? t("adminExtra.reports.actualEscrow") : name === "forecast" ? t("adminExtra.reports.forecast") : t("adminExtra.reports.targetQuota"),
                   ]}
                 />
                 <Area
@@ -636,10 +636,10 @@ export function AdminReportsClient({
         <Card className="border-border bg-card shadow-xs">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-semibold text-foreground">
-              Quarterly Escrow & Capacity Breakdown
+              {t("adminExtra.reports.quarterlyTitle")}
             </CardTitle>
             <CardDescription className="text-xs">
-              Committed escrow holds vs best-case scenario vs total marketplace pipeline
+              {t("adminExtra.reports.quarterlySub")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -748,12 +748,12 @@ export function AdminReportsClient({
                 <span>{t("admin.reports.infrastructure.title")}</span>
               </CardTitle>
               <CardDescription className="text-xs">
-                Real-time status of payment rails, national Fayda registry, encrypted media, and database clusters
+                {t("adminExtra.reports.infraSub")}
               </CardDescription>
             </div>
             <div className="flex items-center gap-1.5 text-xs font-semibold">
               <span className="border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] uppercase rounded-full px-2.5 py-0.5">
-                All Systems Operational
+                {t("adminExtra.reports.allOperational")}
               </span>
             </div>
           </div>
@@ -772,7 +772,7 @@ export function AdminReportsClient({
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-bold text-foreground">{item.name}</p>
                     <Badge variant="outline" className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10 text-[10px] font-bold">
-                      Connected
+                      {t("adminExtra.common.connected")}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">{item.description}</p>
@@ -788,10 +788,10 @@ export function AdminReportsClient({
                 </span>
                 <button
                   type="button"
-                  onClick={() => toast.success(`Ping test verified for ${item.name}: 200 OK (${item.latency})`)}
+                  onClick={() => toast.success(t("adminExtra.reports.pingSuccess", { name: item.name, latency: item.latency }))}
                   className="text-xs text-accent hover:underline font-semibold cursor-pointer"
                 >
-                  Test Ping
+                  {t("adminExtra.reports.testPing")}
                 </button>
               </div>
             </div>
@@ -828,13 +828,13 @@ export function AdminReportsClient({
                 onChange={(e) => setNotesFilter(e.target.value)}
                 className="text-xs rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-foreground focus:outline-none cursor-pointer"
               >
-                <option value="all">All Categories</option>
-                <option value="Workers">Workers</option>
-                <option value="Clients">Clients</option>
-                <option value="Disputes">Disputes</option>
-                <option value="Payments">Payments</option>
-                <option value="Verification">Verification</option>
-                <option value="Platform Operations">Platform Operations</option>
+                <option value="all">{t("adminExtra.reports.allCategories")}</option>
+                <option value="Workers">{t("adminExtra.reports.cat.workers")}</option>
+                <option value="Clients">{t("adminExtra.reports.cat.clients")}</option>
+                <option value="Disputes">{t("adminExtra.reports.cat.disputes")}</option>
+                <option value="Payments">{t("adminExtra.reports.cat.payments")}</option>
+                <option value="Verification">{t("adminExtra.reports.cat.verification")}</option>
+                <option value="Platform Operations">{t("adminExtra.reports.cat.ops")}</option>
               </select>
 
               {observationNotes.length > 0 && (
@@ -846,7 +846,7 @@ export function AdminReportsClient({
                   className="text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 mr-1.5" />
-                  {isExportingNotes ? "Generating PDF..." : "Export Notes (PDF)"}
+                  {isExportingNotes ? t("adminExtra.common.generatingPdf") : t("adminExtra.common.exportPdf")}
                 </Button>
               )}
             </div>
@@ -856,10 +856,7 @@ export function AdminReportsClient({
         {filteredNotes.length === 0 ? (
           <div className="p-8 text-center">
             <StickyNote className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
-            <p className="text-sm font-medium text-foreground">No field notes recorded yet</p>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1">
-              Click <strong className="text-foreground">+ New Report</strong> in the top navigation from any page (Workers, Disputes, Payments) to log instant observations that link back to the active record.
-            </p>
+            <p className="text-sm font-medium text-foreground">{t("adminExtra.reports.noFieldNotes")}</p>
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -894,15 +891,15 @@ export function AdminReportsClient({
                   </p>
 
                   <div className="flex items-center gap-3 text-[11px] text-muted-foreground pt-1">
-                    <span>By: <strong className="text-foreground">{note.author}</strong></span>
+                    <span>{t("adminExtra.reports.byAuthor")} <strong className="text-foreground">{note.author}</strong></span>
                     <span>•</span>
-                    <span>{new Date(note.createdAt).toLocaleString()}</span>
+                    <span>{new Date(note.createdAt).toLocaleString(dateLocale)}</span>
                     <span>•</span>
                     <Link
                       href={note.pagePath || "/admin/dashboard"}
                       className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
                     >
-                      <span>Jump to View</span>
+                      <span>{t("adminExtra.reports.jumpToView")}</span>
                       <ExternalLink className="w-3 h-3" />
                     </Link>
                   </div>
@@ -931,7 +928,7 @@ export function AdminReportsClient({
                 {t("admin.reports.recent.title")}
               </CardTitle>
               <CardDescription className="text-xs">
-                Audited platform data packages ready for direct official PDF download
+                {t("adminExtra.reports.recentSub")}
               </CardDescription>
             </div>
             <Button
@@ -972,7 +969,7 @@ export function AdminReportsClient({
                 {report.status === "generating" ? (
                   <div className="flex items-center gap-1.5 text-xs text-amber-500 font-semibold">
                     <Clock className="w-3.5 h-3.5 animate-pulse" />
-                    <span>Generating PDF...</span>
+                    <span>{t("adminExtra.common.generatingPdf")}</span>
                   </div>
                 ) : (
                   <Button
@@ -996,24 +993,21 @@ export function AdminReportsClient({
       <Card className="border-border bg-card shadow-xs">
         <CardHeader className="pb-3 border-b border-border">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Administrative Staff Operation Metrics
+            {t("adminExtra.govReports.neutralMetrics")}
           </CardTitle>
-          <CardDescription className="text-xs">
-            Internal administrator throughput (verifications, disputes, and sensitive actions).
-          </CardDescription>
         </CardHeader>
 
         <div className="overflow-x-auto no-scrollbar">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-border text-[10px] uppercase font-bold text-muted-foreground tracking-wider bg-secondary/30">
-                <th className="px-4 py-3">Employee ID</th>
-                <th className="px-4 py-3">Staff Member</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Verifications</th>
-                <th className="px-4 py-3">Disputes</th>
-                <th className="px-4 py-3">Support</th>
-                <th className="px-4 py-3">Sensitive Access</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.empId")}</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.staffMember")}</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.role")}</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.verifs")}</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.disputes")}</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.support")}</th>
+                <th className="px-4 py-3">{t("adminExtra.reports.col.sensitive")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -1053,10 +1047,10 @@ export function AdminReportsClient({
         <CardHeader className="pb-3 border-b border-border">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-amber-500" />
-            <span>Security & Statistical Misuse Variance</span>
+            <span>{t("adminExtra.reports.varianceLabel")}</span>
           </CardTitle>
           <CardDescription className="text-xs">
-            Statistical monitoring across sensitive FIN reveals and high-risk administrative executions.
+            {t("adminExtra.reports.varianceSub")}
           </CardDescription>
         </CardHeader>
 
@@ -1108,49 +1102,44 @@ export function AdminReportsClient({
             <div>
               <div className="flex items-center gap-2 text-accent mb-1">
                 <FileText className="w-4 h-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">Certified PDF Export</span>
+                <span className="text-xs font-bold uppercase tracking-wider">{t("adminExtra.reports.certifiedExport")}</span>
               </div>
-              <h3 className="text-base font-bold text-foreground">Generate Governance PDF</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Generate an official certified PDF audit dossier with cryptographic signature.
-              </p>
+              <h3 className="text-base font-bold text-foreground">{t("adminExtra.reports.genGovPdf")}</h3>
             </div>
 
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-foreground mb-1">
-                  Report Category
+                  {t("adminExtra.content.col.category")}
                 </label>
                 <select
                   value={genCategory}
                   onChange={(e) => setGenCategory(e.target.value)}
                   className="w-full text-xs rounded-lg border border-border bg-secondary px-3 py-2 text-foreground focus:outline-none"
                 >
-                  <option value="Financial & Escrow">Financial & Escrow</option>
-                  <option value="Artisan Verification & KYC">Artisan Verification & KYC</option>
-                  <option value="Disputes & Mediation">Disputes & Mediation</option>
-                  <option value="Staff Operations & Audit">Staff Operations & Audit</option>
-                  <option value="Marketplace Capacity">Marketplace Capacity</option>
+                  <option value="Financial & Escrow">{t("adminExtra.reports.sec.financial")}</option>
+                  <option value="Artisan Verification & KYC">{t("adminExtra.reports.sec.verif")}</option>
+                  <option value="Disputes & Mediation">{t("adminExtra.reports.sec.disputes")}</option>
+                  <option value="Staff Operations & Audit">{t("adminExtra.reports.sec.staff")}</option>
+                  <option value="Marketplace Capacity">{t("adminExtra.reports.sec.capacity")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-foreground mb-1">
-                  Report Title (Optional)
+                  {t("adminExtra.content.notifTitle")}
                 </label>
                 <input
                   type="text"
                   value={genTitle}
                   onChange={(e) => setGenTitle(e.target.value)}
-                  placeholder={`e.g. Q4 ${genCategory} Audit Report`}
                   className="w-full text-xs rounded-lg border border-border bg-secondary px-3 py-2 text-foreground focus:outline-none"
                 />
               </div>
 
               <div className="p-3 rounded-lg bg-secondary/50 border border-border/50 text-[11px] text-muted-foreground space-y-1">
-                <p>• Output format: <strong className="text-foreground">Official Adobe PDF (.pdf)</strong></p>
-                <p>• Certified SHA-256 integrity hash stamp included</p>
-                <p>• Includes trade attribution table and field observation log</p>
+                <p>• {t("adminExtra.reports.outputFmt")} <strong className="text-foreground">PDF (.pdf)</strong></p>
+                <p>• SHA-256</p>
               </div>
             </div>
 
@@ -1161,14 +1150,14 @@ export function AdminReportsClient({
                 onClick={() => setShowGenerateModal(false)}
                 className="text-xs cursor-pointer"
               >
-                Cancel
+                {t("adminExtra.common.cancel")}
               </Button>
               <Button
                 size="sm"
                 onClick={handleGenerateNewPdfReport}
                 className="text-xs font-semibold bg-accent text-accent-foreground hover:opacity-90 cursor-pointer"
               >
-                Generate & Download PDF
+                {t("adminExtra.reports.genGovPdf")}
               </Button>
             </div>
           </div>

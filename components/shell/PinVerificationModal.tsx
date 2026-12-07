@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   isOpen: boolean;
@@ -11,7 +12,10 @@ interface Props {
   description?: string;
 }
 
-export default function PinVerificationModal({ isOpen, onClose, onVerify, title = "Verification Required", description = "Enter your 4-digit security PIN to authorize this signature." }: Props) {
+export default function PinVerificationModal({ isOpen, onClose, onVerify, title, description }: Props) {
+  const { t } = useLanguage();
+  const resolvedTitle = title ?? t("pinModal.title");
+  const resolvedDescription = description ?? t("pinModal.description");
   const [pin, setPin] = useState(["", "", "", ""]);
   const [error, setError] = useState(false);
   const inputRefs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
@@ -67,19 +71,19 @@ export default function PinVerificationModal({ isOpen, onClose, onVerify, title 
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="relative w-full max-w-sm bg-[#0e141d] border border-outline-variant/60 rounded-[2.5rem] p-7 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden"
+            className="relative w-full max-w-sm bg-card text-foreground border border-border rounded-3xl p-7 sm:p-8 shadow-2xl overflow-hidden"
           >
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#a3e635] to-emerald-500" />
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#45BA50] to-emerald-500" />
             
             <div className="space-y-6">
               <div className="text-center space-y-2">
-                <div className="w-14 h-14 bg-[#a3e635]/15 rounded-full flex items-center justify-center mx-auto mb-3 border border-[#a3e635]/30">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a3e635" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <div className="w-14 h-14 bg-emerald-500/15 rounded-full flex items-center justify-center mx-auto mb-3 border border-emerald-500/30">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600 dark:text-emerald-400">
                     <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
                 </div>
-                <h2 className="text-xl font-black text-white tracking-tight">{title}</h2>
-                <p className="text-xs text-zinc-400 font-medium leading-relaxed">{description}</p>
+                <h2 className="text-xl font-black text-foreground tracking-tight">{resolvedTitle}</h2>
+                <p className="text-xs text-muted-foreground font-medium leading-relaxed">{resolvedDescription}</p>
               </div>
 
               <div className="flex justify-center gap-3">
@@ -93,16 +97,16 @@ export default function PinVerificationModal({ isOpen, onClose, onVerify, title 
                     value={digit}
                     onChange={(e) => handleChange(i, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(i, e)}
-                    className={`w-14 h-16 bg-zinc-900 border-2 rounded-2xl text-center text-2xl font-black text-white focus:outline-none transition-all ${
-                      error ? 'border-red-500/60' : digit ? 'border-[#a3e635] bg-[#a3e635]/5 text-[#a3e635]' : 'border-zinc-800 focus:border-[#a3e635]/60'
+                    className={`w-14 h-16 bg-secondary border-2 rounded-2xl text-center text-2xl font-black text-foreground focus:outline-none transition-all ${
+                      error ? "border-destructive/70" : digit ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "border-border focus:border-emerald-500/60"
                     }`}
                   />
                 ))}
               </div>
 
               {error && (
-                <p className="text-[10px] text-red-400 font-black text-center uppercase tracking-widest">
-                  Please enter all 4 digits
+                <p className="text-[10px] text-destructive font-black text-center uppercase tracking-widest">
+                  {t("pinModal.enterAllDigits")}
                 </p>
               )}
 
@@ -110,15 +114,15 @@ export default function PinVerificationModal({ isOpen, onClose, onVerify, title 
                 <button
                   onClick={handleSubmit}
                   disabled={pin.some(d => !d)}
-                  className="w-full h-12 bg-[#a3e635] hover:opacity-90 disabled:bg-zinc-800 disabled:text-zinc-600 text-black rounded-full font-black text-xs uppercase tracking-widest transition-all active:scale-[0.98] shadow-[0_4px_16px_rgba(163,230,53,0.3)] cursor-pointer"
+                  className="w-full h-12 bg-[#45BA50] hover:bg-[#3ea847] disabled:bg-muted disabled:text-muted-foreground text-white rounded-full font-black text-xs uppercase tracking-widest transition-all active:scale-[0.98] shadow-md cursor-pointer"
                 >
-                  Confirm Signature
+                  {t("pinModal.confirmSignature")}
                 </button>
                 <button
                   onClick={onClose}
-                  className="w-full h-12 bg-zinc-900/80 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-full font-bold text-xs uppercase tracking-widest transition-all cursor-pointer"
+                  className="w-full h-12 bg-secondary border border-border hover:bg-secondary/80 text-muted-foreground hover:text-foreground rounded-full font-bold text-xs uppercase tracking-widest transition-all cursor-pointer"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </div>
             </div>

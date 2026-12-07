@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { createCommunityPost } from "@/lib/actions/community";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   RiCloseLine,
   RiImageAddLine,
@@ -11,15 +12,15 @@ import {
   RiCheckLine,
 } from "@remixicon/react";
 
-const CATEGORIES = [
-  "Plumbing",
-  "Electrical",
-  "Woodwork & Finishing",
-  "Masonry & Tile",
-  "Painting & Decor",
-  "Solar & Energy",
-  "Tips & Q&A",
-];
+const CATEGORY_ITEMS = [
+  { id: "Plumbing", key: "community.cat.plumbing" },
+  { id: "Electrical", key: "community.cat.electrical" },
+  { id: "Woodwork & Finishing", key: "community.cat.woodwork" },
+  { id: "Masonry & Tile", key: "community.cat.masonry" },
+  { id: "Painting & Decor", key: "community.cat.painting" },
+  { id: "Solar & Energy", key: "community.cat.solar" },
+  { id: "Tips & Q&A", key: "community.cat.tips" },
+] as const;
 
 export default function CreatePostModal({
   onClose,
@@ -28,6 +29,7 @@ export default function CreatePostModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     title: "",
     content: "",
@@ -50,7 +52,7 @@ export default function CreatePostModal({
     if (res.success) {
       onSuccess();
     } else {
-      setError(res.error || "Failed to publish post. Please try again.");
+      setError(res.error || t("community.modal.errCreate"));
     }
     setLoading(false);
   };
@@ -72,10 +74,10 @@ export default function CreatePostModal({
       if (res.ok && data.url) {
         setFormData((prev) => ({ ...prev, mediaUrl: data.url }));
       } else {
-        setError(data.error || "Failed to upload image.");
+        setError(data.error || t("community.modal.errUpload"));
       }
     } catch {
-      setError("An error occurred during image upload.");
+      setError(t("community.modal.errUnexpected"));
     } finally {
       setUploading(false);
     }
@@ -105,17 +107,17 @@ export default function CreatePostModal({
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
               <RiSparklingLine className="w-3.5 h-3.5" />
-              Dire Dawa Artisan Hub
+              {t("community.modal.badge")}
             </div>
             <h2 className="text-xl font-black tracking-tight text-text-primary mt-0.5">
-              Share Your Craft
+              {t("community.modal.title")}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-10 h-10 rounded-full border border-border-button-default bg-background-secondary-default text-text-secondary hover:text-text-primary hover:bg-background-secondary-hover flex items-center justify-center transition-all active:scale-95"
-            aria-label="Close dialog"
+            aria-label={t("community.modal.closeAria")}
           >
             <RiCloseLine className="w-5 h-5" />
           </button>
@@ -131,11 +133,11 @@ export default function CreatePostModal({
           <div className="space-y-3">
             <div>
               <label className="block text-[11px] font-black uppercase tracking-wider text-text-tertiary mb-1.5">
-                Craft Title
+                {t("community.modal.postTitleLabel")}
               </label>
               <input
                 type="text"
-                placeholder="e.g. Copper Pipe Brazing Masterclass in Kebele 02"
+                placeholder={t("community.modal.postTitlePlaceholder")}
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 required
@@ -145,10 +147,10 @@ export default function CreatePostModal({
 
             <div>
               <label className="block text-[11px] font-black uppercase tracking-wider text-text-tertiary mb-1.5">
-                Project Breakdown & Insights
+                {t("community.modal.storyLabel")}
               </label>
               <textarea
-                placeholder="What technique, troubleshooting fix, or mastercraft tips would you like to share with the community?"
+                placeholder={t("community.modal.storyPlaceholder")}
                 value={formData.content}
                 onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                 required
@@ -161,16 +163,16 @@ export default function CreatePostModal({
           {/* Category selection */}
           <div className="space-y-2">
             <label className="text-[11px] font-black uppercase tracking-widest text-text-tertiary">
-              Trade Category
+              {t("community.modal.categoryLabel")}
             </label>
             <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => {
-                const isSelected = formData.category === cat;
+              {CATEGORY_ITEMS.map((cat) => {
+                const isSelected = formData.category === cat.id;
                 return (
                   <button
-                    key={cat}
+                    key={cat.id}
                     type="button"
-                    onClick={() => setFormData({ ...formData, category: cat })}
+                    onClick={() => setFormData({ ...formData, category: cat.id })}
                     className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all active:scale-95 flex items-center gap-1.5 ${
                       isSelected
                         ? "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 shadow-sm"
@@ -178,7 +180,7 @@ export default function CreatePostModal({
                     }`}
                   >
                     {isSelected && <RiCheckLine className="w-3.5 h-3.5" />}
-                    {cat}
+                    {t(cat.key)}
                   </button>
                 );
               })}
@@ -188,7 +190,7 @@ export default function CreatePostModal({
           {/* Image Uploader */}
           <div className="space-y-2">
             <label className="text-[11px] font-black uppercase tracking-widest text-text-tertiary">
-              Project Media (Optional)
+              {t("community.modal.photoLabel")}
             </label>
             <input
               type="file"
@@ -202,14 +204,14 @@ export default function CreatePostModal({
               <div className="relative rounded-2xl overflow-hidden border border-border-button-default bg-background-secondary-default h-48 group">
                 <img
                   src={formData.mediaUrl}
-                  alt="Upload preview"
+                  alt={t("community.modal.uploadPreviewAlt")}
                   className="w-full h-full object-cover"
                 />
                 <button
                   type="button"
                   onClick={() => setFormData((prev) => ({ ...prev, mediaUrl: "" }))}
                   className="absolute top-3 right-3 p-2 rounded-full bg-black/70 text-white hover:bg-black/90 transition-colors shadow-lg active:scale-95"
-                  aria-label="Remove image"
+                  aria-label={t("community.modal.removeImageAria")}
                 >
                   <RiCloseLine className="w-4 h-4" />
                 </button>
@@ -229,7 +231,7 @@ export default function CreatePostModal({
                       <RiImageAddLine className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-bold uppercase tracking-wider text-text-secondary group-hover:text-text-primary">
-                      Attach Craft Photo or Diagram
+                      {t("community.modal.photoClick")}
                     </span>
                   </>
                 )}
@@ -249,7 +251,7 @@ export default function CreatePostModal({
               ) : (
                 <>
                   <RiSendPlaneFill className="w-4 h-4" />
-                  Publish To Artisan Community
+                  {t("community.modal.publishBtn")}
                 </>
               )}
             </button>

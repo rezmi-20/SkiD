@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { FileText, Film, Image as ImageIcon, ExternalLink, Download, X, Maximize2 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface AppealEvidenceListProps {
   appealId?: string;
@@ -34,8 +35,10 @@ function getFilename(url: string): string {
 export default function AppealEvidenceList({
   appealId,
   evidenceReferences,
-  title = "Submitted Evidence Files",
+  title,
 }: AppealEvidenceListProps) {
+  const { t } = useLanguage();
+  const resolvedTitle = title || t("appeals.details.attachedEvidence");
   const [activeMedia, setActiveMedia] = useState<{ url: string; name: string; type: "image" | "video" } | null>(null);
 
   useEffect(() => {
@@ -67,9 +70,9 @@ export default function AppealEvidenceList({
   if (urls.length === 0) {
     return (
       <div className="rounded-xl border border-border/80 bg-card p-5 space-y-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{title}</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{resolvedTitle}</h2>
         <p className="text-xs font-medium text-muted-foreground italic">
-          No supporting evidence attachments were submitted with this appeal.
+          {t("appeals.evidence.empty")}
         </p>
       </div>
     );
@@ -89,13 +92,13 @@ export default function AppealEvidenceList({
       <div className="rounded-xl border border-border/80 bg-card p-5 space-y-5">
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{title}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{resolvedTitle}</h2>
             <p className="text-xs text-foreground/80 font-medium mt-0.5">
-              {urls.length} item{urls.length === 1 ? "" : "s"} submitted by appellant for review
+              {t("appeals.form.attachedCount", { count: urls.length })}
             </p>
           </div>
           <span className="rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary uppercase tracking-wide">
-            Verified Evidence
+            {t("appeals.evidence.verifiedBadge")}
           </span>
         </div>
 
@@ -106,7 +109,7 @@ export default function AppealEvidenceList({
               <div className="rounded-md bg-emerald-500/10 p-1 text-emerald-600 dark:text-emerald-400">
                 <ImageIcon className="h-3.5 w-3.5" />
               </div>
-              <span>Photo Evidence ({images.length})</span>
+              <span>{t("appeals.evidence.photoSection", { count: images.length })}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -131,7 +134,7 @@ export default function AppealEvidenceList({
                       />
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white text-xs font-semibold">
                         <Maximize2 className="h-4 w-4" />
-                        <span>Preview</span>
+                        <span>{t("appeals.evidence.preview")}</span>
                       </div>
                     </button>
                     <div className="p-2.5 flex items-center justify-between gap-2 border-t border-border/60 bg-card">
@@ -143,7 +146,7 @@ export default function AppealEvidenceList({
                           type="button"
                           onClick={() => setActiveMedia({ url: evidenceUrl(url), name, type: "image" })}
                           className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                          title="Preview Fullscreen"
+                          title={t("appeals.evidence.previewFullscreen")}
                         >
                           <Maximize2 className="h-3 w-3" />
                         </button>
@@ -152,7 +155,7 @@ export default function AppealEvidenceList({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                          title="Open in New Tab"
+                          title={t("appeals.evidence.openNewTab")}
                         >
                           <ExternalLink className="h-3 w-3" />
                         </a>
@@ -172,7 +175,7 @@ export default function AppealEvidenceList({
               <div className="rounded-md bg-blue-500/10 p-1 text-blue-600 dark:text-blue-400">
                 <Film className="h-3.5 w-3.5" />
               </div>
-              <span>Video Recordings ({videos.length})</span>
+              <span>{t("appeals.evidence.videoSection", { count: videos.length })}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -190,7 +193,7 @@ export default function AppealEvidenceList({
                         preload="metadata"
                         className="h-full w-full object-contain"
                       >
-                        Your browser does not support the video tag.
+                        {t("appeals.evidence.noVideoSupport")}
                       </video>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-1">
@@ -204,7 +207,7 @@ export default function AppealEvidenceList({
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                         >
                           <Maximize2 className="h-3 w-3" />
-                          <span>Fullscreen</span>
+                          <span>{t("appeals.evidence.fullscreen")}</span>
                         </button>
                         <a
                           href={evidenceUrl(url)}
@@ -230,7 +233,7 @@ export default function AppealEvidenceList({
               <div className="rounded-md bg-amber-500/10 p-1 text-amber-600 dark:text-amber-400">
                 <FileText className="h-3.5 w-3.5" />
               </div>
-              <span>Document Receipts & PDFs ({documents.length})</span>
+              <span>{t("appeals.evidence.docSection", { count: documents.length })}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -294,13 +297,13 @@ export default function AppealEvidenceList({
                   className="rounded-md bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/20 transition-colors inline-flex items-center gap-1.5"
                 >
                   <ExternalLink className="h-3 w-3" />
-                  <span>Open Original</span>
+                  <span>{t("appeals.evidence.openOriginal")}</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => setActiveMedia(null)}
                   className="rounded-md p-1 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title="Close (Esc)"
+                  title={t("appeals.evidence.closeEsc")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -323,7 +326,7 @@ export default function AppealEvidenceList({
                   autoPlay
                   className="max-h-[75vh] w-auto max-w-full rounded"
                 >
-                  Your browser does not support the video tag.
+                  {t("appeals.evidence.noVideoSupport")}
                 </video>
               )}
             </div>

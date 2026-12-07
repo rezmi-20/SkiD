@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -86,6 +87,7 @@ export function WorkerProfileDossier({
   canSendReminder = false,
 }: Props) {
   const router = useRouter();
+  const { t, dateLocale } = useLanguage();
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -106,10 +108,12 @@ export function WorkerProfileDossier({
     startTransition(async () => {
       const result = await setSuspendedStatus(worker.userId, !worker.isSuspended);
       if (result.success) {
-        setActionSuccess(worker.isSuspended ? "Account reactivated." : "Account suspended.");
+        setActionSuccess(
+          worker.isSuspended ? t("adminExtra.dossier.reactivated") : t("adminExtra.dossier.suspended")
+        );
         router.refresh();
       } else {
-        setActionError(result.error || "Failed to update suspension status");
+        setActionError(result.error || t("adminExtra.common.tryAgain"));
       }
     });
   };
@@ -120,10 +124,10 @@ export function WorkerProfileDossier({
     startTransition(async () => {
       const result = await sendWorkerVerificationReminder(worker.userId);
       if (result.success) {
-        setActionSuccess("KYC verification reminder dispatched to artisan.");
+        setActionSuccess(t("adminExtra.common.reminderSentRecently"));
         router.refresh();
       } else {
-        setActionError(result.error || "Failed to send reminder.");
+        setActionError(result.error || t("adminExtra.common.tryAgain"));
       }
     });
   };
@@ -137,7 +141,7 @@ export function WorkerProfileDossier({
           className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span>Back to Workers Directory</span>
+          <span>{t("adminExtra.dossier.backWorkers")}</span>
         </Link>
       </div>
 
@@ -161,7 +165,7 @@ export function WorkerProfileDossier({
                     : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
                 }
               >
-                {worker.isSuspended ? "Suspended" : "Active"}
+                {worker.isSuspended ? t("adminExtra.common.suspended") : t("adminExtra.common.active")}
               </Badge>
               <Badge
                 className={
@@ -170,7 +174,7 @@ export function WorkerProfileDossier({
                     : "bg-muted text-muted-foreground border-border"
                 }
               >
-                {worker.isVerified ? "Fayda Verified" : "Pending KYC"}
+                {worker.isVerified ? t("adminExtra.common.faydaVerified") : t("adminExtra.common.pendingKyc")}
               </Badge>
               {worker.district && (
                 <Badge variant="outline" className="text-xs">
@@ -186,11 +190,11 @@ export function WorkerProfileDossier({
               </span>
               <span className="flex items-center gap-1">
                 <Phone className="w-3.5 h-3.5" />
-                +251 {worker.phone || "No phone recorded"}
+                +251 {worker.phone || t("adminExtra.common.noPhone")}
               </span>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
-                Joined {new Date(worker.createdAt).toLocaleDateString()}
+                {new Date(worker.createdAt).toLocaleDateString(dateLocale)}
               </span>
             </p>
           </div>
@@ -205,7 +209,7 @@ export function WorkerProfileDossier({
               disabled={isPending || isReminderCoolingDown}
             >
               <Bell className="w-3.5 h-3.5 mr-1.5" />
-              {isReminderCoolingDown ? "Reminder Sent Recently" : "Send KYC Reminder"}
+              {isReminderCoolingDown ? t("adminExtra.common.reminderSentRecently") : t("adminExtra.common.sendKycReminder")}
             </Button>
           )}
 
@@ -222,14 +226,14 @@ export function WorkerProfileDossier({
               }
             >
               <Ban className="w-3.5 h-3.5 mr-1.5" />
-              {worker.isSuspended ? "Reactivate Account" : "Suspend Account"}
+              {worker.isSuspended ? t("adminExtra.dossier.reactivateAcc") : t("adminExtra.dossier.suspendAcc")}
             </Button>
           )}
 
           <Link href={`/admin/verify/${worker.userId}`}>
             <Button size="sm" className="bg-accent hover:bg-accent/90 text-accent-foreground">
               <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
-              Inspect KYC Submission
+              {t("adminExtra.common.review")}
             </Button>
           </Link>
         </div>
@@ -254,7 +258,7 @@ export function WorkerProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Total Escrow Revenue</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.totalEscrowRev")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-accent mt-1">
                 ETB {worker.totalEarnings.toLocaleString()}
               </p>
@@ -268,7 +272,7 @@ export function WorkerProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Completed Contracts</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.completedContracts")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-foreground mt-1">
                 {worker.totalJobs}
               </p>
@@ -282,7 +286,7 @@ export function WorkerProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Customer Rating</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.customerRating")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-amber-500 mt-1 flex items-center gap-1">
                 <span>{worker.avgRating}</span>
                 <Star className="w-4 h-4 fill-amber-500 inline" />
@@ -300,9 +304,9 @@ export function WorkerProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Trade Experience</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.tradeExperience")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-foreground mt-1">
-                {worker.experienceYears || 1} Years
+                {worker.experienceYears || 1} {t("worker.profile.experience")}
               </p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-secondary text-muted-foreground flex items-center justify-center">
@@ -318,43 +322,43 @@ export function WorkerProfileDossier({
         <div className="lg:col-span-1 space-y-6">
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Artisan Information</CardTitle>
-              <CardDescription>Verified profile attributes and contact records</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.artisanInfo")}</CardTitle>
+              <CardDescription>{t("adminExtra.dossier.artisanInfoDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div>
-                <span className="text-muted-foreground block font-medium">Full Name</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.fullName")}</span>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{worker.fullName}</p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">Work Email</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.workEmail")}</span>
                 <p className="text-sm font-medium text-foreground mt-0.5">{worker.email}</p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">Direct Phone</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.directPhone")}</span>
                 <p className="text-sm font-medium text-foreground mt-0.5">
-                  +251 {worker.phone || "Not recorded"}
+                  +251 {worker.phone || t("adminExtra.common.noPhone")}
                 </p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">District & Operating Zone</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.districtZone")}</span>
                 <p className="text-sm font-medium text-foreground mt-0.5">
                   {worker.district || "Dire Dawa, Ethiopia"}
                 </p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">Fayda National ID</span>
+                <span className="text-muted-foreground block font-medium">Fayda FIN</span>
                 <p className="text-sm font-mono font-medium text-foreground mt-0.5">
-                  {worker.finLast4 ? `•••• •••• •••• ${worker.finLast4}` : "Unlinked"}
+                  {worker.finLast4 ? `•••• •••• •••• ${worker.finLast4}` : t("adminExtra.common.noFinProvided")}
                 </p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium mb-1.5">Trade Skills & Badges</span>
+                <span className="text-muted-foreground block font-medium mb-1.5">{t("adminExtra.dossier.skillsBadges")}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {worker.skills && worker.skills.length > 0 ? (
                     worker.skills.map((skill, index) => (
@@ -363,14 +367,14 @@ export function WorkerProfileDossier({
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-muted-foreground">General Artisan</span>
+                    <span className="text-muted-foreground">{t("adminExtra.dossier.generalArtisan")}</span>
                   )}
                 </div>
               </div>
 
               {worker.bio && (
                 <div>
-                  <span className="text-muted-foreground block font-medium mb-1">Biography</span>
+                  <span className="text-muted-foreground block font-medium mb-1">{t("adminExtra.dossier.biography")}</span>
                   <p className="text-xs text-foreground/80 leading-relaxed bg-secondary/50 p-3 rounded-lg border border-border">
                     {worker.bio}
                   </p>
@@ -381,28 +385,28 @@ export function WorkerProfileDossier({
 
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Governance & Identity Standing</CardTitle>
-              <CardDescription>System access privileges and integrity oversight</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.govIdentity")}</CardTitle>
+              <CardDescription>{t("adminExtra.dossier.govIdentityDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
               <div className="flex items-center justify-between py-1.5 border-b border-border">
-                <span className="text-muted-foreground">Account Status</span>
+                <span className="text-muted-foreground">{t("common.status")}</span>
                 <span
                   className={`font-semibold ${
                     worker.isSuspended ? "text-destructive" : "text-emerald-500"
                   }`}
                 >
-                  {worker.isSuspended ? "Suspended by Admin" : "Active & In Good Standing"}
+                  {worker.isSuspended ? t("adminExtra.dossier.suspendedByAdmin") : t("adminExtra.dossier.activeFull")}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5 border-b border-border">
-                <span className="text-muted-foreground">Fayda KYC State</span>
+                <span className="text-muted-foreground">{t("adminExtra.dossier.faydaKycState")}</span>
                 <span className="font-semibold text-foreground capitalize">
-                  {worker.verificationStatus?.replaceAll("_", " ") || "Pending Review"}
+                  {worker.verificationStatus?.replaceAll("_", " ") || t("adminExtra.common.pendingKyc")}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-muted-foreground">Personnel UUID</span>
+                <span className="text-muted-foreground">{t("adminExtra.dossier.personnelUuid")}</span>
                 <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[150px]">
                   {worker.userId}
                 </span>
@@ -416,11 +420,11 @@ export function WorkerProfileDossier({
           <Card className="border-border bg-card">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">Marketplace Contracts</CardTitle>
-                <CardDescription>Escrow-backed contracts and completed milestone settlements</CardDescription>
+                <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.marketContracts")}</CardTitle>
+                <CardDescription>{t("adminExtra.dossier.marketContractsDesc")}</CardDescription>
               </div>
               <span className="text-xs text-muted-foreground font-mono">
-                {contracts.length} records
+                {contracts.length}
               </span>
             </CardHeader>
             <CardContent className="p-0">
@@ -429,11 +433,11 @@ export function WorkerProfileDossier({
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-y border-border bg-secondary/30 text-muted-foreground">
-                        <th className="py-2.5 px-4 font-medium">Job Title</th>
-                        <th className="py-2.5 px-4 font-medium">Employer Client</th>
-                        <th className="py-2.5 px-4 font-medium">Amount</th>
-                        <th className="py-2.5 px-4 font-medium">Status</th>
-                        <th className="py-2.5 px-4 font-medium">Created</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.jobTitle")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.employerClient")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.amount")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("common.status")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.created")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -463,7 +467,7 @@ export function WorkerProfileDossier({
                           </td>
                           <td className="py-3 px-4 text-muted-foreground">
                             {contract.createdAt
-                              ? new Date(contract.createdAt).toLocaleDateString()
+                              ? new Date(contract.createdAt).toLocaleDateString(dateLocale)
                               : "—"}
                           </td>
                         </tr>
@@ -474,10 +478,7 @@ export function WorkerProfileDossier({
               ) : (
                 <div className="p-8 text-center space-y-2">
                   <FileText className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
-                  <p className="text-sm font-medium text-foreground">No Contracts Recorded Yet</p>
-                  <p className="text-xs text-muted-foreground">
-                    This artisan has not participated in settled marketplace contracts yet.
-                  </p>
+                  <p className="text-sm font-medium text-foreground">{t("adminExtra.dossier.noContractsYet")}</p>
                 </div>
               )}
             </CardContent>
@@ -486,11 +487,11 @@ export function WorkerProfileDossier({
           <Card className="border-border bg-card">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">Client Feedback & Ratings</CardTitle>
-                <CardDescription>Verified employer reviews upon milestone approval</CardDescription>
+                <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.clientFeedback")}</CardTitle>
+                <CardDescription>{t("adminExtra.dossier.clientFeedbackDesc")}</CardDescription>
               </div>
               <span className="text-xs text-muted-foreground font-mono">
-                {ratings.length} reviews
+                {ratings.length}
               </span>
             </CardHeader>
             <CardContent>
@@ -518,7 +519,7 @@ export function WorkerProfileDossier({
                       </div>
                       <p className="text-xs text-muted-foreground">{rating.reviewText}</p>
                       <span className="text-[10px] text-muted-foreground block pt-1">
-                        {new Date(rating.createdAt).toLocaleDateString()}
+                        {new Date(rating.createdAt).toLocaleDateString(dateLocale)}
                       </span>
                     </div>
                   ))}
@@ -526,10 +527,7 @@ export function WorkerProfileDossier({
               ) : (
                 <div className="p-8 text-center space-y-2">
                   <Star className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
-                  <p className="text-sm font-medium text-foreground">No Customer Ratings Yet</p>
-                  <p className="text-xs text-muted-foreground">
-                    Ratings will populate as employer clients review completed milestones.
-                  </p>
+                  <p className="text-sm font-medium text-foreground">{t("adminExtra.dossier.noRatingsYet")}</p>
                 </div>
               )}
             </CardContent>

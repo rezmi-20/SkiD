@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useLanguage } from "@/context/LanguageContext";
 import { completeContractSetup } from "@/lib/actions/contract-setup";
 import {
   RiCheckDoubleLine,
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export default function ContractSetupContent({ role, completed, completedAt, returnTo }: Props) {
+  const { t, dateLocale } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const effectiveReturnTo = returnTo || searchParams.get("returnTo") || null;
@@ -91,7 +93,7 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
         }, 1200);
       }
     } catch {
-      setError("Unable to complete Contract Setup. Please try again.");
+      setError(t("contractSetup.errUnable"));
     } finally {
       setSubmitting(false);
     }
@@ -106,17 +108,20 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
             type="button"
             onClick={() => router.push(backHref)}
             className="w-10 h-10 rounded-2xl border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-text-primary flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer"
-            aria-label={effectiveReturnTo ? "Back to previous page" : "Back to dashboard"}
+            aria-label={effectiveReturnTo ? t("contractSetup.backPrevAria") : t("contractSetup.backDashAria")}
           >
             <RiArrowLeftSLine className="w-6 h-6" />
           </button>
           <div>
             <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-              DireSkill Milestone Security
+              {t("contractSetup.badge")}
             </p>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-text-primary">
-              Digital Contract PIN Setup
+              {t("contractSetup.title")}
             </h1>
+            <p className="text-xs sm:text-sm text-text-secondary mt-0.5 leading-relaxed">
+              {t("contractSetup.subtitle")}
+            </p>
           </div>
         </div>
 
@@ -130,12 +135,12 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
             <RiCheckboxCircleFill className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Contract Setup Active & Verified
+                {t("contractSetup.verifiedTitle")}
               </h2>
               <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
                 {completedAt
-                  ? `Your 4-digit signature PIN was configured on ${new Date(completedAt).toLocaleDateString()}.`
-                  : "Your 4-digit signature PIN is active. You can create, accept, and sign milestone agreements."}
+                  ? t("contractSetup.verifiedDateDesc", { date: new Date(completedAt).toLocaleDateString(dateLocale) })
+                  : t("contractSetup.verifiedDesc")}
               </p>
             </div>
           </div>
@@ -146,23 +151,23 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
       <section className="grid gap-4 sm:grid-cols-2">
         {[
           {
-            title: "Electronic Signature",
-            body: "Your 4-digit PIN acts as your binding electronic signature when you voluntarily execute an agreement.",
+            title: t("contractSetup.feat1Title"),
+            body: t("contractSetup.feat1Desc"),
             icon: RiPencilLine,
           },
           {
-            title: "Private Hashing",
-            body: "DireSkill encrypts and hashes your PIN. Plaintext digits are never saved and cannot be viewed by administrators.",
+            title: t("contractSetup.feat2Title"),
+            body: t("contractSetup.feat2Desc"),
             icon: RiLock2Fill,
           },
           {
-            title: "Milestone Protection",
-            body: "Every contract records milestone deliverables, PDF evidence hashes, and timestamps for court-grade security.",
+            title: t("contractSetup.feat3Title"),
+            body: t("contractSetup.feat3Desc"),
             icon: RiFileTextLine,
           },
           {
-            title: "User Control",
-            body: "Review every agreement carefully. Sign only when scope, timeline, and milestone disbursements are verified.",
+            title: t("contractSetup.feat4Title"),
+            body: t("contractSetup.feat4Desc"),
             icon: RiShieldCheckFill,
           },
         ].map((item) => {
@@ -187,12 +192,12 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
       {/* ── PIN Setup Form ── */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-[2.5rem] border border-border-button-default bg-background-primary-default p-6 sm:p-8 shadow-sm space-y-6"
+        className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 sm:p-8 shadow-sm space-y-6"
       >
         <div className="space-y-2">
-          <h2 className="text-base font-black text-text-primary tracking-tight">Terms & Security Authorization</h2>
+          <h2 className="text-base font-black text-text-primary tracking-tight">{t("contractSetup.formTitle")}</h2>
           <p className="text-xs text-text-secondary leading-relaxed">
-            DireSkill digital contracts record scope, signatures, audit events, and SHA-256 PDF hashes. Signing confirms that you understand the terms and authorize your Contract PIN as your electronic agreement execution.
+            {t("contractSetup.formDesc")}
           </p>
         </div>
 
@@ -205,7 +210,7 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
             className="mt-1 h-4 w-4 accent-emerald-500"
           />
           <span className="text-xs sm:text-sm font-bold text-text-primary leading-snug">
-            I have read and agree to the DireSkill Digital Contract & Milestone Protection Policy.
+            {t("contractSetup.agree1")}
           </span>
         </label>
 
@@ -218,7 +223,7 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
             className="mt-1 h-4 w-4 accent-emerald-500"
           />
           <span className="text-xs sm:text-sm font-bold text-text-primary leading-snug">
-            I authorize my 4-digit Contract PIN to execute milestone sign-offs and contract approvals.
+            {t("contractSetup.agree2")}
           </span>
         </label>
 
@@ -226,7 +231,7 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
         <div className="grid gap-4 sm:grid-cols-2 pt-2">
           <div className="space-y-1.5">
             <label className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-              4-Digit Contract PIN
+              {t("contractSetup.pinLabel")}
             </label>
             <div className="relative">
               <input
@@ -243,7 +248,7 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-              Confirm 4-Digit PIN
+              {t("contractSetup.pinConfirmLabel")}
             </label>
             <div className="relative">
               <input
@@ -277,16 +282,16 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
             ) : (
               <RiKeyLine className="w-4 h-4" />
             )}
-            <span>{submitting ? "Configuring PIN…" : success ? "Update Contract PIN" : "Set Contract PIN"}</span>
+            <span>{submitting ? t("contractSetup.saving") : success ? t("contractSetup.updateBtn") : t("contractSetup.setBtn")}</span>
           </button>
 
           {effectiveReturnTo ? (
             <button
               type="button"
               onClick={() => router.push(effectiveReturnTo)}
-              className="flex h-13 sm:h-14 sm:w-56 items-center justify-center gap-1.5 rounded-full bg-[#134e27] text-[#a4fe47] hover:bg-[#134e27]/90 text-xs font-black uppercase tracking-wider transition active:scale-[0.98] cursor-pointer"
+              className="flex h-13 sm:h-14 sm:w-56 items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 text-xs font-black uppercase tracking-wider transition active:scale-[0.98] cursor-pointer"
             >
-              <span>Return to Contract</span>
+              <span>{t("contractSetup.returnContract")}</span>
               <RiArrowRightLine className="w-4 h-4" />
             </button>
           ) : (
@@ -295,7 +300,7 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
               onClick={() => router.push(dashboardHref)}
               className="flex h-13 sm:h-14 sm:w-48 items-center justify-center rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover text-xs font-black uppercase tracking-wider transition active:scale-[0.98] cursor-pointer"
             >
-              Dashboard
+              {t("contractSetup.dashboardBtn")}
             </button>
           )}
         </div>

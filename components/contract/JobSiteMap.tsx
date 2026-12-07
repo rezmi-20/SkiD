@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Navigation, ExternalLink, MapPin, Compass } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 // Fix default Leaflet marker assets in Next.js
 const fixLeafletIcons = () => {
@@ -85,6 +86,7 @@ export default function JobSiteMap({
   clientName,
   className = "",
 }: JobSiteMapProps) {
+  const { t } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function JobSiteMap({
   }, []);
 
   const [lat, lng] = resolveCoordinates(latitude, longitude, workLocation);
-  const locationLabel = workLocation || "Dire Dawa, Ethiopia";
+  const locationLabel = workLocation || t("map.direDawaFallback");
 
   const osmUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
   const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
@@ -101,7 +103,7 @@ export default function JobSiteMap({
   if (!mounted) {
     return (
       <div className={`h-48 w-full rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse flex items-center justify-center text-xs text-slate-400 ${className}`}>
-        Loading OpenStreetMap...
+        {t("map.loading")}
       </div>
     );
   }
@@ -124,13 +126,13 @@ export default function JobSiteMap({
           <Marker position={[lat, lng]} icon={createJobSiteIcon()}>
             <Popup className="jobsite-popup">
               <div className="p-1 space-y-1 font-sans text-xs">
-                <p className="font-bold text-slate-900">{jobTitle || "Job Site Location"}</p>
+                <p className="font-bold text-slate-900">{jobTitle || t("map.jobSiteLocation")}</p>
                 <p className="text-[11px] text-slate-600 flex items-center gap-1">
                   <MapPin className="h-3 w-3 text-emerald-600 inline" />
                   {locationLabel}
                 </p>
                 {clientName && (
-                  <p className="text-[10px] text-slate-500">Client: {clientName}</p>
+                  <p className="text-[10px] text-slate-500">{t("map.clientPrefix")} {clientName}</p>
                 )}
                 <p className="text-[9px] font-mono text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded">
                   {lat.toFixed(5)}, {lng.toFixed(5)}
@@ -167,7 +169,7 @@ export default function JobSiteMap({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0e141d] px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/20 transition shadow-xs"
           >
             <ExternalLink className="h-3 w-3" />
-            <span>OpenStreetMap</span>
+            <span>{t("map.openOsm")}</span>
           </a>
 
           <a
@@ -177,7 +179,7 @@ export default function JobSiteMap({
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold transition shadow-xs"
           >
             <Navigation className="h-3 w-3" />
-            <span>Directions</span>
+            <span>{t("map.directions")}</span>
           </a>
         </div>
       </div>

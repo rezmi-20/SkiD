@@ -191,7 +191,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
                 <ArrowRight size={13} />
               </button>
               <span className="text-[10px] xs:text-[11px] font-mono text-white/70 ml-1">
-                {currentCat.workersCount} Pros
+                {currentCat.workersCount} {t.categories.prosCount}
               </span>
             </div>
 
@@ -202,7 +202,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
                 onClick={onFindWorker}
                 className="bg-[#00E575] hover:bg-[#00C865] text-black font-extrabold text-[11px] xs:text-xs uppercase tracking-wider px-3.5 py-2 rounded-full inline-flex items-center gap-1 shadow-md active:scale-95 cursor-pointer"
               >
-                <span>Hire Now</span>
+                <span>{t.categories.hireNow}</span>
                 <ArrowRight size={12} strokeWidth={2.5} />
               </button>
             )}

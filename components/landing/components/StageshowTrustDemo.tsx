@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLanguage } from "../context/LanguageContext";
 import {
   ArrowRight,
   Check,
@@ -19,36 +20,84 @@ interface StageshowTrustDemoProps {
 
 type DemoBeat = 0 | 1 | 2 | 3;
 
-const BEATS = [
-  {
-    id: 0,
-    step: "01",
-    label: "Live GPS Match",
-    caption: "Filter Fayda-verified pros by Kebele and distance in Dire Dawa.",
+const COPY = {
+  EN: {
+    eyebrow: "Product Walkthrough",
+    heading: "From search to signed payout in four steps.",
+    desc: "Every hire follows one verifiable path: national Fayda clearance, live Kebele proximity, PIN-signed terms, and protected Chapa release.",
+    trySearch: "Try Live Search",
+    searchPill: "Electrician · Kezira",
+    workerMeta: "Electrical Wiring · Kezira, Dire Dawa",
+    mobileWorkerMeta: "Electrician · Kezira (0.8 km)",
+    bookBtn: "Book Artisan",
+    activeBtn: "Contract Active",
+    paidOut: "Paid Out",
+    escrowHeld: "Escrow Held",
+    pinReady: "PIN Ready",
+    milestoneTotal: "Milestone Total",
+    approvalPin: "Approval PIN",
+    pinLabel: "4-Digit PIN",
+    beats: [
+      { id: 0, step: "01", label: "Live GPS Match", caption: "Filter Fayda-verified pros by Kebele and distance in Dire Dawa." },
+      { id: 1, step: "02", label: "PIN Contract", caption: "Lock milestone scope and total ETB budget with a 4-digit PIN." },
+      { id: 2, step: "03", label: "Chapa Escrow", caption: "Client funds the milestone safely before site work begins." },
+      { id: 3, step: "04", label: "Verified Release", caption: "Approve completed craftwork to settle directly to the artisan." },
+    ],
   },
-  {
-    id: 1,
-    step: "02",
-    label: "PIN Contract",
-    caption: "Lock milestone scope and total ETB budget with a 4-digit PIN.",
+  "አማ": {
+    eyebrow: "የምርት ማሳያ",
+    heading: "ከፍለጋ እስከ የተፈረመ ክፍያ በአራት ደረጃዎች።",
+    desc: "እያንዳንዱ ቅጥር አንድ የተረጋገጠ መንገድ ይከተላል፡ የፋይዳ ብሔራዊ ማረጋገጫ፣ የቀበሌ ቅርበት፣ በPIN የተፈረመ ውል እና ደህንነቱ የተጠበቀ የChapa ክፍያ።",
+    trySearch: "ቀጥታ ፍለጋን ይሞክሩ",
+    searchPill: "የኤሌክትሪክ ባለሙያ · ከዚራ",
+    workerMeta: "የኤሌክትሪክ ዝርጋታ · ከዚራ፣ ድሬዳዋ",
+    mobileWorkerMeta: "የኤሌክትሪክ ባለሙያ · ከዚራ (0.8 ኪሜ)",
+    bookBtn: "ባለሙያ ይቅጠሩ",
+    activeBtn: "ውል ንቁ ነው",
+    paidOut: "ተከፍሏል",
+    escrowHeld: "በኤስክሮ ተይዟል",
+    pinReady: "PIN ዝግጁ ነው",
+    milestoneTotal: "የምዕራፍ ጠቅላላ",
+    approvalPin: "የማጽደቂያ PIN",
+    pinLabel: "ባለ 4-አሃዝ PIN",
+    beats: [
+      { id: 0, step: "01", label: "ቀጥታ የGPS ግጥሚያ", caption: "በፋይዳ የተረጋገጡ ባለሙያዎችን በቀበሌ እና በርቀት ይለዩ።" },
+      { id: 1, step: "02", label: "የPIN ውል", caption: "የሥራ ወሰንን እና ጠቅላላ የብር በጀትን በ4-አሃዝ PIN ያስሩ።" },
+      { id: 2, step: "03", label: "Chapa ኤስክሮ", caption: "ሥራ ከመጀመሩ በፊት ደንበኛው ክፍያውን በደህና ያስቀምጣል።" },
+      { id: 3, step: "04", label: "የተረጋገጠ ክፍያ", caption: "የተጠናቀቀውን ሥራ አጽድቀው በቀጥታ ለባለሙያው ይክፈሉ።" },
+    ],
   },
-  {
-    id: 2,
-    step: "03",
-    label: "Chapa Escrow",
-    caption: "Client funds the milestone safely before site work begins.",
+  ORO: {
+    eyebrow: "Agarsiisa Hojii",
+    heading: "Barbaacha irraa hanga kaffaltii mallatteeffameetti tarkaanfii afuriin.",
+    desc: "Qacariin hundi karaa mirkanaa'e tokko hordofa: qulqulleessaa Faayidaa, dhiyeenya gandaa, waliigaltee PIN fi kaffaltii Chapa eegamaa.",
+    trySearch: "Barbaacha Kallattii Yaali",
+    searchPill: "Elektiriikii · Qaziraa",
+    workerMeta: "Sarara Elektiriikii · Qaziraa, Dirre Dhawaa",
+    mobileWorkerMeta: "Elektiriikii · Qaziraa (0.8 km)",
+    bookBtn: "Ogeessa Qacari",
+    activeBtn: "Waliigaltee Hojii Irra Jira",
+    paidOut: "Kaffalameera",
+    escrowHeld: "Eskroo Keessatti Qabame",
+    pinReady: "PIN Qophaa'e",
+    milestoneTotal: "Ida'ama Sadarkaa",
+    approvalPin: "PIN Mirkaneessaa",
+    pinLabel: "PIN Dijitii 4",
+    beats: [
+      { id: 0, step: "01", label: "Walitti Dhufeenya GPS", caption: "Ogeessota Faayidaan mirkanaa'an gandaan fi fageenyaan filadhaa." },
+      { id: 1, step: "02", label: "Waliigaltee PIN", caption: "Daangaa hojii fi baajata ETB PIN dijitii 4n hidhaa." },
+      { id: 2, step: "03", label: "Chapa Eskroo", caption: "Maamilli hojiin osoo hin jalqabin dura maallaqa nageenyaan qaba." },
+      { id: 3, step: "04", label: "Gadhiisa Mirkanaa'e", caption: "Hojii xumurame mirkaneessuun kallattiin ogeessaaf kaffalaa." },
+    ],
   },
-  {
-    id: 3,
-    step: "04",
-    label: "Verified Release",
-    caption: "Approve completed craftwork to settle directly to the artisan.",
-  },
-] as const;
+} as const;
 
 export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
   onTrySearch,
 }) => {
+  const { language } = useLanguage();
+  const c = COPY[language] || COPY.EN;
+  const BEATS = c.beats;
   const [beat, setBeat] = useState<DemoBeat>(0);
   const [paused, setPaused] = useState(false);
 
@@ -78,15 +127,13 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
         <div className="lg:col-span-5 space-y-6 text-left">
           <div className="space-y-3">
             <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[#007a55] block">
-              Product Walkthrough
+              {c.eyebrow}
             </span>
             <h2 className="font-sans text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#1B1B1B] leading-[1.08]">
-              From search to signed payout in four steps.
+              {c.heading}
             </h2>
             <p className="text-sm sm:text-base text-[#666666] leading-relaxed max-w-md">
-              Every hire follows one verifiable path: national Fayda clearance,
-              live Kebele proximity, PIN-signed terms, and protected Chapa
-              release.
+              {c.desc}
             </p>
           </div>
 
@@ -144,7 +191,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
               onClick={onTrySearch}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-black hover:bg-[#181818] text-white text-xs font-bold uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
             >
-              <span>Try Live Search</span>
+              <span>{c.trySearch}</span>
               <ArrowRight size={14} />
             </button>
           )}
@@ -182,7 +229,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-10 px-3.5 rounded-full bg-[#0A0B0D] border border-white/10 flex items-center gap-2 text-xs text-white">
                     <Search size={14} className="text-[#00E575] shrink-0" />
-                    <span className="font-medium">Electrician · Kezira</span>
+                    <span className="font-medium">{c.searchPill}</span>
                   </div>
                   <div className="h-10 px-3.5 rounded-full bg-[#00E575]/15 border border-[#00E575]/35 flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#00E575] shrink-0">
                     <MapPin size={12} />
@@ -217,7 +264,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
                           />
                         </div>
                         <p className="text-xs text-white/60">
-                          Electrical Wiring · Kezira, Dire Dawa
+                          {c.workerMeta}
                         </p>
                       </div>
                     </div>
@@ -228,7 +275,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
                         4.9
                       </span>
                       <span className="px-3 py-1.5 rounded-full bg-[#00E575] text-black text-[11px] font-bold">
-                        {beat === 0 ? "Book Artisan" : "Contract Active"}
+                        {beat === 0 ? c.bookBtn : c.activeBtn}
                       </span>
                     </div>
                   </motion.div>
@@ -286,17 +333,17 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
                     {beat === 3 ? (
                       <>
                         <Check size={11} />
-                        <span>Paid Out</span>
+                        <span>{c.paidOut}</span>
                       </>
                     ) : beat === 2 ? (
                       <>
                         <CreditCard size={11} />
-                        <span>Escrow Held</span>
+                        <span>{c.escrowHeld}</span>
                       </>
                     ) : (
                       <>
                         <Lock size={11} />
-                        <span>PIN Ready</span>
+                        <span>{c.pinReady}</span>
                       </>
                     )}
                   </motion.span>
@@ -305,7 +352,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
 
               <div className="flex items-baseline justify-between">
                 <span className="text-xs font-medium text-[#666666]">
-                  Milestone Total
+                  {c.milestoneTotal}
                 </span>
                 <span className="text-lg font-bold tracking-tight tabular-nums text-[#1B1B1B]">
                   ETB 4,500
@@ -314,7 +361,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
 
               <div className="flex items-center justify-between pt-2 border-t border-[#E2E0D8]">
                 <span className="text-[11px] font-medium text-[#666666]">
-                  Approval PIN
+                  {c.approvalPin}
                 </span>
                 <div className="flex items-center gap-1 font-mono text-xs font-bold">
                   {pinDigits.map((d, i) => (
@@ -346,7 +393,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
                     <span>Yusuf Kedir</span>
                     <ShieldCheck size={14} className="text-[#00E575]" />
                   </p>
-                  <p className="text-xs text-white/60">Electrician · Kezira (0.8 km)</p>
+                  <p className="text-xs text-white/60">{c.mobileWorkerMeta}</p>
                 </div>
               </div>
               <span className="text-xs font-mono font-bold px-2 py-1 rounded-full bg-[#00E575]/15 text-[#00E575]">
@@ -362,7 +409,7 @@ export const StageshowTrustDemo: React.FC<StageshowTrustDemoProps> = ({
                 <span className="text-sm font-bold tabular-nums">ETB 4,500</span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-[#E2E0D8]">
-                <span className="text-xs text-[#666666]">4-Digit PIN</span>
+                <span className="text-xs text-[#666666]">{c.pinLabel}</span>
                 <div className="flex items-center gap-1 font-mono text-xs font-bold">
                   {pinDigits.map((d, i) => (
                     <span

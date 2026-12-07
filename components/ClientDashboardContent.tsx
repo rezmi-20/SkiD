@@ -58,75 +58,75 @@ interface ClientDashboardContentProps {
 /* ── Top Trades Grid Data (5 Active + 3 Coming Soon in 2x4 Layout) ─── */
 const TOP_TRADES = [
   {
-    name: "Electrical",
+    nameKey: "search.trade.electrical",
     category: "electrical",
     icon: RiFlashlightFill,
     iconColor: "text-amber-500",
     iconBg: "bg-amber-500/10",
-    countText: "+24 Pros",
+    countText: "+24",
     isComingSoon: false,
   },
   {
-    name: "Plumber",
+    nameKey: "search.trade.plumbing",
     category: "plumbing",
     icon: RiDropFill,
     iconColor: "text-blue-500",
     iconBg: "bg-blue-500/10",
-    countText: "+18 Pros",
+    countText: "+18",
     isComingSoon: false,
   },
   {
-    name: "Painter",
+    nameKey: "search.trade.painting",
     category: "painting",
     icon: RiPaintBrushFill,
     iconColor: "text-pink-500",
     iconBg: "bg-pink-500/10",
-    countText: "+14 Pros",
+    countText: "+14",
     isComingSoon: false,
   },
   {
-    name: "House Finishing",
+    nameKey: "search.trade.finishing",
     category: "house_finishing",
     icon: RiHomeGearFill,
     iconColor: "text-emerald-500",
     iconBg: "bg-emerald-500/10",
-    countText: "+19 Pros",
+    countText: "+19",
     isComingSoon: false,
   },
   {
-    name: "Satellite Dish",
+    nameKey: "search.trade.satellite",
     category: "satellite_dish",
     icon: RiBroadcastFill,
     iconColor: "text-cyan-500",
     iconBg: "bg-cyan-500/10",
-    countText: "+12 Pros",
+    countText: "+12",
     isComingSoon: false,
   },
   {
-    name: "Welder",
+    nameKey: "clientDash.trade.welder",
     category: "welding",
     icon: RiFireFill,
     iconColor: "text-red-500",
     iconBg: "bg-red-500/10",
-    countText: "Coming Soon",
+    countText: "",
     isComingSoon: true,
   },
   {
-    name: "Carpentry",
+    nameKey: "clientDash.trade.carpentry",
     category: "carpentry",
     icon: RiHammerFill,
     iconColor: "text-amber-600",
     iconBg: "bg-amber-600/10",
-    countText: "Coming Soon",
+    countText: "",
     isComingSoon: true,
   },
   {
-    name: "Masonry",
+    nameKey: "clientDash.trade.masonry",
     category: "masonry",
     icon: RiToolsFill,
     iconColor: "text-orange-500",
     iconBg: "bg-orange-500/10",
-    countText: "Coming Soon",
+    countText: "",
     isComingSoon: true,
   },
 ];
@@ -264,7 +264,7 @@ function ContractCard({
 }
 
 /* ── Subcomponent: Top Trades 8-Item Grid ── */
-function TopTradesGrid() {
+function TopTradesGrid({ t }: { t: (k: any) => string }) {
   return (
     <div className="grid grid-cols-2 min-[320px]:grid-cols-4 gap-y-4 xs:gap-y-5 gap-x-2 sm:gap-x-4">
       {TOP_TRADES.map((trade) => {
@@ -285,10 +285,10 @@ function TopTradesGrid() {
                 <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
               <span className="text-caption-1-semibold font-bold text-text-primary mt-2 leading-tight truncate w-full px-0.5">
-                {trade.name}
+                {t(trade.nameKey)}
               </span>
               <span className="text-[10px] font-bold text-text-tertiary mt-0.5">
-                Soon
+                {t("clientDash.soonShort")}
               </span>
             </div>
           );
@@ -310,7 +310,7 @@ function TopTradesGrid() {
               <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <span className="text-caption-1-semibold font-bold text-text-primary mt-2 leading-tight truncate w-full px-0.5">
-              {trade.name}
+              {t(trade.nameKey)}
             </span>
             <span className="text-[10px] font-bold text-[#45BA50] mt-0.5">
               {trade.countText}
@@ -440,12 +440,12 @@ export default function ClientDashboardContent({
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
             <span className="text-caption-1-semibold text-zinc-600 dark:text-zinc-300 font-bold uppercase tracking-wide text-[11px]">
-              {timeFilter === "all" ? "Total Spend" : timeFilter === "month" ? "Spend This Month" : "Spend Last 3 Mo"}
+              {timeFilter === "all" ? t("clientDash.spendAll") : timeFilter === "month" ? t("clientDash.spendMonth") : t("clientDash.spendQuarter")}
             </span>
             <button
               type="button"
               className="w-5 h-5 rounded-full bg-background-tertiary-default flex items-center justify-center text-text-secondary hover:text-text-primary active:scale-90 transition-transform"
-              title="Currency: ETB"
+              title={t("clientDash.currencyTitle")}
             >
               <RiArrowLeftRightLine className="w-3 h-3" />
             </button>
@@ -514,7 +514,7 @@ export default function ClientDashboardContent({
             <button
               type="button"
               onClick={() => setShowBalance(!showBalance)}
-              aria-label={showBalance ? "Hide balance" : "Show balance"}
+              aria-label={showBalance ? t("clientDash.hideBalanceAria") : t("clientDash.showBalanceAria")}
               className="p-1.5 rounded-full text-text-tertiary hover:text-text-primary active:scale-90 transition-transform cursor-pointer"
             >
               {showBalance ? (
@@ -528,7 +528,7 @@ export default function ClientDashboardContent({
           {/* Black/Dark Circular Plus Button */}
           <Link
             href="/client/search"
-            aria-label="Find and Hire an Artisan"
+            aria-label={t("clientDash.findHireAria")}
             className="w-12 h-12 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center shadow-md active:scale-90 hover:opacity-95 transition-all touch-manipulation shrink-0"
           >
             <RiAddLine className="w-6 h-6 stroke-[1.5]" />
@@ -547,7 +547,7 @@ export default function ClientDashboardContent({
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <span className="text-caption-1-semibold text-zinc-600 dark:text-zinc-300 font-bold uppercase tracking-wider text-xs">
-                  {timeFilter === "all" ? "Total Spend" : timeFilter === "month" ? "Spend This Month" : "Spend Last 3 Months"}
+                  {timeFilter === "all" ? t("clientDash.spendAll") : timeFilter === "month" ? t("clientDash.spendMonth") : t("clientDash.spendQuarterFull")}
                 </span>
 
                 {/* Desktop Time Filter Segmented Control */}
@@ -562,7 +562,7 @@ export default function ClientDashboardContent({
                         : "text-text-tertiary hover:text-text-primary"
                     )}
                   >
-                    All Time
+                    {t("clientDash.allTime")}
                   </button>
                   <button
                     type="button"
@@ -574,7 +574,7 @@ export default function ClientDashboardContent({
                         : "text-text-tertiary hover:text-text-primary"
                     )}
                   >
-                    This Month
+                    {t("clientDash.thisMonth")}
                   </button>
                   <button
                     type="button"
@@ -586,12 +586,12 @@ export default function ClientDashboardContent({
                         : "text-text-tertiary hover:text-text-primary"
                     )}
                   >
-                    Last 3 Months
+                    {t("clientDash.last3Months")}
                   </button>
                 </div>
 
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#45BA50]/15 text-[#45BA50] border border-[#45BA50]/30">
-                  Direct Payments
+                  {t("clientDash.directPaymentsBadge")}
                 </span>
               </div>
 
@@ -614,7 +614,7 @@ export default function ClientDashboardContent({
                   type="button"
                   onClick={() => setShowBalance(!showBalance)}
                   className="p-2 rounded-full text-text-tertiary hover:text-text-primary hover:bg-background-tertiary-default transition-colors cursor-pointer"
-                  title={showBalance ? "Hide amount" : "Show amount"}
+                  title={showBalance ? t("clientDash.hideAmountTitle") : t("clientDash.showAmountTitle")}
                 >
                   {showBalance ? (
                     <RiEyeLine className="w-5 h-5" />
@@ -624,7 +624,7 @@ export default function ClientDashboardContent({
                 </button>
               </div>
               <p className="text-caption-1-semibold text-text-tertiary mt-2">
-                Real direct disbursements to verified artisans across Dire Dawa.
+                {t("clientDash.disbursementDesc")}
               </p>
             </div>
 
@@ -632,8 +632,8 @@ export default function ClientDashboardContent({
             <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-background-primary-default border border-border-button-default shadow-xs">
               <RiShieldCheckFill className="w-5 h-5 text-[#45BA50]" />
               <div>
-                <p className="text-xs font-bold text-text-primary leading-none">Fayda ID Verified</p>
-                <p className="text-[10px] text-text-tertiary mt-1">Direct Client Account</p>
+                <p className="text-xs font-bold text-text-primary leading-none">{t("clientDash.faydaIdVerified")}</p>
+                <p className="text-[10px] text-text-tertiary mt-1">{t("clientDash.directClientAcc")}</p>
               </div>
             </div>
           </div>
@@ -641,21 +641,21 @@ export default function ClientDashboardContent({
           {/* Metric Quick Stats row */}
           <div className="grid grid-cols-3 gap-4 pt-6 mt-6 border-t border-border-separator-border relative z-10">
             <div className="space-y-0.5">
-              <p className="text-xs font-medium text-text-tertiary">Active Contracts</p>
+              <p className="text-xs font-medium text-text-tertiary">{t("clientDash.activeContracts")}</p>
               <p className="text-xl font-black text-text-primary">
-                {filteredContracts.length} <span className="text-xs font-semibold text-[#45BA50]">In Progress</span>
+                {filteredContracts.length} <span className="text-xs font-semibold text-[#45BA50]">{t("clientDash.inProgress")}</span>
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-medium text-text-tertiary">Completed Projects</p>
+              <p className="text-xs font-medium text-text-tertiary">{t("clientDash.completedProjects")}</p>
               <p className="text-xl font-black text-text-primary">
-                {userData.completedProjects || 0} <span className="text-xs font-semibold text-text-tertiary">Delivered</span>
+                {userData.completedProjects || 0} <span className="text-xs font-semibold text-text-tertiary">{t("clientDash.delivered")}</span>
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-medium text-text-tertiary">Payment Policy</p>
+              <p className="text-xs font-medium text-text-tertiary">{t("clientDash.paymentPolicy")}</p>
               <p className="text-xl font-black text-[#45BA50]">
-                100% <span className="text-xs font-semibold text-text-secondary">Direct (Zero Escrow)</span>
+                100% <span className="text-xs font-semibold text-text-secondary">{t("clientDash.directZeroEscrow")}</span>
               </p>
             </div>
           </div>
@@ -668,10 +668,10 @@ export default function ClientDashboardContent({
               <RiAddLine className="w-6 h-6 stroke-[2]" />
             </div>
             <h3 className="text-title-2-medium font-bold text-white leading-tight">
-              Hire an Artisan
+              {t("clientDash.hireArtisanTitle")}
             </h3>
             <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
-              Find top-rated electricians, plumbers, and house finishing pros in Dire Dawa with direct payments.
+              {t("clientDash.hireArtisanDesc")}
             </p>
           </div>
 
@@ -681,13 +681,13 @@ export default function ClientDashboardContent({
               className="w-full h-11 rounded-2xl bg-[#45BA50] hover:bg-[#3ea848] text-zinc-950 font-bold text-caption-1-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               <RiAddLine className="w-4 h-4 stroke-[2]" />
-              <span>Find & Hire Workers</span>
+              <span>{t("clientDash.findHireBtn")}</span>
             </Link>
             <Link
               href="/client/history"
               className="w-full h-10 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs flex items-center justify-center transition-colors"
             >
-              <span>View Full History & Receipts</span>
+              <span>{t("clientDash.viewHistoryBtn")}</span>
             </Link>
           </div>
         </div>
@@ -699,13 +699,13 @@ export default function ClientDashboardContent({
         <section className="space-y-3">
           <div className="flex items-center justify-between px-1 sm:px-2">
             <h2 className="text-headline-medium font-bold text-text-primary">
-              My Contracts ({filteredContracts.length})
+              {t("clientDash.myContractsTitle", { count: filteredContracts.length })}
             </h2>
             <Link
               href="/client/contracts"
               className="text-xs sm:text-sm font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline transition-colors flex items-center"
             >
-              <span>View Details</span>
+              <span>{t("clientDash.viewDetails")}</span>
               <RiArrowRightSLine className="w-4 h-4 ml-0.5" />
             </Link>
           </div>
@@ -724,18 +724,18 @@ export default function ClientDashboardContent({
           ) : (
             <div className="rounded-3xl bg-background-secondary-default border border-border-button-default p-6 text-center space-y-2">
               <EmptyStateIllustration kind="contracts" className="w-24 h-18 mx-auto text-text-tertiary" />
-              <p className="text-body-medium font-bold text-text-primary">No contracts found</p>
+              <p className="text-body-medium font-bold text-text-primary">{t("clientDash.noContracts")}</p>
               <p className="text-caption-1-semibold text-text-tertiary text-xs">
                 {timeFilter === "all"
-                  ? "You don't have any active contracts. Find a verified artisan to get started."
-                  : "No contracts were created in this time period."}
+                  ? t("clientDash.noContractsAll")
+                  : t("clientDash.noContractsPeriod")}
               </p>
               <Link
                 href="/client/search"
                 className="inline-flex items-center gap-1.5 mt-2 px-4 py-2 rounded-xl bg-[#45BA50] text-zinc-950 font-bold text-xs"
               >
                 <RiAddLine className="w-4 h-4 stroke-[2]" />
-                <span>Hire an Artisan</span>
+                <span>{t("search.bookArtisan")}</span>
               </Link>
             </div>
           )}
@@ -745,18 +745,18 @@ export default function ClientDashboardContent({
         <section className="space-y-3">
           <div className="flex items-center justify-between px-1 sm:px-2">
             <h2 className="text-headline-medium font-bold text-text-primary">
-              Today Top Movers
+              {t("clientDash.topMovers")}
             </h2>
             <Link
               href="/client/search"
               className="text-xs sm:text-sm font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline transition-colors"
             >
-              See All
+              {t("clientDash.seeAll")}
             </Link>
           </div>
 
           <div className="rounded-3xl bg-background-secondary-default border border-border-button-default p-4 sm:p-6 shadow-xs">
-            <TopTradesGrid />
+            <TopTradesGrid t={t} />
           </div>
         </section>
 
@@ -765,13 +765,13 @@ export default function ClientDashboardContent({
           <section className="space-y-3">
             <div className="flex items-center justify-between px-1 sm:px-2">
               <h2 className="text-headline-medium font-bold text-text-primary">
-                Recent Requests ({filteredJobs.length})
+                {t("clientDash.recentRequestsTitle", { count: filteredJobs.length })}
               </h2>
               <Link
                 href="/client/history"
                 className="text-xs sm:text-sm font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline transition-colors flex items-center gap-0.5"
               >
-                <span>History</span>
+                <span>{t("clientDash.history")}</span>
                 <RiArrowRightSLine className="w-4 h-4" />
               </Link>
             </div>
@@ -792,14 +792,14 @@ export default function ClientDashboardContent({
                             month: "short",
                             day: "numeric",
                           })
-                        : "Recent"}
+                        : t("clientDash.recent")}
                     </p>
                   </div>
                   <Chip
                     variant="caption"
                     color={job.status === "completed" || job.status === "paid" || job.status === "closed" ? "lime" : "blue"}
                   >
-                    {job.status === "completed" || job.status === "paid" || job.status === "closed" ? "Completed" : "In Progress"}
+                    {job.status === "completed" || job.status === "paid" || job.status === "closed" ? t("clientDash.completed") : t("clientDash.inProgress")}
                   </Chip>
                 </div>
               ))}
@@ -817,17 +817,17 @@ export default function ClientDashboardContent({
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-headline-medium font-bold text-text-primary">
-                  My Contracts ({filteredContracts.length})
+                  {t("clientDash.myContractsTitle", { count: filteredContracts.length })}
                 </h2>
                 <p className="text-caption-1-semibold text-text-tertiary mt-0.5">
-                  Real contracts from your account with sparkline progress
+                  {t("clientDash.myContractsSub")}
                 </p>
               </div>
               <Link
                 href="/client/contracts"
                 className="text-xs font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline transition-colors flex items-center gap-1"
               >
-                <span>View All Contracts</span>
+                <span>{t("clientDash.viewAllContracts")}</span>
                 <RiArrowRightSLine className="w-4 h-4" />
               </Link>
             </div>
@@ -846,18 +846,18 @@ export default function ClientDashboardContent({
               </div>
             ) : (
               <div className="rounded-3xl bg-background-secondary-default border border-border-button-default p-8 text-center space-y-2">
-                <p className="text-body-medium font-bold text-text-primary">No contracts found</p>
+                <p className="text-body-medium font-bold text-text-primary">{t("clientDash.noContracts")}</p>
                 <p className="text-caption-1-semibold text-text-tertiary">
                   {timeFilter === "all"
-                    ? "You don't have any active contracts. Find a verified artisan to get started."
-                    : "No contracts were created in this time period."}
+                    ? t("clientDash.noContractsAll")
+                    : t("clientDash.noContractsPeriod")}
                 </p>
                 <Link
                   href="/client/search"
                   className="inline-flex items-center gap-1.5 mt-2 px-4 py-2 rounded-xl bg-[#45BA50] text-zinc-950 font-bold text-xs"
                 >
                   <RiAddLine className="w-4 h-4 stroke-[2]" />
-                  <span>Hire an Artisan</span>
+                  <span>{t("clientDash.hireArtisanTitle")}</span>
                 </Link>
               </div>
             )}
@@ -868,17 +868,17 @@ export default function ClientDashboardContent({
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-headline-medium font-bold text-text-primary">
-                  Recent Job Requests ({filteredJobs.length})
+                  {t("clientDash.recentRequestsTitle", { count: filteredJobs.length })}
                 </h2>
                 <p className="text-caption-1-semibold text-text-tertiary mt-0.5">
-                  Direct requests commissioned by your account
+                  {t("clientDash.recentRequestsSub")}
                 </p>
               </div>
               <Link
                 href="/client/history"
                 className="text-xs font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline transition-colors flex items-center gap-0.5"
               >
-                <span>Full History</span>
+                <span>{t("clientDash.fullHistory")}</span>
                 <RiArrowRightSLine className="w-4 h-4" />
               </Link>
             </div>
@@ -903,7 +903,7 @@ export default function ClientDashboardContent({
                                   day: "numeric",
                                   year: "numeric",
                                 })
-                              : "Recent"}
+                              : t("clientDash.recent")}
                           </span>
                           {job.budget && (
                             <>
@@ -920,12 +920,12 @@ export default function ClientDashboardContent({
                           variant="caption"
                           color={job.status === "completed" || job.status === "paid" || job.status === "closed" ? "lime" : "blue"}
                         >
-                          {job.status === "completed" || job.status === "paid" || job.status === "closed" ? "Completed" : "In Progress"}
+                          {job.status === "completed" || job.status === "paid" || job.status === "closed" ? t("clientDash.completed") : t("clientDash.inProgress")}
                         </Chip>
                         <Link
                           href="/client/history"
                           className="p-1.5 rounded-full hover:bg-background-tertiary-default text-text-tertiary hover:text-text-primary transition-colors"
-                          title="View history & receipts"
+                          title={t("clientDash.viewHistoryTitle")}
                         >
                           <RiArrowRightSLine className="w-5 h-5" />
                         </Link>
@@ -934,18 +934,18 @@ export default function ClientDashboardContent({
                   ))
                 ) : (
                   <div className="p-8 text-center">
-                    <p className="text-body-medium font-bold text-text-primary">No requests found</p>
+                    <p className="text-body-medium font-bold text-text-primary">{t("clientDash.noRequests")}</p>
                     <p className="text-caption-1-semibold text-text-tertiary mt-1">
                       {timeFilter === "all"
-                        ? "When you post a request or hire an artisan, they will appear here."
-                        : "No requests found for this time period."}
+                        ? t("clientDash.noRequestsAll")
+                        : t("clientDash.noRequestsPeriod")}
                     </p>
                     <Link
                       href="/client/search"
                       className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl bg-[#45BA50] text-zinc-950 font-bold text-xs"
                     >
                       <RiAddLine className="w-4 h-4 stroke-[2]" />
-                      <span>Hire an Artisan</span>
+                      <span>{t("search.bookArtisan")}</span>
                     </Link>
                   </div>
                 )}
@@ -960,18 +960,18 @@ export default function ClientDashboardContent({
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-headline-medium font-bold text-text-primary">
-                Today Top Movers
+                {t("clientDash.topMovers")}
               </h2>
               <Link
                 href="/client/search"
                 className="text-xs font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline transition-colors"
               >
-                See All
+                {t("clientDash.seeAll")}
               </Link>
             </div>
 
             <div className="rounded-3xl bg-background-secondary-default border border-border-button-default p-5 xl:p-6 shadow-xs">
-              <TopTradesGrid />
+              <TopTradesGrid t={t} />
             </div>
           </section>
 
@@ -983,10 +983,10 @@ export default function ClientDashboardContent({
               </div>
               <div>
                 <h3 className="text-body-medium font-bold text-text-primary">
-                  Direct Payment Safety
+                  {t("clientDash.safetyTitle")}
                 </h3>
                 <p className="text-caption-1-semibold text-text-tertiary">
-                  Zero Commission & Zero Escrow
+                  {t("clientDash.safetySub")}
                 </p>
               </div>
             </div>
@@ -995,19 +995,19 @@ export default function ClientDashboardContent({
               <div className="flex items-start gap-2.5">
                 <RiBankCardLine className="w-4 h-4 text-[#45BA50] shrink-0 mt-0.5" />
                 <p className="text-caption-1-semibold text-text-secondary leading-snug">
-                  <strong className="text-text-primary font-bold">100% Direct Settlement:</strong> Pay your artisan directly via Telebirr or cash upon milestone inspection.
+                  <strong className="text-text-primary font-bold">{t("clientDash.safety1Title")}</strong> {t("clientDash.safety1Desc")}
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
                 <RiCheckDoubleLine className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
                 <p className="text-caption-1-semibold text-text-secondary leading-snug">
-                  <strong className="text-text-primary font-bold">Fayda ID Verified:</strong> 100% of artisans hold verified Ethiopian National ID credentials.
+                  <strong className="text-text-primary font-bold">{t("clientDash.safety2Title")}</strong> {t("clientDash.safety2Desc")}
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
                 <RiFilePaperLine className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <p className="text-caption-1-semibold text-text-secondary leading-snug">
-                  <strong className="text-text-primary font-bold">Digital Contract & QR:</strong> Legally binding scope of work generated for every project.
+                  <strong className="text-text-primary font-bold">{t("clientDash.safety3Title")}</strong> {t("clientDash.safety3Desc")}
                 </p>
               </div>
             </div>
@@ -1018,13 +1018,13 @@ export default function ClientDashboardContent({
                 className="text-xs font-bold text-[#45BA50] dark:text-[#a4fe47] hover:underline flex items-center gap-1"
               >
                 <RiCustomerService2Line className="w-4 h-4" />
-                <span>Dire Dawa Support 24/7</span>
+                <span>{t("clientDash.support247")}</span>
               </Link>
               <Link
                 href="/client/history"
                 className="text-xs font-semibold text-text-tertiary hover:text-text-primary transition-colors"
               >
-                Audit History
+                {t("clientDash.auditHistory")}
               </Link>
             </div>
           </div>
@@ -1037,14 +1037,14 @@ export default function ClientDashboardContent({
                 className="p-3 rounded-2xl bg-background-tertiary-default/50 hover:bg-background-tertiary-default text-text-primary font-bold text-caption-1-semibold flex flex-col items-center text-center gap-1.5 transition-colors"
               >
                 <RiCompass3Line className="w-5 h-5 text-[#45BA50]" />
-                <span>Find Workers</span>
+                <span>{t("clientDash.findWorkers")}</span>
               </Link>
               <Link
                 href="/client/history"
                 className="p-3 rounded-2xl bg-background-tertiary-default/50 hover:bg-background-tertiary-default text-text-primary font-bold text-caption-1-semibold flex flex-col items-center text-center gap-1.5 transition-colors"
               >
                 <RiFileTextLine className="w-5 h-5 text-blue-500" />
-                <span>All Receipts</span>
+                <span>{t("clientDash.allReceipts")}</span>
               </Link>
             </div>
           </div>

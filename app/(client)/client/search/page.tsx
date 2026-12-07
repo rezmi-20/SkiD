@@ -33,17 +33,22 @@ import {
 import { cx } from "@/utils/cx";
 import { resolveTradeBanner } from "@/lib/trade-banners";
 
-// Dynamically import Map with no SSR
-const MapComponent = dynamic(() => import("@/components/search/MapComponent"), { 
-  ssr: false,
-  loading: () => (
+function MapLoadingPlaceholder() {
+  const { t } = useLanguage();
+  return (
     <div className="h-full w-full bg-background-secondary-default animate-pulse flex items-center justify-center border border-border-button-default">
       <div className="flex flex-col items-center gap-2 text-text-tertiary">
         <RiCompass3Line className="h-8 w-8 animate-spin text-[#45BA50]" />
-        <p className="text-caption-1-semibold font-bold text-text-secondary">Loading Dire Dawa Interactive Map...</p>
+        <p className="text-caption-1-semibold font-bold text-text-secondary">{t("search.loadingMap")}</p>
       </div>
     </div>
-  )
+  );
+}
+
+// Dynamically import Map with no SSR
+const MapComponent = dynamic(() => import("@/components/search/MapComponent"), {
+  ssr: false,
+  loading: () => <MapLoadingPlaceholder />,
 });
 
 function getHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -318,10 +323,10 @@ function SearchPageContent() {
                 ? "bg-[#45BA50] text-white border-[#45BA50] shadow-[0_2px_10px_rgba(69,186,80,0.35)] font-black"
                 : "bg-white dark:bg-zinc-900 border-slate-200/80 dark:border-zinc-800 text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800"
             )}
-            title="Toggle Search Filters (Slides from Right)"
+            title={t("search.toggleFiltersTitle")}
           >
             <RiEqualizerLine className="w-4 h-4" />
-            <span>Filters</span>
+            <span>{t("search.filtersBtn")}</span>
             {activeFilterCount > 0 && (
               <span className="h-4 w-4 rounded-full bg-black text-white text-[9px] font-black flex items-center justify-center">
                 {activeFilterCount}
@@ -336,7 +341,7 @@ function SearchPageContent() {
               type="text"
               value={filters.query}
               onChange={(e) => setFilters(f => ({ ...f, query: e.target.value }))}
-              placeholder="Search electricians, plumbers, Kezira, painters..."
+              placeholder={t("search.placeholderLong")}
               className="bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 outline-none flex-1 min-w-0 ms-2"
             />
             {filters.query && (
@@ -365,7 +370,7 @@ function SearchPageContent() {
               )}
             >
               <RiListCheck2 className="w-3.5 h-3.5" />
-              <span>List</span>
+              <span>{t("search.listBtn")}</span>
             </button>
             <button 
               onClick={() => setViewMode("map")}
@@ -377,7 +382,7 @@ function SearchPageContent() {
               )}
             >
               <RiMap2Line className="w-3.5 h-3.5" />
-              <span>Map</span>
+              <span>{t("search.mapBtn")}</span>
             </button>
           </div>
 
@@ -394,7 +399,7 @@ function SearchPageContent() {
                 ? "bg-[#134e27]/20 text-[#45BA50] border-[#45BA50]/35 hover:bg-[#134e27]/30"
                 : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20"
             )}
-            title={locError || (isLive ? "Real-time GPS active in Dire Dawa. Tap to refresh." : "Using Dire Dawa default location. Tap to enable GPS.")}
+            title={locError || (isLive ? t("search.gpsActiveTitle") : t("search.gpsDefaultTitle"))}
           >
             <span className={cx(
               "w-2 h-2 rounded-full",
@@ -402,10 +407,10 @@ function SearchPageContent() {
             )} />
             <span className="hidden sm:inline">
               {locLoading
-                ? "Locating..."
+                ? t("search.locating")
                 : isLive
-                  ? `GPS (${accuracy ? `±${accuracy}m` : "Live"})`
-                  : "Enable GPS"}
+                  ? (accuracy ? t("search.gpsAccuracy", { acc: accuracy }) : t("search.gpsLive"))
+                  : t("search.enableGps")}
             </span>
             <RiRestartLine className={cx("w-3.5 h-3.5", locLoading ? "animate-spin" : "")} />
           </button>
@@ -486,7 +491,7 @@ function SearchPageContent() {
                           )}
                         >
                           <RiEqualizerLine className="w-3.5 h-3.5" />
-                          <span>Filters</span>
+                          <span>{t("search.filtersBtn")}</span>
                           {activeFilterCount > 0 && (
                             <span className="h-4 w-4 rounded-full bg-black text-white text-[9px] font-black flex items-center justify-center">
                               {activeFilterCount}
@@ -501,7 +506,7 @@ function SearchPageContent() {
                             type="text"
                             value={filters.query}
                             onChange={(e) => setFilters(f => ({ ...f, query: e.target.value }))}
-                            placeholder="Search artisan or trade..."
+                            placeholder={t("search.placeholderShort")}
                             className="bg-transparent text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 outline-none flex-1 min-w-0 ms-1.5"
                           />
                           {filters.query && (
@@ -520,7 +525,7 @@ function SearchPageContent() {
                           className="h-9 px-3 rounded-xl text-xs font-bold bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border border-slate-200/80 dark:border-zinc-800 flex items-center gap-1 hover:text-slate-900 dark:hover:text-white active:scale-95 transition-all shrink-0 cursor-pointer"
                         >
                           <RiListCheck2 className="w-3.5 h-3.5" />
-                          <span>List</span>
+                          <span>{t("search.listBtn")}</span>
                         </button>
 
                         {/* Recenter / GPS Button */}
@@ -536,12 +541,12 @@ function SearchPageContent() {
                               ? "bg-[#134e27]/25 hover:bg-[#134e27]/40 text-[#45BA50] border-[#45BA50]/40"
                               : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border-amber-500/40"
                           )}
-                          title={locError || (isLive ? "Center on My Real-Time Location" : "Tap to enable real-time GPS")}
-                          aria-label="Center on My Real-Time Location"
+                          title={locError || (isLive ? t("search.centerLocation") : t("search.enableGpsTap"))}
+                          aria-label={t("search.centerLocation")}
                         >
                           <RiFocus3Line className={cx("w-4 h-4", isLive ? "text-[#45BA50]" : "text-amber-500", locLoading ? "animate-spin" : "")} />
                           <span className="hidden sm:inline text-[11px]">
-                            {locLoading ? "Locating..." : isLive ? `GPS${accuracy ? ` ±${accuracy}m` : ""}` : "Enable GPS"}
+                            {locLoading ? t("search.locating") : isLive ? (accuracy ? t("search.gpsMapAccuracy", { acc: accuracy }) : "GPS") : t("search.enableGps")}
                           </span>
                         </button>
                       </div>
@@ -575,7 +580,7 @@ function SearchPageContent() {
                                 type="button"
                                 onClick={() => setSelectedWorker(null)}
                                 className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                                title="Close artisan card"
+                                title={t("search.closeArtisanCard")}
                               >
                                 <RiCloseLine className="w-4 h-4" />
                               </button>
@@ -597,7 +602,7 @@ function SearchPageContent() {
                                 className="h-10 px-3.5 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-xs cursor-pointer"
                               >
                                 <RiEyeLine className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />
-                                <span>Preview</span>
+                                <span>{t("search.previewBtn")}</span>
                               </button>
 
                               <button
@@ -606,14 +611,14 @@ function SearchPageContent() {
                                 className="h-10 px-3.5 rounded-xl border border-[#45BA50]/30 bg-[#134e27]/15 hover:bg-[#134e27]/25 text-[#45BA50] text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-xs"
                               >
                                 <RiChat1Line className="w-3.5 h-3.5" />
-                                <span>Message</span>
+                                <span>{t("search.messageBtn")}</span>
                               </button>
 
                               <Link
                                 href={`/client/contract/new?workerId=${selectedWorker.id}`}
                                 className="flex-1 h-10 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-[0_2px_10px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
                               >
-                                <span>Book Artisan</span>
+                                <span>{t("search.bookArtisan")}</span>
                                 <RiArrowRightLine className="w-3.5 h-3.5" />
                               </Link>
                             </div>
@@ -627,8 +632,8 @@ function SearchPageContent() {
                   <div className="hidden lg:block space-y-4">
                     {/* Header Status Row */}
                     <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400 px-1">
-                      <span>Showing <strong className="text-slate-900 dark:text-white">{workers.length}</strong> verified pro{workers.length !== 1 ? "s" : ""} on map</span>
-                      <span>Sorted by: <strong className="text-[#45BA50]">{filters.sortBy || "Nearest"}</strong></span>
+                      <span>{t("search.showingOnMap", { count: workers.length })}</span>
+                      <span>{t("search.sortedBy")} <strong className="text-[#45BA50]">{filters.sortBy === "Highest Rated" ? t("search.sortHighestRated") : filters.sortBy === "Most Reviewed" ? t("search.sortMostReviewed") : t("search.sortNearest")}</strong></span>
                     </div>
 
                     {/* Responsive 4-Column Grid of Minimalist Alex Clinton Cards */}
@@ -650,13 +655,13 @@ function SearchPageContent() {
                       !loading && (
                         <div className="rounded-3xl border border-dashed border-slate-200/80 dark:border-zinc-800 p-12 text-center bg-white dark:bg-zinc-900/50 space-y-3">
                           <RiSearchEyeLine className="w-8 h-8 mx-auto text-[#45BA50]" />
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">No matching artisans found</p>
-                          <p className="text-xs text-slate-500 dark:text-zinc-400">Try resetting filters to explore all artisans in Dire Dawa.</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{t("search.noMatchingTitle")}</p>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400">{t("search.noMatchingMap")}</p>
                           <button
                             onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false })}
                             className="px-4 py-2 rounded-full text-xs font-bold bg-[#45BA50] text-white cursor-pointer"
                           >
-                            Reset All Filters
+                            {t("search.resetAllFilters")}
                           </button>
                         </div>
                       )
@@ -711,8 +716,8 @@ function SearchPageContent() {
                 <div className="flex-1 min-w-0 space-y-4">
                   {/* Header Status Row */}
                   <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400 px-1">
-                    <span>Showing <strong className="text-slate-900 dark:text-white">{workers.length}</strong> verified pro{workers.length !== 1 ? "s" : ""} in Dire Dawa</span>
-                    <span>Sorted by: <strong className="text-[#45BA50]">{filters.sortBy || "Nearest"}</strong></span>
+                    <span>{t("search.showingOnMap", { count: workers.length })}</span>
+                    <span>{t("search.sortedBy")} <strong className="text-[#45BA50]">{filters.sortBy === "Highest Rated" ? t("search.sortHighestRated") : filters.sortBy === "Most Reviewed" ? t("search.sortMostReviewed") : t("search.sortNearest")}</strong></span>
                   </div>
 
                   {/* 2 Columns on Mobile, 3 on Tablet, 4 on Desktop */}
@@ -734,13 +739,13 @@ function SearchPageContent() {
                     !loading && (
                       <div className="rounded-3xl border border-dashed border-slate-200/80 dark:border-zinc-800 p-12 text-center bg-white dark:bg-zinc-900/50 space-y-3">
                         <RiSearchEyeLine className="w-8 h-8 mx-auto text-[#45BA50]" />
-                        <p className="text-sm font-bold text-slate-900 dark:text-white">No matching artisans found</p>
-                        <p className="text-xs text-slate-500 dark:text-zinc-400">Try expanding your search criteria or resetting filters.</p>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">{t("search.noMatchingTitle")}</p>
+                        <p className="text-xs text-slate-500 dark:text-zinc-400">{t("search.noMatchingList")}</p>
                         <button
                           onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false })}
                           className="px-4 py-2 rounded-full text-xs font-bold bg-[#45BA50] text-white cursor-pointer"
                         >
-                          Reset All Filters
+                          {t("search.resetAllFilters")}
                         </button>
                       </div>
                     )
@@ -868,16 +873,16 @@ function SearchPageContent() {
                           {previewWorker.name}
                         </h2>
                         {previewWorker.isVerified && (
-                          <span title="Kebele & Fayda Verified">
+                          <span title={t("search.kebeleFayda")}>
                             <RiShieldCheckFill className="w-5 h-5 text-[#45BA50]" />
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 flex items-center gap-1">
                         <RiMapPinLine className="w-3.5 h-3.5 text-[#45BA50]" />
-                        <span>{previewWorker.district || "Kezira"}, Dire Dawa</span>
+                        <span>{previewWorker.district || "Kezira"}, {t("search.direDawaCity")}</span>
                         <span>•</span>
-                        <span>{previewWorker.distance !== "N/A" ? `${previewWorker.distance} km away` : "Dire Dawa"}</span>
+                        <span>{previewWorker.distance !== "N/A" ? t("search.kmAway", { dist: previewWorker.distance }) : t("search.direDawaCity")}</span>
                       </p>
                     </div>
                   </div>
@@ -886,29 +891,29 @@ function SearchPageContent() {
               {/* Rate & Rating Highlights Grid */}
               <div className="grid grid-cols-3 gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/80 dark:border-zinc-800 text-center">
                 <div>
-                  <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">Hourly Rate</p>
+                  <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.hourlyRate")}</p>
                   <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">ETB {previewWorker.hourlyRate || "450"}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">Rating</p>
+                  <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.rating")}</p>
                   <p className="text-sm font-black text-amber-500 mt-0.5 flex items-center justify-center gap-0.5">
                     <RiStarFill className="w-3.5 h-3.5 fill-amber-500" />
                     <span>{previewWorker.rating > 0 ? previewWorker.rating.toFixed(1) : "5.0"}</span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">Experience</p>
-                  <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{previewWorker.reviews || 1} jobs</p>
+                  <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.experience")}</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t("search.jobsCount", { count: previewWorker.reviews || 1 })}</p>
                 </div>
               </div>
 
               {/* Bio & Details */}
               <div className="space-y-1.5">
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-                  About Artisan
+                  {t("search.aboutArtisan")}
                 </h4>
                 <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed bg-slate-50 dark:bg-zinc-800/40 p-3.5 rounded-2xl border border-slate-200/60 dark:border-zinc-800">
-                  {previewWorker.bio || "Certified pro specializing in residential and commercial maintenance, electrical wiring, installation, and on-demand repairs with verified Kebele registration."}
+                  {previewWorker.bio || t("search.defaultBio")}
                 </p>
               </div>
 
@@ -916,7 +921,7 @@ function SearchPageContent() {
               {previewWorker.skills && previewWorker.skills.length > 0 && (
                 <div className="space-y-1.5">
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-                    Verified Skills & Specialties
+                    {t("search.verifiedSkills")}
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
                     {previewWorker.skills.map((skill, idx) => (
@@ -943,7 +948,7 @@ function SearchPageContent() {
                   className="w-full sm:flex-1 h-11 rounded-xl border border-[#45BA50]/40 bg-[#134e27]/20 hover:bg-[#134e27]/30 text-[#45BA50] text-xs font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
                 >
                   <RiChat1Line className="w-4 h-4" />
-                  <span>Message Pro</span>
+                  <span>{t("search.messagePro")}</span>
                 </button>
 
                 <Link
@@ -951,7 +956,7 @@ function SearchPageContent() {
                   onClick={() => setPreviewWorker(null)}
                   className="w-full sm:flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-[0_2px_12px_rgba(69,186,80,0.35)] transition-all cursor-pointer active:scale-95"
                 >
-                  <span>Book Artisan</span>
+                  <span>{t("search.bookArtisan")}</span>
                   <RiArrowRightLine className="w-4 h-4" />
                 </Link>
 
@@ -961,7 +966,7 @@ function SearchPageContent() {
                   className="w-full sm:w-auto h-11 px-4 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800 hover:bg-slate-100 dark:hover:bg-zinc-700 text-slate-900 dark:text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <RiUser3Line className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
-                  <span>Full Profile</span>
+                  <span>{t("search.fullProfile")}</span>
                 </Link>
               </div>
             </div>

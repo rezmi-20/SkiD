@@ -10,6 +10,7 @@ import {
   flagPost,
 } from "@/lib/actions/community";
 import CreatePostModal from "./CreatePostModal";
+import { useLanguage } from "@/context/LanguageContext";
 import { formatDistanceToNow } from "date-fns";
 import {
   RiSearch2Line,
@@ -116,16 +117,16 @@ function ArtisanCraftEmblemSvg({ className = "w-7 h-7" }: { className?: string }
 }
 
 /* ── Categories Definition ─────────────────────────────────────────────────── */
-const CATEGORIES = [
-  { id: "ALL", label: "ALL CRAFTS" },
-  { id: "Plumbing", label: "PLUMBING" },
-  { id: "Electrical", label: "ELECTRICAL" },
-  { id: "Woodwork & Finishing", label: "WOODWORK & FINISHING" },
-  { id: "Masonry & Tile", label: "MASONRY & TILE" },
-  { id: "Painting & Decor", label: "PAINTING & DECOR" },
-  { id: "Solar & Energy", label: "SOLAR & ENERGY" },
-  { id: "Tips & Q&A", label: "TIPS & DISCUSSIONS" },
-];
+const CATEGORY_ITEMS = [
+  { id: "ALL", key: "community.cat.all" },
+  { id: "Plumbing", key: "community.cat.plumbing" },
+  { id: "Electrical", key: "community.cat.electrical" },
+  { id: "Woodwork & Finishing", key: "community.cat.woodwork" },
+  { id: "Masonry & Tile", key: "community.cat.masonry" },
+  { id: "Painting & Decor", key: "community.cat.painting" },
+  { id: "Solar & Energy", key: "community.cat.solar" },
+  { id: "Tips & Q&A", key: "community.cat.tips" },
+] as const;
 
 export interface CraftItem {
   id: string;
@@ -323,6 +324,7 @@ type CommunityComment = {
 };
 
 export default function CommunityFeedContent({ initialPosts }: { initialPosts: any[] }) {
+  const { t, dateLocale } = useLanguage();
   const [dbPosts, setDbPosts] = useState<any[]>(initialPosts || []);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -394,7 +396,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     if (item.id && !item.id.startsWith("curated-")) {
       const res = await toggleLikePost(item.id);
       if (!res.success) {
-        showToast(res.error || "Could not update like.");
+        showToast(res.error || t("community.likeFailed"));
         // Revert
         setLikesState((prev) => ({
           ...prev,
@@ -402,7 +404,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         }));
       }
     } else {
-      showToast(nextLiked ? "Craft liked! Added to trending." : "Like removed.");
+      showToast(nextLiked ? t("community.likedToast") : t("community.likeRemovedToast"));
     }
   };
 
@@ -430,13 +432,13 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     if (item.id && !item.id.startsWith("curated-")) {
       const res = await votePostUseful(item.id, isNowUseful ? "useful" : null);
       if (!res.success) {
-        showToast(res.error || "Could not record vote.");
+        showToast(res.error || t("community.voteFailed"));
         setUsefulVotes((prev) => ({ ...prev, [id]: current }));
       } else {
-        showToast(isNowUseful ? "Marked as useful craft advice!" : "Vote removed.");
+        showToast(isNowUseful ? t("community.usefulToast") : t("community.voteRemovedToast"));
       }
     } else {
-      showToast(isNowUseful ? "Marked as useful craft advice!" : "Vote removed.");
+      showToast(isNowUseful ? t("community.usefulToast") : t("community.voteRemovedToast"));
     }
   };
 
@@ -464,13 +466,13 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     if (item.id && !item.id.startsWith("curated-")) {
       const res = await votePostUseful(item.id, isNowNotUseful ? "not_useful" : null);
       if (!res.success) {
-        showToast(res.error || "Could not record feedback.");
+        showToast(res.error || t("community.feedbackFailed"));
         setUsefulVotes((prev) => ({ ...prev, [id]: current }));
       } else {
-        showToast(isNowNotUseful ? "Feedback recorded." : "Dislike removed.");
+        showToast(isNowNotUseful ? t("community.feedbackSavedToast") : t("community.dislikeRemovedToast"));
       }
     } else {
-      showToast(isNowNotUseful ? "Feedback recorded." : "Dislike removed.");
+      showToast(isNowNotUseful ? t("community.feedbackSavedToast") : t("community.dislikeRemovedToast"));
     }
   };
 
@@ -479,7 +481,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     e?.stopPropagation();
     setBookmarks((prev) => {
       const isSaved = !prev[id];
-      showToast(isSaved ? "Saved craft to your reading bookmarks." : "Removed from bookmarks.");
+      showToast(isSaved ? t("community.savedBookmarkToast") : t("community.removedBookmarkToast"));
       return { ...prev, [id]: isSaved };
     });
   };
@@ -492,15 +494,15 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
       if (navigator.share) {
         await navigator.share({
           title: item.title,
-          text: `Check out this artisan trade craft on DireSkill: ${item.title}`,
+          text: t("community.shareText", { title: item.title }),
           url,
         });
       } else {
         await navigator.clipboard.writeText(url);
-        showToast("Direct craft link copied to clipboard!");
+        showToast(t("community.copiedDirectToast"));
       }
     } catch {
-      showToast("Link copied to clipboard!");
+      showToast(t("community.copiedToast"));
     }
   };
 
@@ -526,9 +528,9 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         setCommentDraft("");
         const comments = await getCommunityComments(postId);
         setCommentsByPost((prev) => ({ ...prev, [postId]: comments as CommunityComment[] }));
-        showToast("Your comment has been added!");
+        showToast(t("community.commentAddedToast"));
       } else {
-        showToast(res.error || "Failed to post comment.");
+        showToast(res.error || t("community.commentFailed"));
       }
     } else {
       // Local addition for curated mock
@@ -536,7 +538,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         id: `local-${Date.now()}`,
         content: commentDraft.trim(),
         created_at: new Date().toISOString(),
-        author_name: "You (Artisan)",
+        author_name: t("community.youArtisan"),
         author_avatar: "/images/worker_guide_avatar.jpg",
         role: "worker",
       };
@@ -545,7 +547,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         [postId]: [...(prev[postId] || []), newComment],
       }));
       setCommentDraft("");
-      showToast("Your comment has been posted!");
+      showToast(t("community.commentPostedToast"));
     }
     setSubmittingComment(false);
   };
@@ -555,8 +557,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     return dbPosts.map((p) => {
       return {
         id: p.id,
-        title: (p.title || "UNTITLED CRAFT").toUpperCase(),
-        category: p.category || "General",
+        title: (p.title || t("community.untitledCraft")).toUpperCase(),
+        category: p.category || t("community.cat.general"),
         glassBadge: `${p.category?.toUpperCase() || "CRAFT"} · DIRE DAWA`,
         snippet: p.content || "",
         views: Number(p.likes_count || 0) * 7 + 19,
@@ -564,14 +566,14 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         commentsCount: Number(p.comments_count || 0),
         usefulCount: Number(p.useful_count || 0),
         notUsefulCount: Number(p.not_useful_count || 0),
-        authorName: p.author_name || "DireSkill Member",
+        authorName: p.author_name || t("community.memberFallback"),
         authorAvatar: p.author_avatar || "/default-avatar.svg",
-        authorRole: p.role === "worker" ? "Verified Artisan" : p.role === "admin" ? "DireSkill Lead" : "Client",
+        authorRole: p.role === "worker" ? t("community.role.verifiedArtisan") : p.role === "admin" ? t("community.role.lead") : t("community.role.client"),
         authorLocation: "Dire Dawa",
         isVerified: Boolean(p.is_verified),
         mediaUrl: p.media_url || "/images/worker_workbench_hero.jpg",
-        materials: ["Standard Trade Materials", "Local Dire Dawa Sourcing"],
-        tools: ["Essential Hand & Power Tools"],
+        materials: [t("community.defaultMaterial1"), t("community.defaultMaterial2")],
+        tools: [t("community.defaultTool1")],
         fullStory: p.content || "",
         isLiked: Boolean(p.is_liked),
         currentUserVote: p.current_user_vote || null,
@@ -620,10 +622,10 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           <ArtisanCraftEmblemSvg className="w-8 h-8 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <div className="flex flex-col">
             <span className="text-xl sm:text-2xl font-black tracking-tight text-text-primary flex items-center gap-1.5">
-              DIRE <span className="text-emerald-600 dark:text-emerald-400 font-black">·</span> CRAFT
+              {t("community.hubTitle").split("·")[0]} <span className="text-emerald-600 dark:text-emerald-400 font-black">·</span> {t("community.hubTitle").split("·")[1] || "CRAFT"}
             </span>
             <span className="text-[10px] font-black uppercase tracking-widest text-text-tertiary">
-              Artisan Community Hub
+              {t("community.hubSubtitle")}
             </span>
           </div>
         </div>
@@ -641,8 +643,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
             }}
             className={`w-11 h-11 rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover flex items-center justify-center transition-all active:scale-95 cursor-pointer ${isSearchOpen ? "ring-2 ring-emerald-500/30 bg-emerald-500/10" : ""
               }`}
-            aria-label="Toggle search"
-            title="Search crafts and discussions"
+            aria-label={t("community.toggleSearch")}
+            title={t("community.searchCraftsTitle")}
           >
             {isSearchOpen ? <RiCloseLine className="w-5 h-5" /> : <RiSearch2Line className="w-5 h-5" />}
           </button>
@@ -650,10 +652,10 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           {/* Notifications Bell */}
           <button
             type="button"
-            onClick={() => showToast("You have 3 new craft updates in Dire Dawa.")}
+            onClick={() => showToast(t("community.toast.updates3"))}
             className="w-11 h-11 rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover flex items-center justify-center transition-all active:scale-95 relative cursor-pointer"
-            aria-label="Notifications"
-            title="Community notifications"
+            aria-label={t("community.notificationsAria")}
+            title={t("community.notifTitle")}
           >
             <RiNotification3Line className="w-5 h-5" />
             <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-background-primary-default" />
@@ -662,11 +664,11 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           {/* Profile Avatar */}
           <div
             className="w-11 h-11 rounded-full overflow-hidden border-2 border-border-button-default bg-background-secondary-default shrink-0 shadow-sm"
-            title="Your Profile"
+            title={t("community.yourProfile")}
           >
             <img
               src="/images/worker_guide_avatar.jpg"
-              alt="Artisan Profile"
+              alt={t("community.profileAlt")}
               className="w-full h-full object-cover"
             />
           </div>
@@ -678,8 +680,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
             className="inline-flex items-center gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-black text-xs uppercase tracking-wider shadow-sm hover:scale-[1.02] active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <RiAddLine className="w-4 h-4" />
-            <span className="sm:hidden">Post</span>
-            <span className="hidden sm:inline">Share Your Craft</span>
+            <span className="sm:hidden">{t("community.postBtn")}</span>
+            <span className="hidden sm:inline">{t("community.shareCraftBtn")}</span>
           </button>
         </div>
       </header>
@@ -701,7 +703,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search mastercrafts, plumbing fixes, solar retrofits, wood finishing..."
+                placeholder={t("community.searchPlaceholder")}
                 className="w-full h-10 px-3 bg-transparent text-sm font-semibold text-text-primary placeholder:text-text-placeholder outline-none"
               />
               {searchQuery && (
@@ -721,10 +723,10 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
       {/* ── 3. Conversational Bold Headline (Yogi Glow style) ── */}
       <div className="space-y-1.5 pt-1">
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-text-primary leading-[1.1]">
-          What trade craft inspires you today?
+          {t("community.heroTitle")}
         </h1>
         <p className="text-xs sm:text-sm font-semibold text-text-secondary leading-relaxed max-w-2xl">
-          Verified Dire Dawa mastercraft breakdowns, trade solutions, and peer wisdom protected by DireSkill.
+          {t("community.heroSubtitle")}
         </p>
       </div>
 
@@ -737,7 +739,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           <img src="/images/worker_guide_avatar.jpg" alt="" className="w-full h-full object-cover" />
         </div>
         <div className="flex-1 text-xs sm:text-sm text-text-placeholder font-medium truncate">
-          Share your trade project, advice, or ask Dire Dawa artisans...
+          {t("community.shareCraftLong")}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -745,8 +747,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
             className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-black text-xs uppercase tracking-wider group-hover:scale-105 active:scale-95 transition-all"
           >
             <RiAddLine className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Add Post</span>
-            <span className="sm:hidden">Post</span>
+            <span className="hidden sm:inline">{t("community.addPostBtn")}</span>
+            <span className="sm:hidden">{t("community.postBtn")}</span>
           </button>
         </div>
       </div>
@@ -754,7 +756,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
       {/* ── 4. Horizontal Pill Filter Carousel (Yogi Glow style) ── */}
       <div className="relative">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 snap-x scroll-smooth">
-          {CATEGORIES.map((cat) => {
+          {CATEGORY_ITEMS.map((cat) => {
             const isActive = selectedCategory === cat.id;
             return (
               <button
@@ -766,7 +768,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     : "bg-background-secondary-default text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary border border-border-button-default/60"
                   }`}
               >
-                {cat.label}
+                {t(cat.key)}
               </button>
             );
           })}
@@ -793,7 +795,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         <div className="flex items-end justify-between">
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-text-primary">
-              Featured Artisan Showcases
+              {t("community.featuredShowcases")}
             </h2>
             <p className="text-xs font-semibold text-text-secondary mt-0.5">
               High-precision craftsmanship from verified Dire Dawa artisans
@@ -853,8 +855,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                       type="button"
                       onClick={(e) => handleBookmark(item.id, e)}
                       className="absolute top-3 right-3 w-9 h-9 rounded-full backdrop-blur-md bg-black/40 border border-white/20 text-white hover:bg-black/60 flex items-center justify-center transition-all active:scale-90 shadow-md cursor-pointer"
-                      aria-label="Save craft"
-                      title={isSaved ? "Remove from saved" : "Save craft"}
+                      aria-label={t("community.saveCraft")}
+                      title={isSaved ? t("community.removeSaved") : t("community.saveCraft")}
                     >
                       {isSaved ? (
                         <RiBookmarkFill className="w-4 h-4 text-emerald-400" />
@@ -910,8 +912,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                               ? "bg-red-500/10 text-red-600 dark:text-red-400"
                               : "hover:bg-background-secondary-hover text-text-secondary"
                             }`}
-                          aria-label="Like post"
-                          title="Like this craft"
+                          aria-label={t("community.likePostAria")}
+                          title={t("community.likeCraftTitle")}
                         >
                           {likeInfo.isLiked ? (
                             <RiHeart3Fill className="w-3.5 h-3.5 text-red-500 fill-current" />
@@ -932,8 +934,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                               ? "bg-zinc-800 text-amber-400 border border-zinc-700"
                               : "hover:bg-background-secondary-hover text-text-secondary"
                             }`}
-                          aria-label="Dislike post"
-                          title="Dislike / Not useful"
+                          aria-label={t("community.dislikePostAria")}
+                          title={t("community.dislikeTitle")}
                         >
                           <RiThumbDownLine className={`w-3.5 h-3.5 ${usefulInfo.vote === "not_useful" ? "text-amber-400" : ""}`} />
                           {usefulInfo.notUsefulCount > 0 && <span>{usefulInfo.notUsefulCount}</span>}
@@ -947,7 +949,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                             openProjectDetails(item);
                           }}
                           className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold hover:bg-background-secondary-hover text-text-secondary active:scale-90 transition-all cursor-pointer"
-                          title="View comments"
+                          title={t("community.viewCommentsTitle")}
                         >
                           <RiChat1Line className="w-3.5 h-3.5" />
                           <span>{item.commentsCount}</span>
@@ -961,7 +963,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                             handleShare(item, e);
                           }}
                           className="p-1 rounded-full text-text-secondary hover:bg-background-secondary-hover active:scale-90 transition-all cursor-pointer"
-                          title="Share craft"
+                          title={t("community.shareCraftTitle")}
                         >
                           <RiShareForwardLine className="w-3.5 h-3.5" />
                         </button>
@@ -974,8 +976,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           </div>
         ) : (
           <div className="p-12 text-center rounded-[2rem] border border-dashed border-border-button-default bg-background-secondary-default/50 space-y-2">
-            <p className="text-sm font-bold text-text-primary">No showcases found for this category</p>
-            <p className="text-xs text-text-secondary">Try switching categories or clearing your search.</p>
+            <p className="text-sm font-bold text-text-primary">{t("community.noShowcases")}</p>
+            <p className="text-xs text-text-secondary">{t("community.noShowcasesHint")}</p>
           </div>
         )}
       </section>
@@ -985,14 +987,14 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         <div className="flex items-end justify-between">
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-text-primary">
-              Artisan Discussions & Knowledge
+              {t("community.discussionsKnowledge")}
             </h2>
             <p className="text-xs font-semibold text-text-secondary mt-0.5">
-              Practical trade solutions, tool tips, and technical Q&A
+              {t("community.knowledgeSub")}
             </p>
           </div>
           <span className="text-xs font-black uppercase tracking-wider text-text-tertiary">
-            {allKnowledgeItems.length} Discussions
+            {t("community.discussionsCount", { count: allKnowledgeItems.length })}
           </span>
         </div>
 
@@ -1040,8 +1042,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                       type="button"
                       onClick={(e) => handleShare(item, e)}
                       className="absolute top-3 right-3 w-8 h-8 rounded-full backdrop-blur-md bg-black/40 border border-white/20 text-white hover:bg-black/60 flex items-center justify-center transition-all active:scale-90 shadow-md cursor-pointer"
-                      aria-label="Share discussion"
-                      title="Share link"
+                      aria-label={t("community.shareDiscAria")}
+                      title={t("community.shareLinkTitle")}
                     >
                       <RiShareForwardLine className="w-4 h-4" />
                     </button>
@@ -1094,7 +1096,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                               ? "bg-red-500/10 text-red-600 dark:text-red-400"
                               : "hover:bg-background-secondary-hover text-text-secondary"
                             }`}
-                          title="Like discussion"
+                          title={t("community.likeDiscTitle")}
                         >
                           {likeInfo.isLiked ? (
                             <RiHeart3Fill className="w-3.5 h-3.5 text-red-500 fill-current" />
@@ -1115,7 +1117,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                               ? "bg-zinc-800 text-amber-400 border border-zinc-700"
                               : "hover:bg-background-secondary-hover text-text-secondary"
                             }`}
-                          title="Dislike"
+                          title={t("community.dislikeShort")}
                         >
                           <RiThumbDownLine className={`w-3.5 h-3.5 ${usefulInfo.vote === "not_useful" ? "text-amber-400" : ""}`} />
                           {usefulInfo.notUsefulCount > 0 && <span>{usefulInfo.notUsefulCount}</span>}
@@ -1129,7 +1131,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                             openProjectDetails(item);
                           }}
                           className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold hover:bg-background-secondary-hover text-text-secondary active:scale-90 transition-all cursor-pointer"
-                          title="Comments"
+                          title={t("community.commentsShort")}
                         >
                           <RiChat1Line className="w-3.5 h-3.5" />
                           <span>{item.commentsCount}</span>
@@ -1143,7 +1145,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                             handleShare(item, e);
                           }}
                           className="p-1 rounded-full text-text-secondary hover:bg-background-secondary-hover active:scale-90 transition-all cursor-pointer"
-                          title="Share"
+                          title={t("community.share")}
                         >
                           <RiShareForwardLine className="w-3.5 h-3.5" />
                         </button>
@@ -1156,8 +1158,8 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           </div>
         ) : (
           <div className="p-12 text-center rounded-[2rem] border border-dashed border-border-button-default bg-background-secondary-default/50 space-y-2">
-            <p className="text-sm font-bold text-text-primary">No community discussions found</p>
-            <p className="text-xs text-text-secondary">Be the first to share advice or ask a trade question.</p>
+            <p className="text-sm font-bold text-text-primary">{t("community.emptyDiscTitle")}</p>
+            <p className="text-xs text-text-secondary">{t("community.emptyDiscDesc")}</p>
           </div>
         )}
       </section>
@@ -1170,7 +1172,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
           className="flex items-center gap-2 px-5 py-3 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 font-black text-xs uppercase tracking-wider shadow-2xl active:scale-95 transition-all border border-white/20"
         >
           <RiAddLine className="w-4 h-4" />
-          <span>Post Craft</span>
+          <span>{t("community.postCraftBtn")}</span>
         </button>
       </div>
 
@@ -1260,7 +1262,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     {/* Milestone Protection Badge */}
                     <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
                       <RiShieldCheckLine className="w-4 h-4" />
-                      <span>Milestone Protected</span>
+                      <span>{t("community.milestoneProtected")}</span>
                     </div>
                   </div>
                 </div>
@@ -1268,7 +1270,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                 {/* Full Breakdown Story */}
                 <div className="space-y-3 text-sm text-text-primary leading-relaxed">
                   <h3 className="text-xs font-black uppercase tracking-widest text-text-tertiary">
-                    Project Story & Technical Specifications
+                    {t("community.projectStoryTitle")}
                   </h3>
                   <p className="whitespace-pre-line leading-relaxed">
                     {selectedProject.fullStory || selectedProject.snippet}
@@ -1281,7 +1283,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     <div className="p-4 rounded-2xl bg-background-secondary-default border border-border-button-default/60 space-y-2">
                       <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-text-tertiary">
                         <RiToolsLine className="w-4 h-4 text-emerald-500" />
-                        <span>Materials Sourced</span>
+                        <span>{t("community.materialsSourced")}</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedProject.materials.map((m: string) => (
@@ -1298,15 +1300,15 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     <div className="p-4 rounded-2xl bg-background-secondary-default border border-border-button-default/60 space-y-2">
                       <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-text-tertiary">
                         <RiShieldCheckLine className="w-4 h-4 text-emerald-500" />
-                        <span>Tools & Quality Standards</span>
+                        <span>{t("community.toolsStandards")}</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {(selectedProject.tools || ["Standard Precision Tools"]).map((t: string) => (
+                        {(selectedProject.tools || [t("community.defaultToolFallback")]).map((toolItem: string) => (
                           <span
-                            key={t}
+                            key={toolItem}
                             className="px-2.5 py-1 rounded-full bg-background-primary-default border border-border-button-default text-[11px] font-bold text-text-secondary"
                           >
-                            {t}
+                            {toolItem}
                           </span>
                         ))}
                       </div>
@@ -1328,7 +1330,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     >
                       <RiHeart3Fill className="w-4 h-4 text-red-500" />
                       <span>
-                        {likesState[selectedProject.id]?.count ?? selectedProject.likesCount ?? 0} Likes
+                        {t("community.likesCount", { count: likesState[selectedProject.id]?.count ?? selectedProject.likesCount ?? 0 })}
                       </span>
                     </button>
 
@@ -1343,7 +1345,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     >
                       <RiSparklingLine className="w-4 h-4 text-emerald-500" />
                       <span>
-                        {usefulVotes[selectedProject.id]?.count ?? selectedProject.usefulCount ?? 0} Found Useful
+                        {t("community.foundUsefulCount", { count: usefulVotes[selectedProject.id]?.count ?? selectedProject.usefulCount ?? 0 })}
                       </span>
                     </button>
 
@@ -1370,7 +1372,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                       className="px-3.5 py-2 rounded-full bg-background-secondary-default text-text-secondary hover:text-text-primary border border-border-button-default text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95"
                     >
                       <RiShareForwardLine className="w-4 h-4" />
-                      <span>Share</span>
+                      <span>{t("community.share")}</span>
                     </button>
                   </div>
                 </div>
@@ -1379,8 +1381,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                 <div className="space-y-4 pt-4 border-t border-separator-border">
                   <h3 className="text-sm font-black uppercase tracking-wider text-text-primary flex items-center gap-2">
                     <RiChat1Line className="w-4 h-4 text-emerald-500" />
-                    Artisan Discussion Thread (
-                    {(commentsByPost[selectedProject.id] || []).length || selectedProject.commentsCount || 0})
+                    {t("community.discussionThread", { count: (commentsByPost[selectedProject.id] || []).length || selectedProject.commentsCount || 0 })}
                   </h3>
 
                   {/* Comments List */}
@@ -1412,7 +1413,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                     ))}
                     {(commentsByPost[selectedProject.id] || []).length === 0 && (
                       <p className="text-xs text-text-tertiary py-2">
-                        No comments yet. Start the conversation below!
+                        {t("community.noCommentsShort")}
                       </p>
                     )}
                   </div>
@@ -1423,7 +1424,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                       type="text"
                       value={commentDraft}
                       onChange={(e) => setCommentDraft(e.target.value)}
-                      placeholder="Add technical feedback or ask the artisan a question..."
+                      placeholder={t("community.commentPlaceholder")}
                       maxLength={1000}
                       className="flex-1 h-12 bg-background-secondary-default border border-border-button-default rounded-full px-5 text-xs font-medium text-text-primary placeholder:text-text-placeholder outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
@@ -1431,7 +1432,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                       type="submit"
                       disabled={!commentDraft.trim() || submittingComment}
                       className="w-12 h-12 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-all disabled:opacity-40 cursor-pointer"
-                      aria-label="Post comment"
+                      aria-label={t("community.postCommentAria")}
                     >
                       <RiSendPlaneFill className="w-5 h-5" />
                     </button>
@@ -1451,7 +1452,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
             onSuccess={() => {
               setIsCreateModalOpen(false);
               fetchPosts();
-              showToast("Your craft project was published to the Dire Dawa community!");
+              showToast(t("community.postPublishedToast"));
             }}
           />
         )}

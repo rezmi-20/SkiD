@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { getEligibleDisputeJobs } from "@/lib/actions/disputes";
 import DisputeCreateForm from "@/components/disputes/DisputeCreateForm";
+import DisputeNewHeader from "@/components/disputes/DisputeNewHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +8,7 @@ export default async function NewClientDisputePage() {
   const jobs = await getEligibleDisputeJobs();
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-20">
-      <Link href="/client/disputes" className="text-xs font-black uppercase tracking-widest text-primary">Back to disputes</Link>
-      <header>
-        <p className="text-xs font-black uppercase tracking-widest text-primary">Open Dispute</p>
-        <h1 className="text-3xl font-black text-on-surface">Create a controlled dispute case</h1>
-      </header>
+      <DisputeNewHeader role="client" />
       <DisputeCreateForm jobs={jobs as any[]} role="client" />
     </div>
   );

@@ -37,7 +37,7 @@ interface Props {
 }
 
 /* ── Trade category mapping with authentic visuals ───────────────────── */
-function getTradeMeta(title?: string) {
+function getTradeMeta(title: string | undefined, t: any) {
   const text = (title || "").toLowerCase();
   if (text.includes("electr") || text.includes("wir") || text.includes("light")) {
     return {
@@ -45,7 +45,7 @@ function getTradeMeta(title?: string) {
       color: "text-amber-500",
       bg: "bg-amber-500/10",
       image: "/images/artisan-register-hero.jpg",
-      label: "Electrical",
+      label: t("contracts.trade.electrical"),
       curveColor: "#45BA50"
     };
   }
@@ -55,7 +55,7 @@ function getTradeMeta(title?: string) {
       color: "text-blue-500",
       bg: "bg-blue-500/10",
       image: "/images/worker_workbench_hero.jpg",
-      label: "Plumbing",
+      label: t("contracts.trade.plumbing"),
       curveColor: "#3B82F6"
     };
   }
@@ -65,7 +65,7 @@ function getTradeMeta(title?: string) {
       color: "text-pink-500",
       bg: "bg-pink-500/10",
       image: "/images/client_project_hero.jpg",
-      label: "Painting",
+      label: t("contracts.trade.painting"),
       curveColor: "#EC4899"
     };
   }
@@ -75,7 +75,7 @@ function getTradeMeta(title?: string) {
       color: "text-emerald-500",
       bg: "bg-emerald-500/10",
       image: "/images/client_project_hero.jpg",
-      label: "House Finishing",
+      label: t("contracts.trade.finishing"),
       curveColor: "#10B981"
     };
   }
@@ -85,7 +85,7 @@ function getTradeMeta(title?: string) {
       color: "text-cyan-500",
       bg: "bg-cyan-500/10",
       image: "/images/artisan-register-hero.jpg",
-      label: "Satellite Dish",
+      label: t("contracts.trade.satellite"),
       curveColor: "#06B6D4"
     };
   }
@@ -94,66 +94,66 @@ function getTradeMeta(title?: string) {
     color: "text-[#45BA50]",
     bg: "bg-[#45BA50]/10",
     image: "/images/client_project_hero.jpg",
-    label: "Artisan Work",
+    label: t("contracts.trade.artisan"),
     curveColor: "#45BA50"
   };
 }
 
 /* ── Status badge resolver ───────────────────────────────────────────── */
-function getStatusChip(contract: any) {
+function getStatusChip(contract: any, t: any) {
   const status = contract.contract_status || contract.job_status;
   const isPending = !contract.signed_at;
 
   if (contract.job_status === "disputed") {
     return {
-      label: "⚠ In Dispute",
+      label: t("contracts.chip.disputed"),
       className: "bg-rose-500/10 text-rose-500 dark:text-rose-400 border-rose-500/20"
     };
   }
 
   if (["paid", "closed"].includes(contract.job_status)) {
     return {
-      label: "✓ Completed & Paid",
-      className: "bg-[#134e27]/25 text-[#a4fe47] border-[#45BA50]/30"
+      label: t("contracts.chip.completedPaid"),
+      className: "bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] border-emerald-500/30 dark:border-[#45BA50]/30"
     };
   }
 
   if (contract.job_status === "completed" || contract.job_status === "payment_pending") {
     return {
-      label: "● Payment Pending",
+      label: t("contracts.chip.paymentPending"),
       className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
     };
   }
 
   if (status === "ACTIVE" || contract.job_status === "active" || contract.job_status === "in_progress") {
     return {
-      label: "● Active Direct Work",
+      label: t("contracts.chip.activeWork"),
       className: "bg-[#45BA50]/15 text-[#45BA50] border-[#45BA50]/30 font-black"
     };
   }
 
   if (status === "DRAFT") {
     return {
-      label: "Draft Agreement",
+      label: t("contracts.chip.draft"),
       className: "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-700"
     };
   }
 
   if (isPending || ["READY_FOR_SIGNATURE", "CLIENT_SIGNED", "WORKER_SIGNED"].includes(status)) {
     return {
-      label: "⏳ Awaiting Signature",
+      label: t("contracts.chip.awaitingSig"),
       className: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-bold"
     };
   }
 
   return {
-    label: status || "Pending",
+    label: status || t("contracts.status.pending"),
     className: "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-700"
   };
 }
 
 export default function ContractsPageContent({ contracts = [], role }: Props) {
-  const { t } = useLanguage();
+  const { t, dateLocale } = useLanguage();
   const { toast } = useFeedback();
   const [activeTab, setActiveTab] = useState<"all" | "active" | "pending" | "completed" | "disputed">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -167,7 +167,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        toast.error(data?.error || "Contract PDF is not available yet.");
+        toast.error(data?.error || t("contracts.errPdfUnavailable"));
         return;
       }
 
@@ -181,7 +181,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
       link.remove();
       URL.revokeObjectURL(objectUrl);
     } catch {
-      toast.error("Failed to download agreement PDF. Please retry in a moment.");
+      toast.error(t("contracts.errPdfDownload"));
     }
   };
 
@@ -239,12 +239,12 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#134e27]/25 text-[#a4fe47] border border-[#45BA50]/30 inline-flex items-center gap-1">
-                <RiShieldCheckFill className="w-3.5 h-3.5 text-[#a4fe47]" />
-                <span>Dire Dawa Legal Repository</span>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] border border-emerald-500/30 dark:border-[#45BA50]/30 inline-flex items-center gap-1">
+                <RiShieldCheckFill className="w-3.5 h-3.5 text-emerald-600 dark:text-[#a4fe47]" />
+                <span>{t("contracts.badge")}</span>
               </span>
               <span className="text-xs text-slate-400 dark:text-zinc-500">•</span>
-              <span className="text-xs text-slate-500 dark:text-zinc-400 font-medium">Digital Service Agreements</span>
+              <span className="text-xs text-slate-500 dark:text-zinc-400 font-medium">{t("contracts.subtitleTag")}</span>
             </div>
             
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5">
@@ -279,14 +279,14 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                 {stats.total}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
-                Total Agreements
+                {t("contracts.kpi.total")}
               </p>
             </div>
           </div>
 
           {/* KPI 2: Active Work */}
           <div className="p-4 rounded-3xl bg-white dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 shadow-xs flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#134e27]/25 text-[#a4fe47] flex items-center justify-center shrink-0 border border-[#45BA50]/30">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-[#134e27]/35 dark:text-[#a4fe47] flex items-center justify-center shrink-0 border border-emerald-500/30 dark:border-[#45BA50]/30">
               <RiFlashlightFill className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -299,7 +299,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                 )}
               </div>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
-                Active Direct Work
+                {t("contracts.kpi.active")}
               </p>
             </div>
           </div>
@@ -314,7 +314,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                 {stats.pending}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
-                Awaiting Signatures
+                {t("contracts.kpi.pending")}
               </p>
             </div>
           </div>
@@ -329,7 +329,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                 ETB {stats.totalBudget.toLocaleString()}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
-                Committed Value
+                {t("contracts.kpi.committed")}
               </p>
             </div>
           </div>
@@ -384,7 +384,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
               <button
                 onClick={() => setSearchQuery("")}
                 className="p-1 text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer"
-                title="Clear Search"
+                title={t("contracts.clearSearch")}
               >
                 <RiCloseLine className="w-3.5 h-3.5" />
               </button>
@@ -406,9 +406,9 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                 const isDraft = status === "DRAFT";
                 const isPending = !contract.signed_at;
                 const displayId = contract.contract_id ? `#${contract.contract_id.slice(0, 8).toUpperCase()}` : "N/A";
-                const tradeMeta = getTradeMeta(contract.job_title);
+                const tradeMeta = getTradeMeta(contract.job_title, t);
                 const TradeIcon = tradeMeta.icon;
-                const statusChip = getStatusChip(contract);
+                const statusChip = getStatusChip(contract, t);
                 const isElectric = index % 2 === 0;
                 const curveColor = tradeMeta.curveColor;
                 const budgetNum = contract.budget ? Number(contract.budget).toLocaleString() : "1,000";
@@ -440,7 +440,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                             <div className="relative w-11 h-11 rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-zinc-700 shrink-0">
                               <img
                                 src={contract.partner_avatar || "/images/worker_holding_card.png"}
-                                alt={contract.partner_name || "Artisan"}
+                                alt={contract.partner_name || t("contracts.partner.artisan")}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 onError={(e) => {
                                   (e.currentTarget as HTMLImageElement).src = "/images/worker_holding_card.png";
@@ -451,16 +451,16 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1 min-w-0">
                                 <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-[#45BA50] transition-colors">
-                                  {contract.partner_name || "Verified Artisan"}
+                                  {contract.partner_name || t("contracts.partner.verifiedArtisan")}
                                 </h3>
                                 {contract.partner_verified && (
-                                  <span title="Fayda Verified Pro">
+                                  <span title={t("contracts.partner.faydaPro")}>
                                     <RiShieldCheckFill className="w-4 h-4 text-[#45BA50] shrink-0" />
                                   </span>
                                 )}
                               </div>
                               <p className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium truncate mt-0.5">
-                                {role === "client" ? `${tradeMeta.label} Pro` : "Client Account"}
+                                {role === "client" ? t("contracts.trade.proSuffix", { trade: tradeMeta.label }) : t("contracts.partner.clientAccount")}
                               </p>
                             </div>
                           </div>
@@ -485,13 +485,13 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                               <TradeIcon className="w-3.5 h-3.5" />
                             </div>
                             <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">
-                              {contract.job_title || "Contract Agreement"}
+                              {contract.job_title || t("contracts.card.defaultTitle")}
                             </h4>
                           </div>
 
                           <div className="flex items-baseline justify-between pt-1">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-                              Agreed Direct Budget
+                              {t("contracts.card.agreedBudget")}
                             </span>
                             <p className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
                               <span className="text-xs font-bold text-[#45BA50] mr-1">ETB</span>
@@ -509,12 +509,12 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                             <RiCalendarLine className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
                             <span>
                               {contract.contract_created_at
-                                ? new Date(contract.contract_created_at).toLocaleDateString(undefined, {
+                                ? new Date(contract.contract_created_at).toLocaleDateString(dateLocale, {
                                     month: "short",
                                     day: "numeric",
                                     year: "numeric"
                                   })
-                                : "Recent"}
+                                : t("contracts.card.recent")}
                             </span>
                           </span>
                         </div>
@@ -570,10 +570,10 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                           >
                             <span>
                               {isDraft
-                                ? (role === "client" ? "Open Draft" : "Review Draft")
+                                ? (role === "client" ? t("contracts.card.openDraft") : t("contracts.card.reviewDraft"))
                                 : isPending
-                                ? "Review & Sign Agreement"
-                                : "Manage Contract"}
+                                ? t("contracts.card.reviewSign")
+                                : t("contracts.card.manage")}
                             </span>
                             <RiArrowRightLine className="w-3.5 h-3.5" />
                           </Link>
@@ -584,7 +584,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                               type="button"
                               onClick={() => downloadContractPdf(contract.pdf_url, contract.contract_id)}
                               className="h-10 w-10 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/80 hover:bg-slate-100 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer shadow-xs"
-                              title="Download Signed PDF Agreement"
+                              title={t("contracts.card.downloadPdf")}
                             >
                               <RiDownloadLine className="w-4 h-4 text-[#45BA50]" />
                             </button>
@@ -598,7 +598,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                             className="w-full h-9 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-black inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
                           >
                             <RiBankCardLine className="w-3.5 h-3.5" />
-                            <span>Complete Direct Payment</span>
+                            <span>{t("contracts.card.completePayment")}</span>
                           </Link>
                         )}
 
@@ -620,7 +620,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                             className="w-full h-8 rounded-lg border border-rose-500/20 hover:bg-rose-500/10 text-rose-500 dark:text-rose-400 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-all"
                           >
                             <RiAlertLine className="w-3.5 h-3.5" />
-                            <span>Report Issue / Open Dispute</span>
+                            <span>{t("contracts.card.reportDispute")}</span>
                           </Link>
                         )}
 
@@ -656,8 +656,8 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
               </h3>
               <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
                 {searchQuery
-                  ? `No agreements match your search "${searchQuery}". Try resetting filters.`
-                  : "You do not have any agreements under this status tab in Dire Dawa."}
+                  ? t("contracts.emptySearch", { query: searchQuery })
+                  : t("contracts.emptyTabDesc")}
               </p>
             </div>
 
@@ -668,7 +668,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                   onClick={() => setSearchQuery("")}
                   className="px-4 py-2 rounded-full text-xs font-bold border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 cursor-pointer"
                 >
-                  Clear Search
+                  {t("contracts.clearSearch")}
                 </button>
               )}
 
@@ -678,7 +678,7 @@ export default function ContractsPageContent({ contracts = [], role }: Props) {
                   className="px-4 py-2 rounded-full text-xs font-bold bg-[#45BA50] hover:bg-[#3ca346] text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RiSearchLine className="w-3.5 h-3.5" />
-                  <span>Discover Verified Artisans</span>
+                  <span>{t("contracts.discoverArtisans")}</span>
                 </Link>
               )}
             </div>

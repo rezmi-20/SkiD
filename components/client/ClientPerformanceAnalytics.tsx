@@ -184,7 +184,7 @@ export default function ClientPerformanceAnalytics({
               <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant opacity-60">
                 {t("client.analytics.platformFee")}
               </p>
-              <p className="text-xs sm:text-sm font-bold text-primary mt-0.5">5% Fixed</p>
+              <p className="text-xs sm:text-sm font-bold text-primary mt-0.5">{t("analytics.fixed5Pct")}</p>
             </div>
           </div>
         </div>
@@ -205,16 +205,16 @@ export default function ClientPerformanceAnalytics({
             {/* Trade category pills */}
             <div className="space-y-2 mb-4">
               <div className="p-2.5 rounded-2xl bg-surface-container flex items-center justify-between text-xs">
-                <span className="font-bold text-on-surface">Painting & Finishes</span>
-                <span className="text-primary font-black">2 Hires</span>
+                <span className="font-bold text-on-surface">{t("analytics.trade.paintingFinishes")}</span>
+                <span className="text-primary font-black">{t("analytics.hiresCount", { count: 2 })}</span>
               </div>
               <div className="p-2.5 rounded-2xl bg-surface-container flex items-center justify-between text-xs">
-                <span className="font-bold text-on-surface">Plumbing & Sanitary</span>
-                <span className="text-emerald-500 font-black">1 Hire</span>
+                <span className="font-bold text-on-surface">{t("analytics.trade.plumbingSanitary")}</span>
+                <span className="text-emerald-500 font-black">{t("analytics.hireSingle", { count: 1 })}</span>
               </div>
               <div className="p-2.5 rounded-2xl bg-surface-container flex items-center justify-between text-xs">
-                <span className="font-bold text-on-surface">Electrical Systems</span>
-                <span className="text-amber-500 font-black">1 Hire</span>
+                <span className="font-bold text-on-surface">{t("analytics.trade.electricalSys")}</span>
+                <span className="text-amber-500 font-black">{t("analytics.hireSingle", { count: 1 })}</span>
               </div>
             </div>
           </div>
@@ -226,7 +226,7 @@ export default function ClientPerformanceAnalytics({
                 <Clock className="h-3.5 w-3.5 text-sky-500" />
                 {t("client.analytics.avgTurnaround")}
               </span>
-              <span className="font-extrabold text-on-surface">2.4 Days</span>
+              <span className="font-extrabold text-on-surface">{t("analytics.daysVal")}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-on-surface-variant flex items-center gap-1.5">

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { cx } from "@/utils/cx";
 import { Chip } from "@/components/base/badges/chip";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   RiArrowLeftLine,
   RiSearchLine,
@@ -39,6 +40,7 @@ export default function ClientHistoryClient({
   completedJobsCount = 0,
   totalContractsCount = 0,
 }: ClientHistoryClientProps) {
+  const { t, tEnum } = useLanguage();
   const [timeFilter, setTimeFilter] = useState<"all" | "month" | "quarter" | "year">("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "payment" | "contract" | "job">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -94,16 +96,16 @@ export default function ClientHistoryClient({
           <Link
             href="/client/dashboard"
             className="p-2.5 rounded-2xl bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary transition-colors cursor-pointer"
-            title="Back to Dashboard"
+            title={t("history.backToDashboard")}
           >
             <RiArrowLeftLine className="w-5 h-5" />
           </Link>
           <div>
             <h1 className="text-title-2-medium sm:text-title-1-bold text-text-primary font-black tracking-tight">
-              Activity & Payment History
+              {t("history.title")}
             </h1>
             <p className="text-caption-1-semibold text-text-tertiary">
-              Complete audit trail of all direct payments, requests, and artisan agreements
+              {t("history.subtitle")}
             </p>
           </div>
         </div>
@@ -111,7 +113,7 @@ export default function ClientHistoryClient({
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-background-secondary-default border border-border-button-default text-caption-1-semibold text-text-secondary font-bold text-xs">
             <RiShieldCheckFill className="w-4 h-4 text-[#45BA50]" />
-            <span>DireSkill Direct Settlement</span>
+            <span>{t("history.directSettlement")}</span>
           </span>
         </div>
       </div>
@@ -121,40 +123,40 @@ export default function ClientHistoryClient({
         {/* Filtered Spend */}
         <div className="p-5 rounded-3xl bg-background-secondary-default border border-border-button-default shadow-xs space-y-1">
           <span className="text-caption-1-semibold text-zinc-600 dark:text-zinc-300 font-bold uppercase tracking-wider text-[11px]">
-            {timeFilter === "all" ? "Total Lifetime Spend" : "Filtered Spend"}
+            {timeFilter === "all" ? t("history.totalLifetimeSpend") : t("history.filteredSpend")}
           </span>
           <p className="text-title-2-medium sm:text-title-1-bold font-black text-text-primary tracking-tight">
             <span className="text-sm font-bold text-zinc-900 dark:text-white mr-1.5">ETB</span>
             {(timeFilter === "all" ? (totalSpentAllTime || currentFilteredSpend) : currentFilteredSpend).toLocaleString()}
           </p>
           <p className="text-[11px] text-text-tertiary">
-            Directly transferred to verified artisans
+            {t("history.directTransferDesc")}
           </p>
         </div>
 
         {/* Completed Projects */}
         <div className="p-5 rounded-3xl bg-background-secondary-default border border-border-button-default shadow-xs space-y-1">
           <span className="text-caption-1-semibold text-zinc-600 dark:text-zinc-300 font-bold uppercase tracking-wider text-[11px]">
-            Completed Projects
+            {t("history.completedProjects")}
           </span>
           <p className="text-title-2-medium sm:text-title-1-bold font-black text-text-primary tracking-tight">
-            {completedJobsCount} <span className="text-xs font-semibold text-[#45BA50]">Delivered</span>
+            {completedJobsCount} <span className="text-xs font-semibold text-[#45BA50]">{t("history.delivered")}</span>
           </p>
           <p className="text-[11px] text-text-tertiary">
-            Verified jobs finished with 100% sign-off
+            {t("history.verifiedSignOffDesc")}
           </p>
         </div>
 
         {/* Total Contracts */}
         <div className="p-5 rounded-3xl bg-background-secondary-default border border-border-button-default shadow-xs space-y-1">
           <span className="text-caption-1-semibold text-zinc-600 dark:text-zinc-300 font-bold uppercase tracking-wider text-[11px]">
-            Total Contracts
+            {t("history.totalContracts")}
           </span>
           <p className="text-title-2-medium sm:text-title-1-bold font-black text-text-primary tracking-tight">
-            {totalContractsCount} <span className="text-xs font-semibold text-blue-500">Agreements</span>
+            {totalContractsCount} <span className="text-xs font-semibold text-blue-500">{t("history.agreements")}</span>
           </p>
           <p className="text-[11px] text-text-tertiary">
-            Digital contracts with QR validation
+            {t("history.qrValidationDesc")}
           </p>
         </div>
       </div>
@@ -174,7 +176,7 @@ export default function ClientHistoryClient({
                   : "text-text-tertiary hover:text-text-primary"
               )}
             >
-              All Time
+              {t("history.filter.allTime")}
             </button>
             <button
               type="button"
@@ -186,7 +188,7 @@ export default function ClientHistoryClient({
                   : "text-text-tertiary hover:text-text-primary"
               )}
             >
-              This Month
+              {t("history.filter.thisMonth")}
             </button>
             <button
               type="button"
@@ -198,7 +200,7 @@ export default function ClientHistoryClient({
                   : "text-text-tertiary hover:text-text-primary"
               )}
             >
-              Last 3 Months
+              {t("history.filter.last3Months")}
             </button>
             <button
               type="button"
@@ -210,7 +212,7 @@ export default function ClientHistoryClient({
                   : "text-text-tertiary hover:text-text-primary"
               )}
             >
-              This Year
+              {t("history.filter.thisYear")}
             </button>
           </div>
 
@@ -221,7 +223,7 @@ export default function ClientHistoryClient({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by job or artisan..."
+              placeholder={t("history.searchPlaceholder")}
               className="w-full h-10 pl-9 pr-4 rounded-xl bg-background-primary-default border border-border-button-default text-text-primary text-caption-1-semibold placeholder:text-text-placeholder focus:outline-none focus:ring-2 focus:ring-[#45BA50]"
             />
           </div>
@@ -239,7 +241,7 @@ export default function ClientHistoryClient({
                 : "text-text-tertiary hover:text-text-primary"
             )}
           >
-            All Activities ({initialActivities.length})
+            {t("history.tab.all", { count: initialActivities.length })}
           </button>
           <button
             type="button"
@@ -251,7 +253,7 @@ export default function ClientHistoryClient({
                 : "text-text-tertiary hover:text-text-primary"
             )}
           >
-            Direct Payments
+            {t("history.tab.payments")}
           </button>
           <button
             type="button"
@@ -263,7 +265,7 @@ export default function ClientHistoryClient({
                 : "text-text-tertiary hover:text-text-primary"
             )}
           >
-            Contracts
+            {t("history.tab.contracts")}
           </button>
           <button
             type="button"
@@ -275,7 +277,7 @@ export default function ClientHistoryClient({
                 : "text-text-tertiary hover:text-text-primary"
             )}
           >
-            Job Requests
+            {t("history.tab.jobs")}
           </button>
         </div>
       </div>
@@ -284,10 +286,10 @@ export default function ClientHistoryClient({
       <div className="rounded-3xl bg-background-secondary-default border border-border-button-default shadow-xs overflow-hidden">
         <div className="px-6 py-4 border-b border-border-separator-border flex items-center justify-between">
           <h2 className="text-body-medium font-bold text-text-primary">
-            Timeline of Events ({filteredActivities.length})
+            {t("history.timelineTitle", { count: filteredActivities.length })}
           </h2>
           <span className="text-xs font-semibold text-text-tertiary">
-            Sorted by most recent
+            {t("history.sortedRecent")}
           </span>
         </div>
 
@@ -303,7 +305,7 @@ export default function ClientHistoryClient({
                     day: "numeric",
                     year: "numeric",
                   })
-                : "Recent";
+                : t("history.recent");
 
               return (
                 <div
@@ -337,7 +339,7 @@ export default function ClientHistoryClient({
                           {item.title}
                         </p>
                         <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-background-tertiary-default text-text-secondary border border-border-button-default">
-                          {item.type}
+                          {tEnum("history.type", item.type)}
                         </span>
                       </div>
                       <p className="text-caption-1-semibold text-text-tertiary flex items-center gap-2 mt-0.5">
@@ -349,7 +351,7 @@ export default function ClientHistoryClient({
                           <>
                             <span>•</span>
                             <span className="text-text-secondary font-medium truncate">
-                              Artisan: {item.workerName}
+                              {t("history.artisanLabel")} {item.workerName}
                             </span>
                           </>
                         )}
@@ -365,7 +367,7 @@ export default function ClientHistoryClient({
                           ETB {Number(item.amount).toLocaleString()}
                         </p>
                         <p className="text-[10px] font-bold text-[#45BA50]">
-                          Direct Payment
+                          {t("history.directPayment")}
                         </p>
                       </div>
                     )}
@@ -380,13 +382,13 @@ export default function ClientHistoryClient({
                           : "blue"
                       }
                     >
-                      {item.status.toUpperCase()}
+                      {tEnum("enum.status", item.status).toUpperCase()}
                     </Chip>
 
                     <Link
                       href={item.linkUrl}
                       className="p-2 rounded-xl bg-background-tertiary-default hover:bg-background-tertiary-hover text-text-secondary hover:text-text-primary transition-colors"
-                      title="Open details"
+                      title={t("history.openDetails")}
                     >
                       <RiArrowRightSLine className="w-5 h-5" />
                     </Link>
@@ -397,10 +399,10 @@ export default function ClientHistoryClient({
           ) : (
             <div className="p-12 text-center">
               <p className="text-body-medium font-bold text-text-primary">
-                No activity found for this filter
+                {t("history.emptyTitle")}
               </p>
               <p className="text-caption-1-semibold text-text-tertiary mt-1">
-                Try selecting "All Time" or clearing your search query.
+                {t("history.emptyDesc")}
               </p>
               <button
                 type="button"
@@ -411,7 +413,7 @@ export default function ClientHistoryClient({
                 }}
                 className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl bg-[#45BA50] text-zinc-950 font-bold text-xs cursor-pointer"
               >
-                Reset Filters
+                {t("history.resetFilters")}
               </button>
             </div>
           )}

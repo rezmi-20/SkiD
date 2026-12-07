@@ -12,8 +12,10 @@ import {
   upsertZone,
   type ZoneRow,
 } from "@/lib/actions/master-data";
+import { useLanguage } from "@/context/LanguageContext";
 
 export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const { confirmDialog, toast } = useFeedback();
   const [zones, setZones] = useState<ZoneRow[]>(initialZones);
@@ -68,10 +70,10 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
         sortOrder,
       });
       if (!res.success) {
-        toast.error(res.error || "Could not save zone.");
+        toast.error(res.error || t("adminExtra.zoneMgr.saveErr"));
         return;
       }
-      toast.success(editingId ? "Zone updated." : "Zone added.");
+      toast.success(editingId ? t("adminExtra.zoneMgr.updatedToast") : t("adminExtra.zoneMgr.addedToast"));
       resetForm();
       router.refresh();
     });
@@ -81,25 +83,25 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
     startTransition(async () => {
       const res = await toggleZoneActive(zone.id, !zone.isActive);
       if (!res.success) {
-        toast.error(res.error || "Could not update zone status.");
+        toast.error(res.error || t("adminExtra.zoneMgr.statusErr"));
         return;
       }
       setZones((prev) =>
         prev.map((z) => (z.id === zone.id ? { ...z, isActive: !zone.isActive } : z)),
       );
-      toast.success(zone.isActive ? `"${zone.nameEn}" disabled.` : `"${zone.nameEn}" enabled.`);
+      toast.success(zone.isActive ? t("adminExtra.catMgr.disabledToast", { name: zone.nameEn }) : t("adminExtra.catMgr.enabledToast", { name: zone.nameEn }));
       router.refresh();
     });
   };
 
   const handleDelete = async (zone: ZoneRow) => {
     const ok = await confirmDialog({
-      title: `Delete "${zone.nameEn}"?`,
+      title: t("adminExtra.catMgr.deleteTitle", { name: zone.nameEn }),
       description:
         zone.linkedWorkerCount > 0 || zone.linkedJobCount > 0
-          ? `This zone is linked to ${zone.linkedWorkerCount} worker(s) and ${zone.linkedJobCount} job(s). Deleting linked zones is blocked—disable it instead.`
-          : "This unused zone will be permanently removed and logged in the audit trail.",
-      confirmLabel: "Delete",
+          ? t("adminExtra.zoneMgr.deleteLinkedDesc", { workers: zone.linkedWorkerCount, jobs: zone.linkedJobCount })
+          : t("adminExtra.zoneMgr.deleteUnusedDesc"),
+      confirmLabel: t("adminExtra.common.delete"),
       variant: "danger",
     });
     if (!ok) return;
@@ -107,11 +109,11 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
     startTransition(async () => {
       const res = await deleteZone(zone.id);
       if (!res.success) {
-        toast.error(res.error || "Cannot delete linked zone.");
+        toast.error(res.error || t("adminExtra.zoneMgr.deleteLinkedErr"));
         return;
       }
       setZones((prev) => prev.filter((z) => z.id !== zone.id));
-      toast.success(`"${zone.nameEn}" deleted.`);
+      toast.success(t("adminExtra.catMgr.deletedToast", { name: zone.nameEn }));
       router.refresh();
     });
   };
@@ -124,22 +126,22 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Platform Settings</span>
+          <span>{t("adminExtra.catMgr.backSettings")}</span>
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Dire Dawa Neighborhoods & Zones
+              {t("adminExtra.zoneMgr.title")}
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Configure neighborhood centroids and service radii used for worker directory & coarse geolocation matching. Linked zones must be soft-disabled instead of deleted.
+              {t("adminExtra.zoneMgr.desc")}
             </p>
           </div>
           <Link
             href="/admin/settings/categories"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary/80 transition self-start"
           >
-            <span>Manage Service Categories →</span>
+            <span>{t("adminExtra.zoneMgr.manageCats")}</span>
           </Link>
         </div>
       </div>
@@ -149,7 +151,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
             <MapPin className="w-4 h-4 text-accent" />
-            <span>{editingId ? "Edit Dire Dawa Zone" : "Add New Dire Dawa Zone"}</span>
+            <span>{editingId ? t("adminExtra.zoneMgr.editHeading") : t("adminExtra.zoneMgr.addHeading")}</span>
           </h2>
           {editingId && (
             <button
@@ -157,14 +159,14 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
               onClick={resetForm}
               className="text-xs font-semibold text-muted-foreground hover:text-foreground"
             >
-              Cancel Edit
+              {t("adminExtra.catMgr.cancelEdit")}
             </button>
           )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Zone Name (EN) *</label>
+            <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.zoneNameEn")}</label>
             <input
               type="text"
               required
@@ -175,7 +177,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Amharic Label (አማርኛ)</label>
+            <label className="text-xs font-semibold text-foreground">{t("adminExtra.catMgr.amharicLabel")}</label>
             <input
               type="text"
               value={nameAm}
@@ -185,7 +187,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Afaan Oromo Label</label>
+            <label className="text-xs font-semibold text-foreground">{t("adminExtra.catMgr.oromoLabel")}</label>
             <input
               type="text"
               value={nameOm}
@@ -195,7 +197,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Center Latitude</label>
+            <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.centerLat")}</label>
             <input
               type="number"
               step="any"
@@ -206,7 +208,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Center Longitude</label>
+            <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.centerLng")}</label>
             <input
               type="number"
               step="any"
@@ -217,7 +219,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Radius (km) & Sort Order</label>
+            <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.radiusSort")}</label>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
@@ -244,7 +246,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 text-xs font-bold transition disabled:opacity-40"
         >
           {editingId ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-          <span>{editingId ? "Update Zone" : "Create Zone"}</span>
+          <span>{editingId ? t("adminExtra.zoneMgr.updateBtn") : t("adminExtra.zoneMgr.createBtn")}</span>
         </button>
       </form>
 
@@ -254,11 +256,11 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border bg-secondary/50 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                <th className="py-3 px-4">Neighborhood / Zone</th>
-                <th className="py-3 px-4">Centroid & Radius</th>
-                <th className="py-3 px-4">Linked Usage</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{t("adminExtra.zoneMgr.col.zone")}</th>
+                <th className="py-3 px-4">{t("adminExtra.zoneMgr.col.centroid")}</th>
+                <th className="py-3 px-4">{t("adminExtra.catMgr.col.usage")}</th>
+                <th className="py-3 px-4">{t("adminExtra.catMgr.col.status")}</th>
+                <th className="py-3 px-4 text-right">{t("adminExtra.catMgr.col.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-xs">
@@ -275,11 +277,11 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
                     <td className="py-3 px-4 font-mono text-muted-foreground">
                       {zone.centerLat !== null && zone.centerLng !== null
                         ? `${zone.centerLat.toFixed(4)}, ${zone.centerLng.toFixed(4)} (${zone.radiusKm} km)`
-                        : `Default radius (${zone.radiusKm} km)`}
+                        : t("adminExtra.zoneMgr.defaultRadius", { km: zone.radiusKm })}
                     </td>
                     <td className="py-3 px-4">
                       <span className="font-mono text-foreground">
-                        {zone.linkedWorkerCount} workers · {zone.linkedJobCount} jobs
+                        {t("adminExtra.catMgr.usageText", { workers: zone.linkedWorkerCount, jobs: zone.linkedJobCount })}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -290,7 +292,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
                             : "bg-secondary text-muted-foreground border-border"
                         }`}
                       >
-                        {zone.isActive ? "Active" : "Disabled"}
+                        {zone.isActive ? t("adminExtra.common.active") : t("adminExtra.common.disabled")}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -299,7 +301,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
                           type="button"
                           onClick={() => startEdit(zone)}
                           className="p-1.5 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground"
-                          title="Edit"
+                          title={t("adminExtra.common.edit")}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -308,10 +310,10 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
                           disabled={isPending}
                           onClick={() => handleToggle(zone)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border hover:bg-secondary text-foreground font-semibold"
-                          title={zone.isActive ? "Soft-disable" : "Enable"}
+                          title={zone.isActive ? t("adminExtra.catMgr.softDisable") : t("adminExtra.common.enable")}
                         >
                           <Power className="w-3 h-3" />
-                          <span>{zone.isActive ? "Disable" : "Enable"}</span>
+                          <span>{zone.isActive ? t("adminExtra.common.disable") : t("adminExtra.common.enable")}</span>
                         </button>
                         <button
                           type="button"
@@ -322,7 +324,7 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
                               ? "border-border text-muted-foreground/50 hover:text-destructive"
                               : "border-destructive/30 text-destructive hover:bg-destructive/10"
                           }`}
-                          title={isLinked ? "Linked zones cannot be deleted (soft-disable instead)" : "Delete"}
+                          title={isLinked ? t("adminExtra.zoneMgr.cannotDelete") : t("adminExtra.common.delete")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

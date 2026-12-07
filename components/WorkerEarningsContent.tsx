@@ -15,6 +15,7 @@ import {
   RiReceiptLine,
   RiCheckboxCircleFill,
 } from "@remixicon/react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Transaction {
   id: string;
@@ -131,8 +132,16 @@ function TopographicContourSvg({ className = "absolute inset-0 w-full h-full poi
 }
 
 export default function WorkerEarningsContent({ earnings }: WorkerEarningsContentProps) {
+  const { t, tEnum } = useLanguage();
   const [showDemo, setShowDemo] = useState(earnings.transactions.length === 0);
   const isDemoActive = showDemo && earnings.transactions.length === 0;
+
+  const getStatusLabel = (status: string) => {
+    if (status === "released") return t("payments.status.released");
+    if (status === "held") return t("earnings.status.milestoneProtected");
+    if (status === "refunded") return t("earnings.status.refunded");
+    return tEnum("enum.status", status);
+  };
 
   const activeTransactions = isDemoActive ? DEMO_WORKER_TRANSACTIONS : earnings.transactions;
   const totalEarn = isDemoActive ? 15700 : earnings.totalEarnings;
@@ -142,10 +151,10 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
   const commFees = isDemoActive ? 785 : earnings.commissionFees;
 
   const stats = [
-    { label: "Available Balance", value: formatMoney(availEarn), detail: "Direct released payouts", icon: RiBankCardLine },
-    { label: "Protected Funds", value: formatMoney(pendEarn), detail: "Under Milestone Protection", icon: RiShieldCheckFill },
-    { label: "Completed Jobs", value: compJobs.toLocaleString(), detail: "Successfully executed", icon: RiBriefcaseLine },
-    { label: "Commission Fees", value: formatMoney(commFees), detail: "Platform share (5%)", icon: RiBuilding2Line },
+    { label: t("earnings.stat.available"), value: formatMoney(availEarn), detail: t("earnings.stat.availableDesc"), icon: RiBankCardLine },
+    { label: t("earnings.stat.protected"), value: formatMoney(pendEarn), detail: t("earnings.stat.protectedDesc"), icon: RiShieldCheckFill },
+    { label: t("earnings.stat.completed"), value: compJobs.toLocaleString(), detail: t("earnings.stat.completedDesc"), icon: RiBriefcaseLine },
+    { label: t("earnings.stat.commission"), value: formatMoney(commFees), detail: t("earnings.stat.commissionDesc"), icon: RiBuilding2Line },
   ];
 
   // Process transaction history for AreaChart
@@ -222,13 +231,13 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
         <div className="relative z-10 space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Direct Milestone Settlements</span>
+            <span>{t("earnings.badge")}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
-            Earnings & Payout Ledger
+            {t("earnings.title")}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-lg leading-relaxed">
-            Track cleared payments, milestone release receipts, and direct bank deposits without custodial holding.
+            {t("earnings.subtitle")}
           </p>
         </div>
 
@@ -239,7 +248,7 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
             className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white hover:bg-zinc-100 text-zinc-950 px-5 text-xs sm:text-sm font-semibold transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
           >
             <RiDownload2Line className="size-4" />
-            <span>Export Statement (CSV)</span>
+            <span>{t("earnings.exportCsv")}</span>
           </button>
         </div>
       </div>
@@ -248,19 +257,19 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
       <div className="rounded-[2rem] bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-            Total Released Income
+            {t("earnings.totalReleased")}
           </span>
           <p className="text-3xl sm:text-5xl font-black tracking-tight text-zinc-900 dark:text-white leading-none">
             {formatMoney(totalEarn)}
           </p>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-2">
-            Cleared milestone payouts sent directly to your account with 0 escrow delays.
+            {t("earnings.totalReleasedDesc")}
           </p>
         </div>
 
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0">
           <RiArrowRightUpLine className="size-4" />
-          <span>DireSkill Fixed Fee 5%</span>
+          <span>{t("earnings.fixedFee")}</span>
         </div>
       </div>
 
@@ -298,10 +307,10 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
       <div className="rounded-[2rem] bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-6 sm:p-8 shadow-sm space-y-5">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white">
-            Income Distribution Over Time
+            {t("earnings.chartTitle")}
           </h2>
           <p className="text-xs text-zinc-400">
-            Monthly cleared payouts released upon client milestone verification.
+            {t("earnings.chartDesc")}
           </p>
         </div>
 
@@ -341,7 +350,7 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 text-xs font-semibold text-zinc-400">
-              No historical payment trends yet
+              {t("earnings.noTrends")}
             </div>
           )}
         </div>
@@ -352,10 +361,10 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
         <div className="p-6 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white">
-              Transaction Ledger
+              {t("earnings.ledgerTitle")}
             </h2>
             <p className="text-xs text-zinc-400">
-              Audit trail of cleared payouts, platform shares, and net earnings.
+              {t("earnings.ledgerDesc")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -365,11 +374,11 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
                 onClick={() => setShowDemo((prev) => !prev)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:opacity-80 transition"
               >
-                <span>{showDemo ? "Hide Sample Data" : "Inspect Sample Transactions"}</span>
+                <span>{showDemo ? t("earnings.hideSample") : t("earnings.showSample")}</span>
               </button>
             )}
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-              {activeTransactions.length} Records
+              {t("payments.recordsCount", { count: activeTransactions.length })}
             </span>
           </div>
         </div>
@@ -378,10 +387,10 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
           <div className="p-12 text-center space-y-2">
             <RiReceiptLine className="size-10 text-zinc-400 mx-auto" />
             <p className="text-sm font-bold text-zinc-900 dark:text-white">
-              No transactions recorded yet
+              {t("earnings.noTxTitle")}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
-              Cleared funds from completed jobs will appear in this ledger.
+              {t("earnings.noTxDesc")}
             </p>
           </div>
         ) : (
@@ -396,11 +405,11 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
                     {tx.title}
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                    Client: <span className="font-semibold text-zinc-700 dark:text-zinc-300">{tx.client}</span> • {formatDate(tx.createdAt)}
+                    {t("earnings.clientLabel")} <span className="font-semibold text-zinc-700 dark:text-zinc-300">{tx.client}</span> • {formatDate(tx.createdAt)}
                   </p>
                   {tx.chapaRef && (
                     <p className="text-[10px] font-mono text-zinc-400 mt-0.5 truncate">
-                      Ref: {tx.chapaRef}
+                      {t("earnings.refLabel")} {tx.chapaRef}
                     </p>
                   )}
                   {tx.status === "released" && (() => {
@@ -418,7 +427,7 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                         >
                           <RiReceiptLine className="size-3.5" />
-                          <span>Chapa Official Receipt</span>
+                          <span>{t("earnings.chapaOfficialReceipt")}</span>
                         </a>
                       </div>
                     );
@@ -427,7 +436,7 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
 
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-                    Gross Invoice
+                    {t("earnings.grossInvoice")}
                   </span>
                   <span className="text-sm font-bold text-zinc-900 dark:text-white">
                     {formatMoney(tx.amount)}
@@ -436,7 +445,7 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
 
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-                    Platform Fee (5%)
+                    {t("earnings.platformFee5")}
                   </span>
                   <span className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
                     {formatMoney(tx.commissionAmount)}
@@ -446,14 +455,14 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
                 <div className="flex items-center justify-between lg:block lg:text-right">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block lg:hidden">
-                      Payout Net
+                      {t("earnings.payoutNet")}
                     </span>
                     <span className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400">
                       {formatMoney(tx.netAmount)}
                     </span>
                   </div>
                   <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide mt-1.5 ${statusClass(tx.status)}`}>
-                    {statusLabel(tx.status)}
+                    {getStatusLabel(tx.status)}
                   </span>
                 </div>
               </div>

@@ -148,7 +148,7 @@ export function AdminAuditClient({
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to export staff work report. Please try again.");
+      toast.error(t("adminExtra.audit.exportFailed"));
     } finally {
       setIsExporting(false);
     }
@@ -179,17 +179,17 @@ export function AdminAuditClient({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {isMyLogs ? "My Personal Activity Logs & Work Audit" : t("admin.audit.title")}
+              {isMyLogs ? t("adminExtra.audit.personalTitle") : t("admin.audit.title")}
             </h1>
             {isMyLogs && (
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                Personal Logs
+                {t("adminExtra.audit.personalBadge")}
               </span>
             )}
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             {isMyLogs
-              ? "Personal system log specified to your staff account actions, decisions, and administrative reviews."
+              ? t("adminExtra.audit.personalDesc")
               : t("admin.audit.desc")}
           </p>
         </div>
@@ -202,7 +202,7 @@ export function AdminAuditClient({
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold transition shadow-xs disabled:opacity-40 cursor-pointer"
           >
             <Download className="h-4 w-4" />
-            <span>Export CSV</span>
+            <span>{t("adminExtra.common.exportCsv")}</span>
           </button>
 
           <button
@@ -212,7 +212,7 @@ export function AdminAuditClient({
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-accent text-accent-foreground hover:opacity-90 text-xs font-bold transition shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <Download className="h-4 w-4" />
-            <span>{isExporting ? "Generating Report..." : "Export Work Report with Logs (PDF)"}</span>
+            <span>{isExporting ? t("adminExtra.audit.generatingReport") : t("adminExtra.audit.exportWorkReport")}</span>
           </button>
         </div>
       </div>
@@ -294,11 +294,11 @@ export function AdminAuditClient({
               className="w-full rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent"
             >
               <option value="">{t("admin.audit.allModules")}</option>
-              <option value="verification">Verification</option>
-              <option value="disputes">Disputes</option>
-              <option value="governance">Governance</option>
-              <option value="support">Support</option>
-              <option value="admin_accounts">Admin Accounts</option>
+              <option value="verification">{t("adminExtra.audit.mod.verification")}</option>
+              <option value="disputes">{t("adminExtra.audit.mod.disputes")}</option>
+              <option value="governance">{t("adminExtra.audit.mod.governance")}</option>
+              <option value="support">{t("adminExtra.audit.mod.support")}</option>
+              <option value="admin_accounts">{t("adminExtra.audit.mod.adminAccounts")}</option>
             </select>
           </div>
 

@@ -214,8 +214,8 @@ export default function ProfileContent({ user, stats = [], skills = [] }: Profil
                   <Settings className="h-4 w-4 stroke-[2]" />
                 </div>
                 <div className="flex-1 min-w-0 ml-3.5">
-                  <p className="text-xs sm:text-sm font-bold text-foreground truncate">Profile & Account Settings</p>
-                  <p className="text-[10px] text-muted-foreground truncate">Personal information, security & preferences</p>
+                  <p className="text-xs sm:text-sm font-bold text-foreground truncate">{t("profile.menu.accountSettings")}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{t("profile.menu.accountSettingsDesc")}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-foreground/70 shrink-0" />
               </Link>

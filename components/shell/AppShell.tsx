@@ -40,7 +40,7 @@ export default function AppShell({
   contractSetupHref,
 }: AppShellProps) {
   const { theme, setTheme } = useTheme();
-  const { t, language, setLanguage } = useLanguage();
+  const { t, tSafe, language, setLanguage } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -83,26 +83,63 @@ export default function AppShell({
 
   // Derive localized current page title for mobile header
   const getPageTitle = () => {
-    if (pathname.includes("/notifications")) return "Notification";
-    if (pathname.includes("/dashboard")) return t("nav.dashboard") || "Dashboard";
-    if (pathname.includes("/search")) return t("nav.search") || "Search";
-    if (pathname.includes("/gigs")) return t("nav.mygigs") || "My Gigs";
-    if (pathname.includes("/jobs")) return t("nav.myjobs") || "My Jobs";
-    if (pathname.includes("/community")) return t("nav.community") || "Community";
-    if (pathname.includes("/messages")) return t("nav.chat") || "Messages";
-    if (pathname.includes("/profile/settings")) return t("nav.admin.settings") || "Settings";
-    if (pathname.includes("/profile")) return t("nav.profile") || "Profile";
-    if (pathname.includes("/contract-setup")) return t("profile.menu.securityPin") || "Contract PIN";
-    if (pathname.includes("/contracts")) return t("nav.contracts") || "Contracts";
-    if (pathname.includes("/payments") || pathname.includes("/earnings")) return t("nav.payments") || "Payments";
-    if (pathname.includes("/support")) return t("nav.support") || "Support";
-    if (pathname.includes("/appeals")) return t("nav.appeals") || "Appeals";
-    if (pathname.includes("/disputes")) return t("nav.disputes") || "Disputes";
+    if (pathname.includes("/notifications")) return t("nav.notifications");
+    if (pathname.includes("/dashboard")) return t("nav.dashboard");
+    if (pathname.includes("/search")) return t("nav.search");
+    if (pathname.includes("/gigs")) return t("nav.mygigs");
+    if (pathname.includes("/jobs")) return t("nav.myjobs");
+    if (pathname.includes("/community")) return t("nav.community");
+    if (pathname.includes("/messages")) return t("nav.chat");
+    if (pathname.includes("/profile/settings")) return t("nav.settings");
+    if (pathname.includes("/profile")) return t("nav.profile");
+    if (pathname.includes("/contract-setup")) return t("profile.menu.securityPin");
+    if (pathname.includes("/contracts")) return t("nav.contracts");
+    if (pathname.includes("/payments")) return t("nav.payments");
+    if (pathname.includes("/earnings")) return t("nav.earnings");
+    if (pathname.includes("/history")) return t("nav.history");
+    if (pathname.includes("/pay")) return t("nav.pay");
+    if (pathname.includes("/rate")) return t("nav.rate");
+    if (pathname.includes("/support")) return t("nav.support");
+    if (pathname.includes("/appeals")) return t("nav.appeals");
+    if (pathname.includes("/disputes")) return t("nav.disputes");
 
     const currentCrumb = breadcrumbs[breadcrumbs.length - 1];
-    return currentCrumb && currentCrumb.length > 20 ? "Details" : currentCrumb || "DireSkill";
+    return currentCrumb && currentCrumb.length > 20 ? t("nav.details") : currentCrumb || t("app.title");
   };
   const pageTitle = getPageTitle();
+
+  const getTranslatedBreadcrumb = () => {
+    const rawSeg = pathname.split("/").filter(Boolean).pop() || "";
+    const seg = rawSeg.toLowerCase();
+    const map: Record<string, string> = {
+      dashboard: t("nav.dashboard"),
+      search: t("nav.search"),
+      gigs: t("nav.mygigs"),
+      jobs: t("nav.myjobs"),
+      community: t("nav.community"),
+      messages: t("nav.chat"),
+      settings: t("nav.settings"),
+      profile: t("nav.profile"),
+      "contract-setup": t("profile.menu.securityPin"),
+      contracts: t("nav.contracts"),
+      payments: t("nav.payments"),
+      earnings: t("nav.earnings"),
+      history: t("nav.history"),
+      pay: t("nav.pay"),
+      rate: t("nav.rate"),
+      support: t("nav.support"),
+      appeals: t("nav.appeals"),
+      disputes: t("nav.disputes"),
+      notifications: t("nav.notifications"),
+      new: t("nav.new"),
+      "pending-verification": tSafe("nav.verification", "Verification"),
+    };
+    if (map[seg]) return map[seg];
+    const last = breadcrumbs[breadcrumbs.length - 1];
+    if (!last) return "";
+    return last.length > 20 ? t("nav.details") : last;
+  };
+  const breadcrumbLabel = getTranslatedBreadcrumb();
 
   // sidebar widths kept in sync with Sidebar.tsx
   const sidebarW = collapsed ? "lg:ml-[68px]" : "lg:ml-64";
@@ -173,10 +210,10 @@ export default function AppShell({
                 <h1 className="text-xl font-black text-foreground tracking-tight">
                   {pageTitle}
                 </h1>
-                {breadcrumbs.length > 1 && (
+                {breadcrumbs.length > 1 && breadcrumbLabel && (
                   <nav className="flex items-center gap-1 text-xs text-muted-foreground">
                     <ChevronRight size={13} className="text-border" />
-                    <span>{breadcrumbs[breadcrumbs.length - 1]}</span>
+                    <span>{breadcrumbLabel}</span>
                   </nav>
                 )}
               </div>

@@ -7,15 +7,17 @@ import {
   RiArrowRightLine,
   RiTimeLine,
   RiCheckDoubleLine,
-  RiAlertLine,
   RiShieldFlashLine,
   RiEyeLine,
 } from "@remixicon/react";
 import { cx } from "@/utils/cx";
+import { useLanguage } from "@/context/LanguageContext";
 
 const SAMPLE_DISPUTES = [
   {
     id: "demo",
+    titleKey: "disputes.demo.sample1.title" as const,
+    jobTitleKey: "disputes.demo.sample1.jobTitle" as const,
     title: "Incomplete Signal Calibration and Missing LNB Bracket",
     job_title: "Commercial Satellite Dish & LNB Alignment",
     category: "incomplete_work",
@@ -25,6 +27,8 @@ const SAMPLE_DISPUTES = [
   },
   {
     id: "demo-resolved",
+    titleKey: "disputes.demo.sample2.title" as const,
+    jobTitleKey: "disputes.demo.sample2.jobTitle" as const,
     title: "Unapproved Material Substitutions for Copper Piping",
     job_title: "Piassa Villa Plumbing Installation & Pressure Test",
     category: "quality_of_work",
@@ -41,6 +45,7 @@ export default function UserDisputesList({
   disputes: any[];
   role: "client" | "worker";
 }) {
+  const { t, tEnum } = useLanguage();
   const [showDemoCases, setShowDemoCases] = useState(disputes.length === 0);
 
   const displayList = disputes.length > 0 ? disputes : showDemoCases ? SAMPLE_DISPUTES : [];
@@ -51,7 +56,7 @@ export default function UserDisputesList({
         <div className="flex items-center justify-between rounded-2xl border border-accent-500/30 bg-accent-500/10 p-3.5 text-caption-1-semibold text-text-primary">
           <div className="flex items-center gap-2">
             <RiShieldFlashLine className="size-4 text-accent-600" />
-            <span>Zero open dispute disputes on your account.</span>
+            <span>{t("disputes.list.zeroOpen")}</span>
           </div>
           <button
             type="button"
@@ -59,7 +64,7 @@ export default function UserDisputesList({
             className="inline-flex items-center gap-1.5 rounded-xl bg-background-primary-default px-3 py-1.5 text-[11px] font-bold text-accent-600 border border-border-button-default hover:bg-background-secondary-default transition"
           >
             <RiEyeLine className="size-3.5" />
-            <span>{showDemoCases ? "Hide Demo Cases" : "Inspect Sample Cases"}</span>
+            <span>{showDemoCases ? t("disputes.list.hideDemo") : t("disputes.list.showDemo")}</span>
           </button>
         </div>
       )}
@@ -70,9 +75,9 @@ export default function UserDisputesList({
             <RiScales3Line className="size-6" />
           </div>
           <div>
-            <p className="text-body-medium font-bold text-text-primary">No Disputes Recorded</p>
+            <p className="text-body-medium font-bold text-text-primary">{t("disputes.list.emptyTitle")}</p>
             <p className="text-caption-2 text-text-secondary mt-1 max-w-sm mx-auto">
-              All your jobs and contracts are running smoothly under DireSkill Milestone Protection.
+              {t("disputes.list.emptyDesc")}
             </p>
           </div>
         </div>
@@ -83,6 +88,8 @@ export default function UserDisputesList({
             const targetHref = dispute.id.startsWith("demo")
               ? `/${role}/disputes/demo`
               : `/${role}/disputes/${dispute.id}`;
+            const displayTitle = dispute.titleKey ? t(dispute.titleKey) : (dispute.title || dispute.job_title);
+            const displayJobTitle = dispute.jobTitleKey ? t(dispute.jobTitleKey) : dispute.job_title;
 
             return (
               <Link
@@ -94,15 +101,15 @@ export default function UserDisputesList({
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-background-secondary-default text-text-secondary border border-border-button-default">
-                        {String(dispute.category || "General").replaceAll("_", " ")}
+                        {tEnum("disputes.cat", dispute.category || "general")}
                       </span>
                       <span className="text-[11px] text-text-tertiary">
-                        {dispute.job_title}
+                        {displayJobTitle}
                       </span>
                     </div>
 
                     <h3 className="text-title-3-semibold text-text-primary group-hover:text-accent-600 transition-colors">
-                      {dispute.title || dispute.job_title}
+                      {displayTitle}
                     </h3>
                   </div>
 
@@ -119,20 +126,20 @@ export default function UserDisputesList({
                     ) : (
                       <RiTimeLine className="size-3.5" />
                     )}
-                    <span>{String(dispute.status).replaceAll("_", " ")}</span>
+                    <span>{tEnum("enum.status", dispute.status)}</span>
                   </span>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3 text-caption-2 text-text-secondary">
                   <span>
-                    Required action:{" "}
+                    {t("disputes.list.requiredAction")}{" "}
                     <strong className="text-text-primary font-semibold">
-                      {String(dispute.required_action || "none").replaceAll("_", " ")}
+                      {tEnum("disputes.action", dispute.required_action || "none")}
                     </strong>
                   </span>
 
                   <span className="inline-flex items-center gap-1 font-bold text-accent-600 group-hover:translate-x-0.5 transition-transform">
-                    <span>Inspect Details</span>
+                    <span>{t("disputes.list.inspectDetails")}</span>
                     <RiArrowRightLine className="size-3.5" />
                   </span>
                 </div>

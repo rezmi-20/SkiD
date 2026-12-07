@@ -20,6 +20,7 @@ import {
   RiSparklingFill
 } from "@remixicon/react";
 import { playNotificationSound } from "@/lib/sound";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface Notification {
   id: string;
@@ -148,6 +149,7 @@ export default function NotificationsContent({
 }: {
   initialNotifications: Notification[];
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const role: "client" | "worker" = pathname?.startsWith("/worker") ? "worker" : "client";
@@ -184,11 +186,11 @@ export default function NotificationsContent({
     });
 
     return [
-      { key: "today", title: "Today", items: todayList },
-      { key: "this_week", title: "This Week", items: thisWeekList },
-      { key: "earlier", title: "Earlier", items: earlierList },
+      { key: "today", title: t("notif.section.today"), items: todayList },
+      { key: "this_week", title: t("notif.section.thisWeek"), items: thisWeekList },
+      { key: "earlier", title: t("notif.section.earlier"), items: earlierList },
     ].filter((section) => section.items.length > 0);
-  }, [filtered]);
+  }, [filtered, t]);
 
   const handleMarkAllRead = () => {
     startTransition(async () => {
@@ -233,8 +235,8 @@ export default function NotificationsContent({
           type="button"
           onClick={handleBack}
           className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border border-border-button-default bg-background-primary-default hover:bg-background-secondary-hover text-text-primary flex items-center justify-center shadow-xs active:scale-90 transition-all cursor-pointer"
-          aria-label="Back"
-          title="Back"
+          aria-label={t("common.back")}
+          title={t("common.back")}
         >
           <RiArrowLeftSLine className="w-6 h-6" />
         </button>
@@ -245,8 +247,8 @@ export default function NotificationsContent({
             type="button"
             onClick={() => playNotificationSound()}
             className="w-10 h-10 rounded-2xl border border-border-button-default bg-background-primary-default hover:bg-background-secondary-hover text-text-secondary hover:text-text-primary flex items-center justify-center shadow-xs active:scale-90 transition-all cursor-pointer"
-            title="Test notification sound chime"
-            aria-label="Test sound"
+            title={t("notif.testSoundTitle")}
+            aria-label={t("notif.testSoundAria")}
           >
             <RiVolumeUpLine className="w-4 h-4 text-emerald-500" />
           </button>
@@ -257,10 +259,10 @@ export default function NotificationsContent({
               onClick={handleMarkAllRead}
               disabled={isPending}
               className="p-2 sm:px-3 sm:py-2 rounded-2xl border border-border-button-default bg-background-primary-default hover:bg-background-secondary-hover text-text-primary text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer"
-              title="Mark all notifications as read"
+              title={t("notif.markAllTitle")}
             >
               <RiCheckDoubleLine className="w-4 h-4 text-emerald-500" />
-              <span className="text-[11px]">Mark All Read</span>
+              <span className="text-[11px]">{t("notif.markAll")}</span>
             </button>
           )}
         </div>
@@ -277,7 +279,7 @@ export default function NotificationsContent({
               : "bg-background-secondary-default text-text-secondary hover:bg-background-secondary-hover border border-border-button-default/60"
           }`}
         >
-          All ({notifications.length})
+          {t("notif.tabAll", { count: notifications.length })}
         </button>
         <button
           type="button"
@@ -288,7 +290,7 @@ export default function NotificationsContent({
               : "bg-background-secondary-default text-text-secondary hover:bg-background-secondary-hover border border-border-button-default/60"
           }`}
         >
-          Unread ({unreadCount})
+          {t("notif.tabUnread", { count: unreadCount })}
         </button>
       </div>
 
@@ -390,11 +392,11 @@ export default function NotificationsContent({
             <RiNotificationOffLine className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-text-primary">You're all caught up!</h3>
+            <h3 className="text-base font-bold text-text-primary">{t("notif.caughtUp")}</h3>
             <p className="text-xs text-text-secondary max-w-xs mx-auto">
               {filter === "unread"
-                ? "No unread notifications right now."
-                : "No notifications yet. New bookings, contracts, and updates will appear here."}
+                ? t("notif.noUnread")
+                : t("notif.noAll")}
             </p>
           </div>
         </div>

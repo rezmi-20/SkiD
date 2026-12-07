@@ -142,7 +142,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
                 {trustCards[0].desc}
               </p>
               <span className="text-xs font-bold text-white uppercase tracking-wider inline-flex items-center gap-1 group-hover:text-[#FF416C] transition-colors">
-                <span>Explore Now</span>
+                <span>{t.trustCollage.exploreNow}</span>
                 <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </span>
             </div>
@@ -192,7 +192,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
                 {trustCards[1].desc}
               </p>
               <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider inline-flex items-center gap-1 group-hover:text-emerald-200 transition-colors">
-                <span>Explore Now</span>
+                <span>{t.trustCollage.exploreNow}</span>
                 <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </span>
             </div>
@@ -241,7 +241,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
                 {trustCards[2].desc}
               </p>
               <span className="text-xs font-bold text-purple-300 uppercase tracking-wider inline-flex items-center gap-1 group-hover:text-purple-200 transition-colors">
-                <span>Explore Now</span>
+                <span>{t.trustCollage.exploreNow}</span>
                 <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </span>
             </div>
@@ -290,7 +290,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
                 {trustCards[3].desc}
               </p>
               <span className="text-xs font-bold text-amber-300 uppercase tracking-wider inline-flex items-center gap-1 group-hover:text-amber-200 transition-colors">
-                <span>Explore Now</span>
+                <span>{t.trustCollage.exploreNow}</span>
                 <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </span>
             </div>
@@ -339,7 +339,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
                 {trustCards[4].desc}
               </p>
               <span className="text-xs font-bold text-rose-300 uppercase tracking-wider inline-flex items-center gap-1 group-hover:text-rose-200 transition-colors">
-                <span>Explore Now</span>
+                <span>{t.trustCollage.exploreNow}</span>
                 <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </span>
             </div>
@@ -394,7 +394,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
                   {card.desc}
                 </p>
                 <span className="text-[11px] xs:text-xs font-bold text-white uppercase tracking-wider inline-flex items-center gap-1 group-hover:text-[#FF416C] transition-colors">
-                  <span>Explore Now</span>
+                  <span>{t.trustCollage.exploreNow}</span>
                   <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
                 </span>
               </div>

@@ -15,6 +15,7 @@ import {
   RiChat1Line,
   RiArrowRightLine
 } from "@remixicon/react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface RatingPageContentProps {
   jobId: string;
@@ -30,30 +31,30 @@ interface RatingPageContentProps {
   isDemoMode?: boolean;
 }
 
-const STAR_DETAILS = [
-  { label: "Select Rating", desc: "Tap a star to rate your overall experience" },
-  { label: "Poor", desc: "Substantial quality issues or unpunctual delivery" },
-  { label: "Fair", desc: "Some issues, needs improvement" },
-  { label: "Good", desc: "Satisfactory completion & verified work" },
-  { label: "Very Good", desc: "Great trade quality and smooth communication" },
-  { label: "Outstanding!", desc: "Exceptional mastery & highly recommended in Dire Dawa" },
+const STAR_DETAIL_KEYS = [
+  { labelKey: "rate.star0.label" as const, descKey: "rate.star0.desc" as const },
+  { labelKey: "rate.star1.label" as const, descKey: "rate.star1.desc" as const },
+  { labelKey: "rate.star2.label" as const, descKey: "rate.star2.desc" as const },
+  { labelKey: "rate.star3.label" as const, descKey: "rate.star3.desc" as const },
+  { labelKey: "rate.star4.label" as const, descKey: "rate.star4.desc" as const },
+  { labelKey: "rate.star5.label" as const, descKey: "rate.star5.desc" as const },
 ];
 
-const WORKER_COMPLIMENT_TAGS = [
-  "Punctual & On Time",
-  "Expert Craftsmanship",
-  "Great Communication",
-  "Respectful & Professional",
-  "Clean Worksite",
-  "Fair Pricing",
+const WORKER_COMPLIMENT_KEYS = [
+  "rate.tag.punctual" as const,
+  "rate.tag.craftsmanship" as const,
+  "rate.tag.communication" as const,
+  "rate.tag.respectful" as const,
+  "rate.tag.clean" as const,
+  "rate.tag.fairPricing" as const,
 ];
 
-const CLIENT_COMPLIMENT_TAGS = [
-  "Prompt Milestone Release",
-  "Clear Specifications",
-  "Highly Responsive",
-  "Respectful Host",
-  "Great Collaboration",
+const CLIENT_COMPLIMENT_KEYS = [
+  "rate.tag.promptRelease" as const,
+  "rate.tag.clearSpecs" as const,
+  "rate.tag.responsive" as const,
+  "rate.tag.host" as const,
+  "rate.tag.collaboration" as const,
 ];
 
 export default function RatingPageContent({
@@ -69,6 +70,7 @@ export default function RatingPageContent({
   dashboardHref,
   isDemoMode = false,
 }: RatingPageContentProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [hoveredStar, setHoveredStar] = useState(0);
   const [selectedStar, setSelectedStar] = useState(0);
@@ -79,17 +81,18 @@ export default function RatingPageContent({
 
   const activeStar = hoveredStar || selectedStar;
   const isClient = currentUserRole === "client";
-  const ratedRole = isClient ? "Verified Artisan" : "Hiring Client";
-  const complimentTags = isClient ? WORKER_COMPLIMENT_TAGS : CLIENT_COMPLIMENT_TAGS;
+  const ratedRole = isClient ? t("rate.verifiedArtisan") : t("rate.hiringClient");
+  const complimentTags = (isClient ? WORKER_COMPLIMENT_KEYS : CLIENT_COMPLIMENT_KEYS).map((k) => t(k));
 
   const toggleTag = (tag: string) => {
-    const cleanTag = tag.replace(/^[^\w\s]+\s*/, "").trim();
+    const cleanTag = tag.trim();
     if (comment.includes(cleanTag)) {
       setComment((prev) =>
         prev
-          .replace(new RegExp(`,?\\s*${cleanTag}`, "gi"), "")
-          .replace(/^,\s*/, "")
-          .trim()
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s && s !== cleanTag)
+          .join(", ")
       );
     } else {
       setComment((prev) => (prev ? `${prev}, ${cleanTag}` : cleanTag));
@@ -99,7 +102,7 @@ export default function RatingPageContent({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStar) {
-      setError("Please select a star rating first.");
+      setError(t("rate.errSelectStar"));
       return;
     }
 
@@ -130,7 +133,7 @@ export default function RatingPageContent({
       return;
     }
 
-    setError(res.error ?? "Submission failed. Please try again.");
+    setError(res.error ?? t("rate.errFailed"));
   };
 
   return (
@@ -141,7 +144,7 @@ export default function RatingPageContent({
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <RiSparklingFill className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>Inspection Preview Mode — Test the Rating & Review Composer interactively</span>
+              <span>{t("rate.previewBanner")}</span>
             </div>
             {submitted && (
               <button
@@ -149,7 +152,7 @@ export default function RatingPageContent({
                 onClick={() => setSubmitted(false)}
                 className="px-2.5 py-0.5 rounded-full bg-amber-500 text-black text-[11px] font-bold"
               >
-                Reset Review
+                {t("rate.resetReview")}
               </button>
             )}
           </div>
@@ -163,16 +166,16 @@ export default function RatingPageContent({
             type="button"
             onClick={() => router.back()}
             className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-text-primary transition-all active:scale-95 cursor-pointer shadow-xs"
-            aria-label="Go back"
+            aria-label={t("pay.goBack")}
           >
             <RiArrowLeftSLine className="h-6 w-6" />
           </button>
           <div className="text-center min-w-0 px-2">
             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-              Verified Experience
+              {t("rate.verifiedExperience")}
             </span>
             <h1 className="truncate text-base font-black tracking-tight text-text-primary">
-              Rate & Review
+              {t("rate.title")}
             </h1>
           </div>
           <div className="w-10" />
@@ -201,12 +204,12 @@ export default function RatingPageContent({
                 {ratedVerified && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                     <RiShieldCheckFill className="h-3.5 w-3.5" />
-                    Verified
+                    {t("rate.verifiedBadge")}
                   </span>
                 )}
               </div>
               <p className="text-xs text-text-tertiary font-medium">
-                {ratedRole} on <span className="text-text-primary font-bold">&ldquo;{jobTitle}&rdquo;</span>
+                {t("rate.roleOnJob", { role: ratedRole })} <span className="text-text-primary font-bold">&ldquo;{jobTitle}&rdquo;</span>
               </p>
             </div>
           </div>
@@ -221,11 +224,10 @@ export default function RatingPageContent({
 
             <div className="space-y-2 max-w-md mx-auto">
               <h2 className="text-2xl font-black text-text-primary tracking-tight">
-                Thank You for Your Feedback!
+                {t("rate.thankYouTitle")}
               </h2>
               <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-                Your verified rating directly builds mutual trust on DireSkill. It has been recorded on{" "}
-                <strong className="text-text-primary">{ratedName}&apos;s</strong> public profile.
+                {t("rate.thankYouDesc", { name: ratedName })}
               </p>
             </div>
 
@@ -234,7 +236,7 @@ export default function RatingPageContent({
                 href={dashboardHref}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-zinc-950 dark:bg-zinc-100 text-xs sm:text-sm font-black uppercase tracking-wider text-white dark:text-zinc-950 shadow-md hover:opacity-90 transition active:scale-95"
               >
-                Return to Dashboard
+                {t("common.returnDashboard")}
               </Link>
             </div>
           </section>
@@ -247,7 +249,7 @@ export default function RatingPageContent({
             {/* Star Rating Section */}
             <div className="space-y-3 text-center">
               <p className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
-                Overall Work Quality & Experience
+                {t("rate.overallQuality")}
               </p>
 
               <div className="flex items-center justify-center gap-2 sm:gap-3 py-2">
@@ -261,7 +263,7 @@ export default function RatingPageContent({
                       onMouseLeave={() => setHoveredStar(0)}
                       onClick={() => setSelectedStar(star)}
                       className="p-1 rounded-2xl hover:scale-115 active:scale-95 transition-all cursor-pointer focus:outline-none"
-                      aria-label={`Rate ${star} star`}
+                      aria-label={t("rate.rateStarAria", { star })}
                     >
                       {isFilled ? (
                         <RiStarFill className="w-9 h-9 sm:w-11 sm:h-11 text-amber-400 drop-shadow-md" />
@@ -275,10 +277,10 @@ export default function RatingPageContent({
 
               <div className="h-10 flex flex-col items-center justify-center">
                 <p className="text-sm font-extrabold text-text-primary transition-all">
-                  {STAR_DETAILS[activeStar]?.label}
+                  {STAR_DETAIL_KEYS[activeStar] ? t(STAR_DETAIL_KEYS[activeStar].labelKey) : ""}
                 </p>
                 <p className="text-xs text-text-tertiary font-medium">
-                  {STAR_DETAILS[activeStar]?.desc}
+                  {STAR_DETAIL_KEYS[activeStar] ? t(STAR_DETAIL_KEYS[activeStar].descKey) : ""}
                 </p>
               </div>
             </div>
@@ -286,12 +288,11 @@ export default function RatingPageContent({
             {/* Compliment Quick Badges */}
             <div className="space-y-2 border-t border-border-button-default/70 pt-5">
               <label className="text-[11px] font-black uppercase tracking-wider text-text-tertiary block">
-                Quick Praise & Performance Badges
+                {t("rate.quickPraise")}
               </label>
               <div className="flex flex-wrap gap-2">
                 {complimentTags.map((tag) => {
-                  const cleanTag = tag.replace(/^[^\w\s]+\s*/, "").trim();
-                  const isSelected = comment.includes(cleanTag);
+                  const isSelected = comment.includes(tag);
                   return (
                     <button
                       key={tag}
@@ -317,7 +318,7 @@ export default function RatingPageContent({
                   htmlFor="review-comment"
                   className="text-[11px] font-black uppercase tracking-wider text-text-tertiary"
                 >
-                  Written Feedback & Testimonial
+                  {t("rate.writtenFeedback")}
                 </label>
                 <span className="text-[10px] text-text-tertiary font-mono">
                   {comment.length}/1000
@@ -331,8 +332,8 @@ export default function RatingPageContent({
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={
                   isClient
-                    ? "Share details about the craft quality, timeliness, and precision of the artisan's work in Dire Dawa..."
-                    : "Describe your experience working with this client, milestone approval speed, and site readiness..."
+                    ? t("rate.clientPlaceholder")
+                    : t("rate.workerPlaceholder")
                 }
                 className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default p-4 text-xs sm:text-sm font-medium text-text-primary placeholder:text-text-placeholder outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all resize-none"
               />
@@ -357,7 +358,7 @@ export default function RatingPageContent({
                 ) : (
                   <RiStarFill className="w-4 h-4 text-amber-400" />
                 )}
-                <span>{loading ? "Submitting Rating…" : "Submit Verified Review"}</span>
+                <span>{loading ? t("rate.submitting") : t("rate.submit")}</span>
               </button>
             </div>
           </form>

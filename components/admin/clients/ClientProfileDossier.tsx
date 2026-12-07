@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { setSuspendedStatus } from "@/lib/actions/super-admin";
 import { sendClientVerificationReminder } from "@/lib/client-verification-reminders";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ClientJobItem {
   id: string;
@@ -66,6 +67,7 @@ export function ClientProfileDossier({
   canSuspendAccount = true,
   canSendReminder = false,
 }: Props) {
+  const { t, dateLocale } = useLanguage();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [actionMessage, setActionMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -90,10 +92,10 @@ export function ClientProfileDossier({
     startTransition(async () => {
       const result = await setSuspendedStatus(client.userId, !client.isSuspended);
       if (result.success) {
-        setActionMessage({ text: client.isSuspended ? "Account reactivated." : "Account suspended." });
+        setActionMessage({ text: client.isSuspended ? t("adminExtra.dossier.reactivated") : t("adminExtra.dossier.suspended") });
         router.refresh();
       } else {
-        setActionMessage({ text: result.error || "Failed to update suspension status", error: true });
+        setActionMessage({ text: result.error || t("adminExtra.users.suspendFailToast"), error: true });
       }
     });
   };
@@ -103,7 +105,7 @@ export function ClientProfileDossier({
     startTransition(async () => {
       const result = await sendClientVerificationReminder(client.userId);
       if (result.success) {
-        setActionMessage({ text: "Verification reminder sent to client." });
+        setActionMessage({ text: t("adminExtra.clientVerif.reminderSent") });
         router.refresh();
       } else {
         setActionMessage({ text: result.error || "Failed to send reminder", error: true });
@@ -120,7 +122,7 @@ export function ClientProfileDossier({
           className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span>Back to Clients Directory</span>
+          <span>{t("adminExtra.dossier.backClients")}</span>
         </Link>
       </div>
 
@@ -138,7 +140,7 @@ export function ClientProfileDossier({
                 {client.fullName}
               </h1>
               <Badge variant="outline" className="text-xs">
-                Employer Client
+                {t("common.role.client")}
               </Badge>
               <Badge
                 className={
@@ -147,7 +149,7 @@ export function ClientProfileDossier({
                     : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
                 }
               >
-                {client.isSuspended ? "Suspended" : "Active"}
+                {client.isSuspended ? t("adminExtra.common.suspended") : t("adminExtra.common.active")}
               </Badge>
               <Badge
                 className={
@@ -156,7 +158,7 @@ export function ClientProfileDossier({
                     : "bg-muted text-muted-foreground border-border"
                 }
               >
-                {client.isVerified ? "Fayda Verified" : "Pending KYC"}
+                {client.isVerified ? t("adminExtra.common.faydaVerified") : t("adminExtra.common.pendingKyc")}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-3 flex-wrap">
@@ -166,11 +168,11 @@ export function ClientProfileDossier({
               </span>
               <span className="flex items-center gap-1">
                 <Phone className="w-3.5 h-3.5" />
-                +251 {client.phone || "No phone recorded"}
+                +251 {client.phone || t("adminExtra.common.noPhone")}
               </span>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
-                Joined {new Date(client.createdAt).toLocaleDateString()}
+                {new Date(client.createdAt).toLocaleDateString(dateLocale)}
               </span>
             </p>
           </div>
@@ -185,7 +187,7 @@ export function ClientProfileDossier({
               disabled={isPending || isReminderCoolingDown}
             >
               <Bell className="w-3.5 h-3.5 mr-1.5" />
-              {isReminderCoolingDown ? "Reminder Sent Recently" : "Send KYC Reminder"}
+              {isReminderCoolingDown ? t("adminExtra.common.reminderSentRecently") : t("adminExtra.common.sendKycReminder")}
             </Button>
           )}
 
@@ -202,7 +204,7 @@ export function ClientProfileDossier({
               }
             >
               <Ban className="w-3.5 h-3.5 mr-1.5" />
-              {client.isSuspended ? "Reactivate Account" : "Suspend Account"}
+              {client.isSuspended ? t("adminExtra.dossier.reactivateAcc") : t("adminExtra.dossier.suspendAcc")}
             </Button>
           )}
         </div>
@@ -230,7 +232,7 @@ export function ClientProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Total Escrow Spent</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.totalEscrowSpent")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-accent mt-1">
                 ETB {client.totalSpent.toLocaleString()}
               </p>
@@ -244,7 +246,7 @@ export function ClientProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Jobs Posted</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.jobsPosted")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-foreground mt-1">
                 {client.totalJobs}
               </p>
@@ -258,7 +260,7 @@ export function ClientProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Active Contracts</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.activeContracts")}</p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-foreground mt-1">
                 {client.activeContracts}
               </p>
@@ -272,13 +274,13 @@ export function ClientProfileDossier({
         <Card className="border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-medium">Account Standing</p>
+              <p className="text-xs text-muted-foreground font-medium">{t("adminExtra.dossier.accountStanding")}</p>
               <p
                 className={`text-xl sm:text-2xl font-bold font-mono mt-1 ${
                   client.isSuspended ? "text-destructive" : "text-emerald-500"
                 }`}
               >
-                {client.isSuspended ? "Suspended" : "Good Standing"}
+                {client.isSuspended ? t("adminExtra.common.suspended") : t("adminExtra.dossier.goodStanding")}
               </p>
             </div>
             <div
@@ -298,39 +300,39 @@ export function ClientProfileDossier({
         <div className="lg:col-span-1 space-y-6">
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Client Information</CardTitle>
-              <CardDescription>Employer contact details and verification profile</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.clientInfo")}</CardTitle>
+              <CardDescription>{t("adminExtra.dossier.clientInfoDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div>
-                <span className="text-muted-foreground block font-medium">Employer Name</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.employerName")}</span>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{client.fullName}</p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">Contact Email</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.contactEmail")}</span>
                 <p className="text-sm font-medium text-foreground mt-0.5">{client.email}</p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">Phone Number</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.phoneNum")}</span>
                 <p className="text-sm font-medium text-foreground mt-0.5">
-                  +251 {client.phone || "Not recorded"}
+                  +251 {client.phone || t("common.notRecorded")}
                 </p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">Fayda National ID</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.queue.col.faydaId")}</span>
                 <p className="text-sm font-mono font-medium text-foreground mt-0.5">
-                  {client.finLast4 ? `•••• •••• •••• ${client.finLast4}` : "Unlinked"}
+                  {client.finLast4 ? `•••• •••• •••• ${client.finLast4}` : t("adminExtra.common.noFinProvided")}
                 </p>
               </div>
 
               <div>
-                <span className="text-muted-foreground block font-medium">KYC Reminders Sent</span>
+                <span className="text-muted-foreground block font-medium">{t("adminExtra.dossier.kycSent")}</span>
                 <p className="text-sm font-medium text-foreground mt-0.5">
-                  {client.reminderCount} reminders sent
-                  {client.lastReminderAt && ` (last: ${new Date(client.lastReminderAt).toLocaleDateString()})`}
+                  {client.reminderCount}
+                  {client.lastReminderAt && ` (${new Date(client.lastReminderAt).toLocaleDateString(dateLocale)})`}
                 </p>
               </div>
             </CardContent>
@@ -338,32 +340,32 @@ export function ClientProfileDossier({
 
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Governance & Permissions</CardTitle>
-              <CardDescription>Escrow authorization and marketplace status</CardDescription>
+              <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.govPerms")}</CardTitle>
+              <CardDescription>{t("adminExtra.dossier.govPermsDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
               <div className="flex items-center justify-between py-1.5 border-b border-border">
-                <span className="text-muted-foreground">Account Status</span>
+                <span className="text-muted-foreground">{t("adminExtra.catMgr.col.status")}</span>
                 <span
                   className={`font-semibold ${
                     client.isSuspended ? "text-destructive" : "text-emerald-500"
                   }`}
                 >
-                  {client.isSuspended ? "Suspended by Admin" : "Active & In Good Standing"}
+                  {client.isSuspended ? t("adminExtra.dossier.suspendedByAdmin") : t("adminExtra.dossier.activeFull")}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5 border-b border-border">
-                <span className="text-muted-foreground">Escrow Contract Access</span>
+                <span className="text-muted-foreground">{t("adminExtra.dossier.escrowAccess")}</span>
                 <span
                   className={`font-semibold ${
                     client.isVerified ? "text-emerald-500" : "text-amber-500"
                   }`}
                 >
-                  {client.isVerified ? "Full Unrestricted Access" : "Pending Verification"}
+                  {client.isVerified ? t("adminExtra.dossier.fullUnrestricted") : t("adminExtra.dossier.pendingVerif")}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-muted-foreground">Account UUID</span>
+                <span className="text-muted-foreground">{t("adminExtra.dossier.accountUuid")}</span>
                 <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[150px]">
                   {client.userId}
                 </span>
@@ -377,11 +379,11 @@ export function ClientProfileDossier({
           <Card className="border-border bg-card">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">Jobs Posted & Contracts</CardTitle>
-                <CardDescription>All job listings and funded contracts by this employer</CardDescription>
+                <CardTitle className="text-base font-semibold">{t("adminExtra.dossier.jobsPostedContracts")}</CardTitle>
+                <CardDescription>{t("adminExtra.dossier.jobsPostedDesc")}</CardDescription>
               </div>
               <span className="text-xs text-muted-foreground font-mono">
-                {jobs.length} jobs
+                {jobs.length}
               </span>
             </CardHeader>
             <CardContent className="p-0">
@@ -390,11 +392,11 @@ export function ClientProfileDossier({
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-y border-border bg-secondary/30 text-muted-foreground">
-                        <th className="py-2.5 px-4 font-medium">Job Title</th>
-                        <th className="py-2.5 px-4 font-medium">Assigned Artisan</th>
-                        <th className="py-2.5 px-4 font-medium">Escrow Value</th>
-                        <th className="py-2.5 px-4 font-medium">Status</th>
-                        <th className="py-2.5 px-4 font-medium">Created</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.jobTitle")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.assignedArtisan")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.escrowValue")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.catMgr.col.status")}</th>
+                        <th className="py-2.5 px-4 font-medium">{t("adminExtra.dossier.col.created")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -435,9 +437,9 @@ export function ClientProfileDossier({
               ) : (
                 <div className="p-8 text-center space-y-2">
                   <FileText className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
-                  <p className="text-sm font-medium text-foreground">No Jobs Posted Yet</p>
+                  <p className="text-sm font-medium text-foreground">{t("adminExtra.dossier.noJobsPosted")}</p>
                   <p className="text-xs text-muted-foreground">
-                    This client has not created any job posts on DireSkill yet.
+                    {t("adminExtra.dossier.noJobsPostedDesc")}
                   </p>
                 </div>
               )}

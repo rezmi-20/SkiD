@@ -102,7 +102,7 @@ export default function NewContractPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim()) {
-      setError("Please enter a job title.");
+      setError(t("contract.new.errTitle"));
       return;
     }
     setSubmitting(true);
@@ -137,17 +137,17 @@ export default function NewContractPage() {
           router.push(target);
           return;
         }
-        setError(result.error || "Failed to create contract proposal.");
+        setError(result.error || t("contract.new.errCreate"));
       }
     } catch {
-      setError("Unexpected error creating contract.");
+      setError(t("contract.new.errUnexpected"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const rating = worker ? Number(worker.avg_rating || 0) : 5.0;
-  const primarySkill = worker?.skills && worker.skills.length > 0 ? worker.skills[0] : "Certified Trade Pro";
+  const primarySkill = worker?.skills && worker.skills.length > 0 ? worker.skills[0] : t("contract.new.ratePro");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-24 text-text-primary px-2">
@@ -156,10 +156,10 @@ export default function NewContractPage() {
         <div className="rounded-2xl border border-accent-500/30 bg-accent-500/10 p-3.5 flex items-center justify-between gap-3 text-caption-1-semibold">
           <div className="flex items-center gap-2">
             <RiInformationLine className="size-4 text-accent-600 shrink-0" />
-            <span>Preview Mode: Testing direct contract proposal and milestone creation flow.</span>
+            <span>{t("contract.new.previewBanner")}</span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-600 text-white shrink-0">
-            Preview Active
+            {t("contract.new.previewActive")}
           </span>
         </div>
       )}
@@ -168,10 +168,10 @@ export default function NewContractPage() {
       <div className="flex items-center justify-between">
         <div className="space-y-1">
           <h1 className="text-title-1-medium text-text-primary tracking-tight">
-            Create Work Contract Proposal
+            {t("contract.new.title")}
           </h1>
           <p className="text-body-medium text-text-secondary">
-            Draft contract deliverables, agree on budget, and lock funds under DireSkill Milestone Protection.
+            {t("contract.new.subtitle")}
           </p>
         </div>
         <button
@@ -180,7 +180,7 @@ export default function NewContractPage() {
           className="inline-flex items-center gap-1.5 rounded-full border border-border-button-default bg-background-secondary-default px-4 py-2 text-caption-1-semibold text-text-secondary hover:text-text-primary transition active:scale-95"
         >
           <RiArrowLeftLine className="size-4" />
-          <span>Back</span>
+          <span>{t("contract.new.back")}</span>
         </button>
       </div>
 
@@ -192,7 +192,7 @@ export default function NewContractPage() {
           {worker && (
             <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6 shadow-xs space-y-3">
               <span className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">
-                Target Professional
+                {t("contract.new.targetPro")}
               </span>
               <div className="flex items-center gap-4">
                 <div className="size-14 rounded-2xl bg-background-secondary-default border border-border-button-default overflow-hidden flex items-center justify-center shrink-0">
@@ -215,7 +215,7 @@ export default function NewContractPage() {
                 {worker.hourly_rate && (
                   <div className="text-end shrink-0">
                     <p className="text-title-3-semibold text-accent-600">{worker.hourly_rate} ETB</p>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Per hour</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">{t("contract.new.hourlyRate", { rate: "" }).replace("ETB", "").trim()}</p>
                   </div>
                 )}
               </div>
@@ -230,14 +230,14 @@ export default function NewContractPage() {
             {/* Job Title */}
             <div className="space-y-1.5">
               <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-                Job Title *
+                {t("contract.new.jobTitleLabel")}
               </label>
               <input
                 type="text"
                 required
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g. Master Bathroom Plumbing & Fixtures Installation"
+                placeholder={t("contract.new.jobTitlePlaceholder")}
                 className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3.5 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
               />
             </div>
@@ -245,7 +245,7 @@ export default function NewContractPage() {
             {/* Budget */}
             <div className="space-y-1.5">
               <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-                Milestone Budget (ETB) *
+                {t("contract.new.budgetLabel")}
               </label>
               <div className="relative">
                 <span className="absolute start-4 top-1/2 -translate-y-1/2 text-caption-1-semibold font-bold text-accent-600">
@@ -257,7 +257,7 @@ export default function NewContractPage() {
                   required
                   value={formData.budget}
                   onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                  placeholder="e.g. 4000"
+                  placeholder={t("contract.new.budgetPlaceholder")}
                   className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default ps-14 pe-4 py-3.5 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
                 />
               </div>
@@ -266,14 +266,14 @@ export default function NewContractPage() {
             {/* Terms Description */}
             <div className="space-y-1.5">
               <label className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-secondary">
-                Scope of Work & Acceptance Terms *
+                {t("contract.new.scopeLabel")}
               </label>
               <textarea
                 rows={5}
                 required
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Describe specific milestones, materials needed, required tools, and site address..."
+                placeholder={t("contract.new.scopePlaceholder")}
                 className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default p-4 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors leading-relaxed"
               />
             </div>
@@ -289,7 +289,7 @@ export default function NewContractPage() {
             {success && (
               <div className="flex items-center gap-2 rounded-2xl border border-accent-500/30 bg-accent-500/10 p-4 text-caption-1-semibold text-accent-700 dark:text-accent-300">
                 <RiCheckDoubleLine className="size-5" />
-                <span>Proposal successfully created! Redirecting to contract review...</span>
+                <span>{t("contract.new.proposalCreated")}</span>
               </div>
             )}
 
@@ -302,17 +302,17 @@ export default function NewContractPage() {
               {submitting ? (
                 <>
                   <div className="size-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                  <span>Submitting Proposal...</span>
+                  <span>{t("contract.new.submitting")}</span>
                 </>
               ) : success ? (
                 <>
                   <RiCheckDoubleLine className="size-5" />
-                  <span>Proposal Dispatched</span>
+                  <span>{t("contract.new.proposalDispatched")}</span>
                 </>
               ) : (
                 <>
                   <RiSendPlane2Fill className="size-5" />
-                  <span>Send Contract Proposal</span>
+                  <span>{t("contract.new.submitBtn")}</span>
                 </>
               )}
             </button>
@@ -324,13 +324,13 @@ export default function NewContractPage() {
           <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 space-y-4 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">
-                Proposal Summary
+                {t("contract.new.summaryTitle")}
               </span>
               <span className="size-2 rounded-full bg-accent-500 animate-pulse" />
             </div>
 
             <div>
-              <p className="text-caption-2 text-text-secondary">Estimated Total</p>
+              <p className="text-caption-2 text-text-secondary">{t("contract.new.estimatedTotal")}</p>
               <p className="text-title-1-medium text-text-primary tracking-tight mt-0.5">
                 {formData.budget ? Number(formData.budget).toLocaleString() : "0"}{" "}
                 <span className="text-title-3-semibold text-accent-600">ETB</span>
@@ -339,16 +339,16 @@ export default function NewContractPage() {
 
             <div className="border-t border-separator-border pt-3 space-y-2 text-caption-2">
               <div className="flex justify-between items-center text-text-secondary">
-                <span>Contract Type</span>
-                <span className="font-bold text-text-primary">Direct Milestone Agreement</span>
+                <span>{t("contract.new.contractType")}</span>
+                <span className="font-bold text-text-primary">{t("contract.new.directAgreement")}</span>
               </div>
               <div className="flex justify-between items-center text-text-secondary">
-                <span>Signing Authentication</span>
-                <span className="font-bold text-accent-600">Fayda Biometric PIN</span>
+                <span>{t("contract.new.signingAuth")}</span>
+                <span className="font-bold text-accent-600">{t("contract.new.faydaPin")}</span>
               </div>
               <div className="flex justify-between items-center text-text-secondary">
-                <span>Dispute Protection</span>
-                <span className="font-bold text-text-primary">Milestone Lock</span>
+                <span>{t("contract.new.disputeProt")}</span>
+                <span className="font-bold text-text-primary">{t("contract.new.milestoneLock")}</span>
               </div>
             </div>
           </div>
@@ -357,11 +357,11 @@ export default function NewContractPage() {
             <div className="flex items-center gap-2 text-accent-600">
               <RiShieldCheckFill className="size-5" />
               <h3 className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-                DireSkill Protection
+                {t("contract.new.protectionTitle")}
               </h3>
             </div>
             <p className="text-caption-2 text-text-secondary leading-relaxed">
-              Funds are never released without your explicit approval. Workers inspect deliverables and sign with their private biometric PIN.
+              {t("contract.new.protectionDesc")}
             </p>
           </div>
         </aside>

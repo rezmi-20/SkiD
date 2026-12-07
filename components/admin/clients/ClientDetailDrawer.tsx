@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface ClientDrawerItem {
   userId: string;
@@ -68,6 +69,7 @@ export function ClientDetailDrawer({
   isCoolingDown,
   isPendingAction,
 }: ClientDetailDrawerProps) {
+  const { t, dateLocale } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -134,11 +136,11 @@ export function ClientDetailDrawer({
                   }`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  <span className="capitalize">{isSuspended ? "Suspended" : client.verificationStatus || "Not Started"}</span>
+                  <span className="capitalize">{isSuspended ? t("adminExtra.common.suspended") : client.verificationStatus || t("adminExtra.dossier.pendingVerif")}</span>
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
-                <span>Client ID:</span>
+                <span>{t("adminExtra.clientDrawer.clientId")}</span>
                 <span className="font-mono">{client.userId.slice(0, 8)}</span>
               </p>
             </div>
@@ -157,7 +159,7 @@ export function ClientDetailDrawer({
           {/* Contact & Profile Info */}
           <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Contact Channels
+              {t("adminExtra.clientDrawer.contactChannels")}
             </span>
             <div className="space-y-2 text-xs">
               <div className="flex items-center gap-2 text-foreground">
@@ -166,11 +168,11 @@ export function ClientDetailDrawer({
               </div>
               <div className="flex items-center gap-2 text-foreground">
                 <Phone className="w-4 h-4 text-muted-foreground" />
-                <span className="font-mono">{client.phone ? `+251 ${client.phone}` : "No phone registered"}</span>
+                <span className="font-mono">{client.phone ? `+251 ${client.phone}` : t("adminExtra.common.noPhone")}</span>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Calendar className="w-4 h-4" />
-                <span>Registered on {new Date(client.createdAt).toLocaleDateString()}</span>
+                <span>{t("adminExtra.clientDrawer.registeredOn", { date: new Date(client.createdAt).toLocaleDateString(dateLocale) })}</span>
               </div>
             </div>
           </div>
@@ -180,31 +182,31 @@ export function ClientDetailDrawer({
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Fingerprint className="w-4 h-4 text-accent" />
-                <span>Fayda Identity Status</span>
+                <span>{t("adminExtra.clientDrawer.faydaStatus")}</span>
               </span>
               <span
                 className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                   client.hasDocument ? "bg-accent/10 text-accent border border-accent/20" : "bg-muted text-muted-foreground"
                 }`}
               >
-                {client.hasDocument ? "ID Document On File" : "No Document"}
+                {client.hasDocument ? t("adminExtra.clientDrawer.docOnFile") : t("adminExtra.common.noDocument")}
               </span>
             </div>
 
             <div className="rounded-lg bg-secondary/30 p-3 border border-border flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Fayda FIN Identity:</span>
+              <span className="text-xs text-muted-foreground">{t("adminExtra.clientDrawer.finIdentity")}</span>
               <span className="font-mono text-sm font-bold text-foreground">
-                {client.maskedFin || "Not provided"}
+                {client.maskedFin || t("adminExtra.clientDrawer.notProvided")}
               </span>
             </div>
 
             {/* Reminder status */}
             <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-              <span>KYC Verification Reminders:</span>
+              <span>{t("adminExtra.clientDrawer.kycReminders")}</span>
               <span className="font-semibold text-foreground">
                 {client.reminderCount > 0
-                  ? `${client.reminderCount} sent (Last: ${new Date(client.lastReminderAt || "").toLocaleDateString()})`
-                  : "None sent"}
+                  ? t("adminExtra.clientDrawer.sentCount", { count: client.reminderCount, date: new Date(client.lastReminderAt || "").toLocaleDateString(dateLocale) })
+                  : t("adminExtra.clientDrawer.noneSent")}
               </span>
             </div>
           </div>
@@ -212,17 +214,17 @@ export function ClientDetailDrawer({
           {/* Account Governance */}
           <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Account Standing & Governance
+              {t("adminExtra.clientDrawer.governance")}
             </span>
             <div className="text-xs space-y-2">
               <div className="flex justify-between items-center py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Profile Initialized:</span>
-                <span className="font-semibold text-foreground">{client.hasProfile ? "Yes" : "Incomplete"}</span>
+                <span className="text-muted-foreground">{t("adminExtra.clientDrawer.profileInit")}</span>
+                <span className="font-semibold text-foreground">{client.hasProfile ? t("adminExtra.clientDrawer.yes") : t("adminExtra.clientDrawer.incomplete")}</span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Account Status:</span>
+                <span className="text-muted-foreground">{t("adminExtra.clientDrawer.accountStatus")}</span>
                 <span className={`font-semibold ${isSuspended ? "text-destructive" : "text-success"}`}>
-                  {isSuspended ? "Suspended from marketplace" : "Active & in good standing"}
+                  {isSuspended ? t("adminExtra.clientDrawer.suspendedMarket") : t("adminExtra.clientDrawer.activeStanding")}
                 </span>
               </div>
             </div>
@@ -237,7 +239,7 @@ export function ClientDetailDrawer({
                 href={`/admin/clients/${client.userId}/verify`}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 text-xs font-bold transition shadow-xs"
               >
-                <span>Audit Verification</span>
+                <span>{t("adminExtra.clientDrawer.auditVerif")}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </Link>
             )}
@@ -248,10 +250,10 @@ export function ClientDetailDrawer({
                 onClick={() => onSendReminder?.(client.userId)}
                 disabled={isCoolingDown || isPendingAction}
                 className="px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-foreground text-xs font-semibold disabled:opacity-40 transition flex items-center gap-1.5"
-                title={isCoolingDown ? "Reminder cooling down" : "Send reminder"}
+                title={isCoolingDown ? t("adminExtra.clientDrawer.coolingTooltip") : t("adminExtra.common.sendReminder")}
               >
                 <Bell className="w-3.5 h-3.5 text-accent" />
-                <span>{isCoolingDown ? "Sent Recently" : "Send Reminder"}</span>
+                <span>{isCoolingDown ? t("adminExtra.common.reminderSentRecently") : t("adminExtra.common.sendReminder")}</span>
               </button>
             )}
           </div>
@@ -264,7 +266,7 @@ export function ClientDetailDrawer({
               className="w-full py-2 rounded-lg border border-destructive/30 bg-destructive/10 hover:bg-destructive/20 text-destructive text-xs font-semibold transition flex items-center justify-center gap-1.5"
             >
               <UserX className="w-3.5 h-3.5" />
-              <span>Suspend Client Account</span>
+              <span>{t("adminExtra.clientDrawer.suspendAcc")}</span>
             </button>
           )}
 
@@ -276,7 +278,7 @@ export function ClientDetailDrawer({
               className="w-full py-2 rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 text-success text-xs font-semibold transition flex items-center justify-center gap-1.5"
             >
               <UserCheck className="w-3.5 h-3.5" />
-              <span>Reactivate Client Account</span>
+              <span>{t("adminExtra.clientDrawer.reactivateAcc")}</span>
             </button>
           )}
         </div>

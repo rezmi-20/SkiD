@@ -44,13 +44,13 @@ export default function StepReview({ formData, profilePhotoPreview, trainingCert
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-3.5">
           {profilePhotoPreview ? (
-            <img src={profilePhotoPreview} alt="Your profile photo" className="h-12 w-12 rounded-full object-cover border border-green-400/40 shrink-0" />
+            <img src={profilePhotoPreview} alt={t("auth.reg.profilePhotoTitle")} className="h-12 w-12 rounded-full object-cover border border-green-400/40 shrink-0" />
           ) : (
-            <div className="h-12 w-12 rounded-full bg-zinc-800 text-xs text-zinc-500 font-bold flex items-center justify-center shrink-0">Photo</div>
+            <div className="h-12 w-12 rounded-full bg-zinc-800 text-xs text-zinc-500 font-bold flex items-center justify-center shrink-0">{t("auth.reg.photoShort")}</div>
           )}
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white">Profile Photo</p>
-            <p className="text-[11px] text-zinc-400 truncate">Vetted for face match</p>
+            <p className="text-xs font-bold text-white">{t("auth.reg.profilePhotoTitle")}</p>
+            <p className="text-[11px] text-zinc-400 truncate">{t("auth.reg.vettedFaceMatch")}</p>
           </div>
         </div>
 
@@ -59,8 +59,8 @@ export default function StepReview({ formData, profilePhotoPreview, trainingCert
             {trainingCertificates.length}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white">Certificates</p>
-            <p className="text-[11px] text-zinc-400 truncate">{trainingCertificates.length} file{trainingCertificates.length !== 1 ? "s" : ""} attached</p>
+            <p className="text-xs font-bold text-white">{t("auth.reg.certsLabel")}</p>
+            <p className="text-[11px] text-zinc-400 truncate">{t("auth.reg.filesAttached", { count: trainingCertificates.length })}</p>
           </div>
         </div>
       </div>
