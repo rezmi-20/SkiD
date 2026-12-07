@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { UnifiedBarSplineChart } from "@/components/charts/UnifiedTrendChart";
 import FadeContent from "@/components/ui/fade-content";
 import { getPaymentReceiptHref } from "@/lib/config";
 import {
@@ -304,57 +304,20 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
       </div>
 
       {/* ── Analytics Chart ── */}
-      <div className="rounded-[2rem] bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 p-6 sm:p-8 shadow-sm space-y-5">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white">
-            {t("earnings.chartTitle")}
-          </h2>
-          <p className="text-xs text-zinc-400">
-            {t("earnings.chartDesc")}
-          </p>
-        </div>
-
-        <div className="h-[250px] w-full">
-          {hasChartData ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="workerEarningsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.4} />
-                <XAxis dataKey="month" tick={{ fill: "#94a3b8", fontSize: 11, fontWeight: 600 }} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 11, fontWeight: 600 }} />
-                <Tooltip
-                  formatter={(value) => formatMoney(Number(value))}
-                  contentStyle={{
-                    background: "#111216",
-                    border: "1px solid #27272a",
-                    borderRadius: 16,
-                    color: "#ffffff",
-                    fontSize: 12,
-                    fontWeight: "bold",
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="Earnings"
-                  stroke="#22c55e"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#workerEarningsGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 text-xs font-semibold text-zinc-400">
-              {t("earnings.noTrends")}
-            </div>
-          )}
-        </div>
-      </div>
+      <UnifiedBarSplineChart
+        title={t("earnings.chartTitle")}
+        subtitle={t("earnings.chartDesc")}
+        data={hasChartData ? chartData : []}
+        labelKey="month"
+        barKey="Earnings"
+        barLabel={t("earnings.chartTitle")}
+        barTheme="brand"
+        lineKey="Earnings"
+        lineColor="#16A34A"
+        sharePrimaryAxis={true}
+        formatBarDetail={(v) => formatMoney(v)}
+        emptyText={t("earnings.noTrends")}
+      />
 
       {/* ── Transaction Ledger Table ── */}
       <div className="rounded-[2rem] bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 overflow-hidden shadow-sm">

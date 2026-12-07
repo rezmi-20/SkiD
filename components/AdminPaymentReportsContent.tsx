@@ -1,15 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { UnifiedBarSplineChart } from "@/components/charts/UnifiedTrendChart";
 import {
   Coins,
   TrendingUp,
@@ -162,57 +154,21 @@ export default function AdminPaymentReportsContent({ report }: { report: AdminPa
       </div>
 
       {/* 3. Monthly Escrow Distribution Chart Card */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 className="text-sm font-bold text-foreground">{t("admin.payments.chart.title")}</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">{t("admin.payments.chart.desc")}</p>
-          </div>
-          <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent inline-block" />
-              <span>{t("admin.payments.chart.gross")}</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-              <span>{t("admin.payments.chart.commission")}</span>
-            </span>
-          </div>
-        </div>
-
-        {hasChartData ? (
-          <div className="h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={report.monthly} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: "currentColor" }} className="text-muted-foreground" axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} className="text-muted-foreground" axisLine={false} tickLine={false} />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload?.length) return null;
-                    return (
-                      <div className="rounded-xl border border-border bg-card shadow-xl p-3 text-xs">
-                        <p className="font-semibold text-muted-foreground mb-1">{label}</p>
-                        {payload.map((p: any, i: number) => (
-                          <p key={i} className="font-bold font-mono" style={{ color: p.color }}>
-                            {p.name}: {formatMoney(Number(p.value))}
-                          </p>
-                        ))}
-                      </div>
-                    );
-                  }}
-                />
-                <Bar dataKey="grossVolume" name={t("admin.payments.chart.gross")} fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={36} />
-                <Bar dataKey="commissionRevenue" name={t("admin.payments.chart.commission")} fill="#3B82F6" radius={[4, 4, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        ) : (
-          <div className="py-12 text-center text-xs text-muted-foreground">
-            {t("admin.payments.chart.noData")}
-          </div>
-        )}
-      </div>
+      <UnifiedBarSplineChart
+        title={t("admin.payments.chart.title")}
+        subtitle={t("admin.payments.chart.desc")}
+        data={hasChartData ? report.monthly : []}
+        labelKey="month"
+        barKey="grossVolume"
+        barLabel={t("admin.payments.chart.gross")}
+        barTheme="admin"
+        lineKey="commissionRevenue"
+        lineLabel={t("admin.payments.chart.commission")}
+        lineColor="#45BA50"
+        formatBarDetail={(v) => formatMoney(v)}
+        formatLineDetail={(v) => formatMoney(v)}
+        emptyText={t("admin.payments.chart.noData")}
+      />
 
       {/* 4. Floating Search & Filters (deals.tsx pattern - uncontained) */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

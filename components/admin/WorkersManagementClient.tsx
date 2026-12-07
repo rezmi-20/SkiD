@@ -25,15 +25,7 @@ import {
   TrendingUp,
   Star,
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { UnifiedBarSplineChart } from "@/components/charts/UnifiedTrendChart";
 import { useLanguage } from "@/context/LanguageContext";
 import FadeContent from "@/components/ui/fade-content";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
@@ -252,64 +244,25 @@ export function WorkersManagementClient({
         </div>
       </div>
 
-      {/* 2. Top Performing Artisans Performance Chart (Full-width, clean design) */}
+      {/* 2. Top Performing Artisans Performance Chart */}
       {topPerformers.length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">{t("admin.workers.chart.title")}</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t("admin.workers.chart.desc")}
-              </p>
-            </div>
-            <div className="flex items-center gap-4 text-xs">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-accent" />
-                <span className="text-muted-foreground font-medium">{t("admin.workers.chart.earnings")}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-muted-foreground/30" />
-                <span className="text-muted-foreground font-medium">{t("admin.workers.chart.completedJobs")}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="h-[230px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.005 260)" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "oklch(0.65 0 0)", fontSize: 11 }}
-                  dy={5}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "oklch(0.65 0 0)", fontSize: 11 }}
-                  tickFormatter={(value) => `${value}k`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "oklch(0.12 0.005 260)",
-                    border: "1px solid oklch(0.22 0.005 260)",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                  labelStyle={{ color: "oklch(0.95 0 0)", fontWeight: 600 }}
-                  formatter={(value: any, name: any) => [
-                    name === "revenue" ? `ETB ${(Number(value || 0) * 1000).toLocaleString()}` : `${value} gigs`,
-                    name === "revenue" ? t("admin.workers.chart.earnings") : t("admin.workers.chart.completedJobs"),
-                  ]}
-                />
-                <Bar dataKey="jobs" fill="oklch(0.65 0 0 / 0.25)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="revenue" fill="oklch(0.7 0.18 145)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <UnifiedBarSplineChart
+          title={t("admin.workers.chart.title")}
+          subtitle={t("admin.workers.chart.desc")}
+          data={chartData}
+          labelKey="name"
+          fullLabelKey="fullName"
+          barKey="revenue"
+          barLabel={t("admin.workers.chart.earnings")}
+          barTheme="admin"
+          lineKey="jobs"
+          lineLabel={t("admin.workers.chart.completedJobs")}
+          lineColor="#45BA50"
+          formatBarTick={(v) => `${Math.round(v)}k`}
+          formatLineTick={(v) => String(Math.round(v))}
+          formatBarDetail={(v) => `ETB ${(Number(v || 0) * 1000).toLocaleString()}`}
+          formatLineDetail={(v) => `${Math.round(Number(v || 0))} gigs`}
+        />
       )}
 
       {/* 3. Search & Filter Bar (Uncontained) */}

@@ -42,18 +42,9 @@ import {
   Layers,
 } from "lucide-react";
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Legend,
-  Cell,
-} from "recharts";
+  UnifiedBarSplineChart,
+  UnifiedGroupedBarChart,
+} from "@/components/charts/UnifiedTrendChart";
 
 export interface GovernanceData {
   period: string;
@@ -536,145 +527,43 @@ export function AdminReportsClient({
         ))}
       </div>
 
-      {/* ── Main Glowing AreaChart: Revenue Forecast vs Actual ── */}
-      <Card className="border-border bg-card shadow-xs">
-        <CardHeader className="pb-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <CardTitle className="text-base font-semibold text-foreground">
-                {t("admin.reports.chart.title")}
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {t("admin.reports.chart.subtitle")}
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-4 text-xs font-medium">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-accent" />
-                <span className="text-muted-foreground">{t("adminExtra.reports.actualEscrow")}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-chart-1" />
-                <span className="text-muted-foreground">{t("adminExtra.reports.forecast")}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-muted-foreground/40" />
-                <span className="text-muted-foreground">{t("adminExtra.reports.target")}</span>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="h-[310px] w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={FORECAST_CHART_DATA}>
-                <defs>
-                  <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="oklch(0.7 0.18 145)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="oklch(0.7 0.18 145)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="oklch(0.7 0.18 220)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="oklch(0.7 0.18 220)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/60" vertical={false} />
-                <XAxis dataKey="month" stroke="currentColor" className="text-muted-foreground" fontSize={12} tickLine={false} />
-                <YAxis
-                  stroke="currentColor"
-                  className="text-muted-foreground"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(val) => `ETB ${val / 1000}K`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "oklch(0.14 0.005 260)",
-                    border: "1px solid oklch(0.24 0.005 260)",
-                    borderRadius: "8px",
-                    color: "#fff",
-                    fontSize: "12px",
-                  }}
-                  formatter={(value: any, name: any) => [
-                    `ETB ${Number(value || 0).toLocaleString()}`,
-                    name === "actual" ? t("adminExtra.reports.actualEscrow") : name === "forecast" ? t("adminExtra.reports.forecast") : t("adminExtra.reports.targetQuota"),
-                  ]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="target"
-                  stroke="currentColor"
-                  className="text-muted-foreground"
-                  strokeDasharray="5 5"
-                  fill="none"
-                  strokeWidth={1.5}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="forecast"
-                  stroke="oklch(0.7 0.18 220)"
-                  fill="url(#forecastGradient)"
-                  strokeWidth={2.5}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="actual"
-                  stroke="oklch(0.7 0.18 145)"
-                  fill="url(#actualGradient)"
-                  strokeWidth={2.5}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+      {/* ── Main Unified Chart: Revenue Forecast vs Actual ── */}
+      <UnifiedBarSplineChart
+        title={t("admin.reports.chart.title")}
+        subtitle={t("admin.reports.chart.subtitle")}
+        data={FORECAST_CHART_DATA}
+        labelKey="month"
+        barKey="forecast"
+        barLabel={t("adminExtra.reports.forecast")}
+        barTheme="admin"
+        lineKey="actual"
+        lineLabel={t("adminExtra.reports.actualEscrow")}
+        lineColor="#45BA50"
+        dashedLineKey="target"
+        dashedLineLabel={t("adminExtra.reports.target")}
+        sharePrimaryAxis={true}
+        formatBarTick={(val) => (val <= 0 ? "0" : `${Math.round(val / 1000)}K`)}
+        formatBarDetail={(val) => `ETB ${Number(val || 0).toLocaleString()}`}
+        formatLineDetail={(val) => `ETB ${Number(val || 0).toLocaleString()}`}
+        formatDashedDetail={(val) => `ETB ${Number(val || 0).toLocaleString()}`}
+      />
 
       {/* ── Quarterly Breakdown BarChart & Risk Factors Grid ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Quarterly Breakdown BarChart */}
-        <Card className="border-border bg-card shadow-xs">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold text-foreground">
-              {t("adminExtra.reports.quarterlyTitle")}
-            </CardTitle>
-            <CardDescription className="text-xs">
-              {t("adminExtra.reports.quarterlySub")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[260px] pt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={QUARTERLY_FORECAST_DATA} barGap={6}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/60" vertical={false} />
-                  <XAxis dataKey="quarter" stroke="currentColor" className="text-muted-foreground" fontSize={12} tickLine={false} />
-                  <YAxis
-                    stroke="currentColor"
-                    className="text-muted-foreground"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(val) => `ETB ${(val / 1000000).toFixed(1)}M`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "oklch(0.14 0.005 260)",
-                      border: "1px solid oklch(0.24 0.005 260)",
-                      borderRadius: "8px",
-                      color: "#fff",
-                      fontSize: "12px",
-                    }}
-                    formatter={(val: any) => [`ETB ${(Number(val || 0) / 1000000).toFixed(2)}M`, ""]}
-                  />
-                  <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                  <Bar dataKey="committed" fill="oklch(0.7 0.18 145)" name="Committed" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="bestCase" fill="oklch(0.7 0.18 220)" name="Best Case" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="pipeline" fill="oklch(0.55 0.05 260)" name="Pipeline" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Quarterly Breakdown Chart */}
+        <UnifiedGroupedBarChart
+          title={t("adminExtra.reports.quarterlyTitle")}
+          subtitle={t("adminExtra.reports.quarterlySub")}
+          data={QUARTERLY_FORECAST_DATA}
+          labelKey="quarter"
+          series={[
+            { key: "committed", label: "Committed", color: "#45BA50" },
+            { key: "bestCase", label: "Best Case", color: "var(--admin-accent, #0066CC)" },
+            { key: "pipeline", label: "Pipeline", color: "#64748B" },
+          ]}
+          formatTick={(val) => (val <= 0 ? "0" : `${(val / 1_000_000).toFixed(1)}M`)}
+          formatValue={(val) => `ETB ${(Number(val || 0) / 1_000_000).toFixed(2)}M`}
+        />
 
         {/* Scenario Analysis (Matching Attached Photo & forecasting.tsx) */}
         <Card className="border-border bg-card shadow-xs flex flex-col justify-between">
