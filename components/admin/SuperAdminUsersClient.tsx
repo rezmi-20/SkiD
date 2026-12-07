@@ -22,6 +22,7 @@ import {
   Filter,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import {
   setSuspendedStatus,
   setUserRole,
@@ -699,8 +700,9 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
 
         {/* ── 2. KPI Summary Cards (customers.tsx & deals.tsx pattern) ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <div className="flex items-center justify-between">
+          <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+            <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+            <div className="relative z-10 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.users.kpi.total")}</p>
                 <p className="text-2xl font-bold tracking-tight text-foreground font-mono mt-1">{counts.all}</p>
@@ -711,8 +713,9 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <div className="flex items-center justify-between">
+          <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+            <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+            <div className="relative z-10 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.users.kpi.clients")}</p>
                 <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono mt-1">{counts.client}</p>
@@ -723,8 +726,9 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <div className="flex items-center justify-between">
+          <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+            <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+            <div className="relative z-10 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.users.kpi.workers")}</p>
                 <p className="text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400 font-mono mt-1">{counts.worker}</p>
@@ -735,8 +739,9 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <div className="flex items-center justify-between">
+          <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+            <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+            <div className="relative z-10 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">{t("admin.users.kpi.admins")}</p>
                 <p className="text-2xl font-bold tracking-tight text-purple-600 dark:text-purple-400 font-mono mt-1">{counts.admin}</p>
@@ -801,11 +806,14 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
         {/* ── 4. Standalone Table Card (Clean Isolated Container) ── */}
         <div className="bg-card border border-border rounded-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500 shadow-xs">
           {filtered.length === 0 ? (
-            <div className="py-16 text-center">
-              <Users className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-foreground">
-                {t("admin.users.noUsers")}
-              </p>
+            <div className="relative overflow-hidden py-16 text-center px-4">
+              <SidebarWaveBackdrop variant="brand" className="h-28 opacity-50 dark:opacity-28" />
+              <div className="relative z-10">
+                <Users className="w-10 h-10 text-muted-foreground/50 mx-auto mb-2" />
+                <p className="text-xs font-semibold text-foreground">
+                  {t("admin.users.noUsers")}
+                </p>
+              </div>
             </div>
           ) : (
             <div className="overflow-x-auto no-scrollbar">

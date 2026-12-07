@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { openMisconductReview } from "@/lib/actions/governance";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "@/components/admin/SidebarWaveBackdrop";
 import {
   ShieldAlert,
   AlertCircle,
@@ -170,8 +171,9 @@ export default function MisconductReviewManager({
 
       {/* 2. KPI Summary Cards (deals.tsx & forecasting.tsx pattern) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-muted-foreground">{t("admin.misconduct.kpi.total")}</p>
               <p className="text-2xl font-bold tracking-tight text-foreground font-mono mt-1">{reviews.length}</p>
@@ -182,8 +184,9 @@ export default function MisconductReviewManager({
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("admin.misconduct.kpi.active")}</p>
               <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 font-mono mt-1">{activeReviews.length}</p>
@@ -194,8 +197,9 @@ export default function MisconductReviewManager({
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="admin" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{t("admin.misconduct.kpi.flags")}</p>
               <p className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400 font-mono mt-1">{indicators.length}</p>
@@ -206,8 +210,9 @@ export default function MisconductReviewManager({
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-xs">
+          <SidebarWaveBackdrop variant="brand" className="h-20 opacity-40 dark:opacity-22" />
+          <div className="relative z-10 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{t("admin.misconduct.kpi.concluded")}</p>
               <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono mt-1">{resolvedReviews.length}</p>
@@ -356,11 +361,14 @@ export default function MisconductReviewManager({
       {/* 5. Standalone Table Card */}
       <div className="bg-card border border-border rounded-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500 shadow-xs">
         {displayedReviews.length === 0 ? (
-          <div className="py-16 text-center text-muted-foreground space-y-1">
-            <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500 opacity-70 mb-2" />
-            <p className="text-xs font-semibold text-foreground">
-              {t("admin.misconduct.noInquiries")}
-            </p>
+          <div className="relative overflow-hidden py-16 text-center text-muted-foreground px-4">
+            <SidebarWaveBackdrop variant="brand" className="h-28 opacity-50 dark:opacity-28" />
+            <div className="relative z-10 space-y-1">
+              <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500 opacity-80 mb-2" />
+              <p className="text-xs font-semibold text-foreground">
+                {t("admin.misconduct.noInquiries")}
+              </p>
+            </div>
           </div>
         ) : (
           <div className="overflow-x-auto no-scrollbar">
