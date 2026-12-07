@@ -63,22 +63,23 @@ export default async function AdminDashboardPage() {
   const commissionDisplay = `ETB ${totalCommission.toLocaleString()}`;
   const contractsVolumeDisplay = `ETB ${activeContractsVolume.toLocaleString()}`;
 
-  // ── 2. Real Monthly Trend (Rolling 6 Months) ──────────────────────────
+  // ── 2. Real Monthly Trend (Rolling 12 Months) ─────────────────────────
   const monthlyVolumeRaw = await sql`
     SELECT 
       TO_CHAR(DATE_TRUNC('month', created_at), 'Mon') AS month,
       DATE_TRUNC('month', created_at) AS month_date,
       COALESCE(SUM(amount), 0)::int AS escrow_volume,
-      COALESCE(SUM(commission_amount), 0)::int AS commission_earned
+      COALESCE(SUM(commission_amount), 0)::int AS commission_earned,
+      COUNT(*)::int AS tx_count
     FROM payments
     GROUP BY DATE_TRUNC('month', created_at), TO_CHAR(DATE_TRUNC('month', created_at), 'Mon')
     ORDER BY month_date ASC
   `;
 
-  // Build continuous rolling 6-month window ending with current month
+  // Build continuous rolling 12-month window ending with current month
   const monthlyTrend: MonthlyVolumePoint[] = [];
   const now = new Date();
-  for (let i = 5; i >= 0; i--) {
+  for (let i = 11; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const mStr = d.toLocaleDateString("en-US", { month: "short" });
     const match = monthlyVolumeRaw.find((r: any) => {
@@ -90,6 +91,7 @@ export default async function AdminDashboardPage() {
       month: mStr,
       escrow: match ? Number(match.escrow_volume) : 0,
       commission: match ? Number(match.commission_earned) : 0,
+      txCount: match ? Number(match.tx_count) : 0,
     });
   }
 

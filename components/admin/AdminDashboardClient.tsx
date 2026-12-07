@@ -101,16 +101,18 @@ export function AdminDashboardClient({
       </div>
 
       {/* ── Row 2: Charts row (Real Escrow & Trade Distribution) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <div className="xl:col-span-7 flex flex-col">
           <EscrowVolumeChart data={monthlyTrend} />
         </div>
-        <TradePipelineDistribution
-          stages={tradeStages}
-          totalActiveVolume={contractsVolumeDisplay}
-          selectedTrade={selectedTrade}
-          onSelectTrade={setSelectedTrade}
-        />
+        <div className="xl:col-span-5 flex flex-col">
+          <TradePipelineDistribution
+            stages={tradeStages}
+            totalActiveVolume={contractsVolumeDisplay}
+            selectedTrade={selectedTrade}
+            onSelectTrade={setSelectedTrade}
+          />
+        </div>
       </div>
 
       {/* ── Row 3: Bottom row (Real Recent Activity & Top Performers) ── */}

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useLanguage } from "@/context/LanguageContext";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
+import { AdminPortraitAvatar, SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, ShieldCheck, Briefcase, UserRound, Camera,
@@ -258,12 +259,10 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
     window.location.href = "/admin/login";
   };
 
-  const getInitials = (str: string | null) => {
-    if (!str) return "AD";
-    const cleaned = str.split("@")[0].replace(/[^a-zA-Z0-9]/g, "");
-    return cleaned.substring(0, 2).toUpperCase() || "AD";
-  };
-
+  const roleLabel =
+    t(`adminExtra.dash.role.${adminRole}` as any) ||
+    adminRole.replace(/_/g, " ");
+  const displayAdminName = adminName || userEmail?.split("@")[0] || "Admin";
   const isDark = mounted ? theme === "dark" || theme === "grayscale" : false;
 
   return (
@@ -274,8 +273,8 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
             className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex flex-col w-[260px] max-w-[85vw] h-full bg-sidebar border-e border-sidebar-border shadow-2xl">
-            <div className="flex items-center justify-between h-14 px-3.5 border-b border-sidebar-border shrink-0">
+          <aside className="relative z-10 flex flex-col w-[260px] max-w-[85vw] h-full bg-sidebar border-e border-sidebar-border shadow-2xl overflow-hidden">
+            <div className="relative z-10 flex items-center justify-between h-14 px-3.5 border-b border-sidebar-border shrink-0">
               <DireSkillLogo variant="color" iconSize={24} showWordmark={true} />
               <button
                 type="button"
@@ -286,7 +285,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-2">
+            <nav className="relative z-10 flex-1 overflow-y-auto py-3 px-2 space-y-2">
               {navGroups.map((group) => {
                 const visibleItems = group.items.filter((item) => item.visible);
                 if (visibleItems.length === 0) return null;
@@ -325,22 +324,33 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                 );
               })}
             </nav>
-            <div className="p-3 border-t border-sidebar-border flex items-center justify-between gap-2">
-              <Link
-                href="/admin/profile"
-                onClick={() => setMobileOpen(false)}
-                className="text-xs font-semibold text-sidebar-foreground truncate hover:text-[#45BA50]"
-              >
-                {adminName || userEmail || "Admin"}
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer"
-                aria-label={t("adminExtra.sidebar.signOut")}
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+            <SidebarWaveBackdrop />
+            <div className="relative z-10 p-3 pt-2 shrink-0">
+              <div className="w-full flex items-center gap-2.5 bg-card/90 dark:bg-card/85 backdrop-blur-md border border-border/80 rounded-2xl px-3 py-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+                <Link
+                  href="/admin/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 min-w-0 flex-1 group"
+                >
+                  <AdminPortraitAvatar size={36} alt={displayAdminName} />
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-foreground truncate leading-tight group-hover:text-[#45BA50] transition-colors">
+                      {displayAdminName}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                      {roleLabel}
+                    </div>
+                  </div>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer shrink-0 transition-colors"
+                  aria-label={t("adminExtra.sidebar.signOut")}
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </aside>
         </div>
@@ -348,7 +358,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
 
     <aside
       className={cn(
-        "relative hidden lg:flex flex-col shrink-0 h-full transition-all duration-300 ease-out select-none z-30",
+        "relative hidden lg:flex flex-col shrink-0 h-full overflow-hidden transition-all duration-300 ease-out select-none z-30",
         "bg-sidebar border-r border-sidebar-border",
         collapsed ? "w-[68px]" : "w-[245px]"
       )}
@@ -356,7 +366,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
       {/* ── Brand Header (Flush Top with Top Collapse Button) ── */}
       <div
         className={cn(
-          "flex items-center h-16 px-3.5 border-b border-sidebar-border",
+          "relative z-10 flex items-center h-16 px-3.5 border-b border-sidebar-border",
           collapsed ? "flex-col justify-center gap-1 py-2 h-auto" : "justify-between"
         )}
       >
@@ -378,7 +388,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
       </div>
 
       {/* ── Navigation Links (Preserves All 18 Categories) ── */}
-      <nav className="flex-1 overflow-y-auto no-scrollbar py-3 px-2 space-y-2">
+      <nav className="relative z-10 flex-1 overflow-y-auto no-scrollbar py-3 px-2 space-y-2">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter((item) => item.visible);
           if (visibleItems.length === 0) return null;
@@ -518,39 +528,40 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
         })}
       </nav>
 
-      {/* ── Bottom Sidebar: Admin Profile & Segmented Theme Switcher ── */}
-      <div className="p-2.5 border-t border-sidebar-border bg-sidebar space-y-2">
+      {/* ── Bottom Sidebar: Decorative Wave Backdrop + Floating Profile Card & Theme Switcher ── */}
+      <SidebarWaveBackdrop />
+      <div className="relative z-10 p-3 pt-2 shrink-0 space-y-2.5">
         <div
           className={cn(
-            "flex items-center gap-2 p-1.5 rounded-xl border border-sidebar-border bg-sidebar-accent/40",
-            collapsed && "justify-center p-1"
+            "w-full flex items-center gap-2.5 bg-card/90 dark:bg-card/85 backdrop-blur-md border border-border/80 rounded-2xl shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-transform hover:-translate-y-0.5",
+            collapsed ? "p-1.5 justify-center" : "px-3 py-2.5"
           )}
         >
           <Link
             href="/admin/profile"
-            className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#45BA50] to-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs hover:opacity-90 transition"
-            title={t("adminExtra.common.profile")}
+            className={cn("flex items-center gap-2.5 min-w-0 group", !collapsed && "flex-1")}
+            title={userEmail || displayAdminName}
+            aria-label={`${displayAdminName}, ${roleLabel}`}
           >
-            {getInitials(userEmail || adminName || "AD")}
+            <AdminPortraitAvatar size={collapsed ? 32 : 36} alt={displayAdminName} />
+            {!collapsed && (
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-foreground truncate leading-tight group-hover:text-[#45BA50] transition-colors">
+                  {displayAdminName}
+                </div>
+                <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {roleLabel}
+                </div>
+              </div>
+            )}
           </Link>
 
           {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <Link href="/admin/profile" className="block group">
-                <p className="text-xs font-semibold text-sidebar-foreground truncate leading-tight group-hover:text-[#45BA50]">
-                  {adminName || userEmail?.split("@")[0] || "Admin"}
-                </p>
-                <p className="text-[10px] text-muted-foreground truncate leading-tight">
-                  {userEmail || "admin@example.com"}
-                </p>
-              </Link>
-            </div>
-          )}
-
-          {!collapsed && (
             <button
+              type="button"
               onClick={handleLogout}
               title={t("admin.exitSystem" as any) || "Sign Out"}
+              aria-label={t("adminExtra.sidebar.signOut")}
               className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition shrink-0 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -562,14 +573,14 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
         {mounted && (
           <div
             className={cn(
-              "flex items-center bg-secondary/80 rounded-lg p-0.5 border border-border/50",
+              "flex items-center bg-card/80 dark:bg-card/75 backdrop-blur-xs rounded-xl p-0.5 border border-border/70 shadow-xs",
               collapsed ? "justify-center" : "w-full"
             )}
           >
             {collapsed ? (
               <button
                 onClick={() => setTheme(isDark ? "light" : "dark")}
-                className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground transition cursor-pointer"
                 title={isDark ? t("adminExtra.sidebar.toLight") : t("adminExtra.sidebar.toDark")}
               >
                 {isDark ? <Moon className="w-3.5 h-3.5 text-[#45BA50]" /> : <Sun className="w-3.5 h-3.5 text-amber-500" />}
@@ -580,9 +591,9 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                   type="button"
                   onClick={() => setTheme("light")}
                   className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer",
+                    "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer",
                     !isDark
-                      ? "bg-card text-foreground shadow-xs font-bold"
+                      ? "bg-secondary text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -593,9 +604,9 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
                   type="button"
                   onClick={() => setTheme("dark")}
                   className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer",
+                    "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer",
                     isDark
-                      ? "bg-card text-foreground shadow-xs font-bold"
+                      ? "bg-secondary text-foreground shadow-xs font-bold"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
