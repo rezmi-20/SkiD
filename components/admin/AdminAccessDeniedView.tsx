@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { ShieldAlert, Home, UserCheck, Shield } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 
 export function AdminAccessDeniedView({ required }: { required?: string }) {
   const { t } = useLanguage();
 
   return (
     <div className="w-full min-h-[60vh] flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs space-y-6 text-center">
+      <div className="relative overflow-hidden w-full max-w-lg rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs text-center">
+        <SidebarWaveBackdrop className="h-32 opacity-50 dark:opacity-30" />
+        <div className="relative z-10 space-y-6">
         <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
           <ShieldAlert className="w-7 h-7" />
         </div>
@@ -59,6 +62,7 @@ export function AdminAccessDeniedView({ required }: { required?: string }) {
             <UserCheck className="w-4 h-4 text-muted-foreground" />
             <span>{t("error.admin.checkProfile")}</span>
           </Link>
+        </div>
         </div>
       </div>
     </div>

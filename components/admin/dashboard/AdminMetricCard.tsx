@@ -4,6 +4,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { SidebarWaveBackdrop } from "../SidebarWaveBackdrop";
 
 interface MetricCardProps {
   title: string;
@@ -55,7 +56,10 @@ export function AdminMetricCard({
       )}
       style={{ animationDelay: `${delay * 60}ms` }}
     >
-      <div className="relative flex flex-col justify-between gap-3">
+      {highlight && (
+        <SidebarWaveBackdrop className="h-24 opacity-45 dark:opacity-25" />
+      )}
+      <div className="relative z-10 flex flex-col justify-between gap-3">
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
             {title}

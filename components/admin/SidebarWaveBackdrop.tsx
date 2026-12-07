@@ -1,52 +1,75 @@
 "use client";
 
-export function SidebarWaveBackdrop() {
+import { useId } from "react";
+import { cn } from "@/lib/utils";
+
+interface SidebarWaveBackdropProps {
+  className?: string;
+  variant?: "admin" | "brand";
+}
+
+export function SidebarWaveBackdrop({
+  className,
+  variant = "admin",
+}: SidebarWaveBackdropProps) {
+  const uid = useId().replace(/:/g, "");
+  const gradAId = `direWaveGradA-${uid}`;
+  const gradBId = `direWaveGradB-${uid}`;
+
+  const primaryStop =
+    variant === "brand" ? "#45BA50" : "var(--admin-accent, #0066CC)";
+  const secondaryStop =
+    variant === "brand" ? "var(--admin-accent, #0066CC)" : "#45BA50";
+
   return (
     <svg
       viewBox="0 0 240 160"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="pointer-events-none select-none absolute bottom-0 left-0 w-full h-40 opacity-85 dark:opacity-55"
+      className={cn(
+        "pointer-events-none select-none absolute bottom-0 left-0 w-full h-40 opacity-85 dark:opacity-55",
+        className
+      )}
       preserveAspectRatio="none"
     >
       <defs>
         <linearGradient
-          id="direWaveGradA"
+          id={gradAId}
           x1="0"
           y1="20"
           x2="220"
           y2="160"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="var(--admin-accent, #0066CC)" stopOpacity="0.26" />
-          <stop offset="55%" stopColor="#45BA50" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="var(--admin-accent, #4D9CFF)" stopOpacity="0.03" />
+          <stop offset="0%" stopColor={primaryStop} stopOpacity="0.26" />
+          <stop offset="55%" stopColor={secondaryStop} stopOpacity="0.14" />
+          <stop offset="100%" stopColor={primaryStop} stopOpacity="0.03" />
         </linearGradient>
         <linearGradient
-          id="direWaveGradB"
+          id={gradBId}
           x1="20"
           y1="50"
           x2="210"
           y2="160"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="var(--admin-accent, #0066CC)" stopOpacity="0.38" />
-          <stop offset="65%" stopColor="#45BA50" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="var(--admin-accent, #4D9CFF)" stopOpacity="0" />
+          <stop offset="0%" stopColor={primaryStop} stopOpacity="0.38" />
+          <stop offset="65%" stopColor={secondaryStop} stopOpacity="0.14" />
+          <stop offset="100%" stopColor={primaryStop} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path
         d="M-15 88C28 52 72 114 128 54C166 14 214 38 250 74V165H-15V88Z"
-        fill="url(#direWaveGradA)"
+        fill={`url(#${gradAId})`}
       />
       <path
         d="M-10 105C42 74 68 142 136 96C180 66 218 82 250 112V165H-10V105Z"
-        fill="url(#direWaveGradB)"
+        fill={`url(#${gradBId})`}
       />
       <path
         d="M-10 92C34 58 76 122 134 68C176 28 214 54 248 84"
-        stroke="var(--admin-accent, #0066CC)"
+        stroke={primaryStop}
         strokeOpacity="0.32"
         strokeWidth="1.5"
       />
@@ -61,6 +84,9 @@ export function AdminPortraitAvatar({
   size?: number;
   alt?: string;
 }) {
+  const uid = useId().replace(/:/g, "");
+  const bgId = `direAdminBg-${uid}`;
+
   return (
     <svg
       width={size}
@@ -74,7 +100,7 @@ export function AdminPortraitAvatar({
     >
       <defs>
         <linearGradient
-          id="direAdminBg"
+          id={bgId}
           x1="0"
           y1="0"
           x2="48"
@@ -85,8 +111,8 @@ export function AdminPortraitAvatar({
           <stop offset="100%" stopColor="#CBD5E1" />
         </linearGradient>
       </defs>
-      <rect width="48" height="48" rx="24" fill="url(#direAdminBg)" />
-      {/* Shoulders with subtle emerald/accent collar */}
+      <rect width="48" height="48" rx="24" fill={`url(#${bgId})`} />
+      {/* Shoulders with subtle emerald collar */}
       <path d="M8 48C9.5 39.5 15.5 35 24 35C32.5 35 38.5 39.5 40 48H8Z" fill="#1E293B" />
       <path d="M19 35.5L24 41L29 35.5H19Z" fill="#45BA50" />
       {/* Neck */}

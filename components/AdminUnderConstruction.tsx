@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "@/components/admin/SidebarWaveBackdrop";
 
 export default function UnderConstruction({ title }: { title: string }) {
   const { t } = useLanguage();
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+    <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-card flex flex-col items-center justify-center min-h-[60vh] p-6 text-center animate-in fade-in slide-in-from-bottom-4 duration-1000">
+      <SidebarWaveBackdrop className="h-44 opacity-50 dark:opacity-30" />
+      <div className="relative z-10 flex flex-col items-center space-y-8">
       <div className="w-32 h-32 bg-primary/10 rounded-full flex items-center justify-center">
          <span className="material-symbols-outlined text-primary text-[64px] animate-pulse">construction</span>
       </div>
@@ -24,6 +27,7 @@ export default function UnderConstruction({ title }: { title: string }) {
       >
         {t("adminExtra.underCons.backBtn")}
       </Link>
+      </div>
     </div>
   );
 }

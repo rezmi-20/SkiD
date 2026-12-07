@@ -8,6 +8,7 @@ import { TranslationKey } from "@/lib/translations";
 import { authClient } from "@/lib/auth/client";
 import { handleAppSignOut } from "@/lib/auth/sign-out-client";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
+import { SidebarWaveBackdrop } from "@/components/admin/SidebarWaveBackdrop";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -152,7 +153,7 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
       {/* Fixed sidebar — always full viewport height */}
       <aside
         className={cn(
-          "hidden lg:flex flex-col fixed inset-y-0 left-0 z-30",
+          "hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 overflow-hidden",
           "border-r border-sidebar-border bg-sidebar",
           "transition-all duration-300 ease-in-out",
           collapsed ? "w-[68px]" : "w-64"
@@ -161,7 +162,7 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
         {/* ── Brand Header (Flush Top with Top Collapse Button matching Admin Sidebar) ── */}
         <div
           className={cn(
-            "flex items-center h-16 px-3.5 border-b border-sidebar-border shrink-0 select-none",
+            "relative z-10 flex items-center h-16 px-3.5 border-b border-sidebar-border shrink-0 select-none",
             collapsed ? "flex-col justify-center gap-1 py-2 h-auto" : "justify-between"
           )}
         >
@@ -184,7 +185,7 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
         </div>
 
         {/* ── Nav Groups ── */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 px-2 no-scrollbar space-y-3">
+        <nav className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden py-3 px-2 no-scrollbar space-y-3">
           {groups.map((group, gi) => (
             <div key={group.labelKey} className={cn("space-y-1", gi > 0 && "pt-1")}>
               {/* Group label — only shown expanded */}
@@ -279,18 +280,17 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
           ))}
         </nav>
 
-        <Separator className="bg-sidebar-border" />
-
-        {/* ── Footer: User + Sign Out ── */}
-        <div className="p-3 space-y-1.5 shrink-0 select-none">
-          {/* User profile card */}
+        {/* ── Footer: Decorative Brand Wave + Floating User Profile Card ── */}
+        <SidebarWaveBackdrop variant="brand" />
+        <div className="relative z-10 p-3 pt-2 space-y-2 shrink-0 select-none">
+          {/* Floating user profile card */}
           <div
             className={cn(
-              "flex items-center gap-3 px-2 py-2 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-sidebar-border/60",
-              collapsed && "justify-center px-1"
+              "flex items-center gap-3 px-2.5 py-2.5 rounded-2xl bg-card/90 dark:bg-card/85 backdrop-blur-md border border-border/80 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-transform hover:-translate-y-0.5",
+              collapsed && "justify-center px-1.5"
             )}
           >
-            <Avatar className="h-8 w-8 shrink-0 border border-sidebar-border">
+            <Avatar className="h-8 w-8 shrink-0 border border-border">
               <AvatarImage src={avatarUrl} alt="User avatar" />
               <AvatarFallback className="text-xs font-bold bg-[#45BA50] text-white">
                 {initials}
@@ -298,7 +298,7 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
             </Avatar>
             {!collapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-sidebar-foreground truncate">
+                <p className="text-xs font-semibold text-foreground truncate">
                   {userEmail?.split("@")[0] || t("common.user")}
                 </p>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#45BA50]/15 text-[#45BA50] capitalize">
@@ -315,7 +315,7 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                  className="w-full text-destructive bg-card/70 hover:bg-destructive/10 hover:text-destructive border border-border/60 rounded-xl cursor-pointer backdrop-blur-xs"
                   onClick={() => handleAppSignOut()}
                   title={t("common.signout")}
                   aria-label={t("common.signout")}
@@ -329,7 +329,7 @@ export default function Sidebar({ role, userEmail, collapsed, onToggle }: Sideba
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start gap-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive text-xs font-medium cursor-pointer"
+              className="w-full justify-start gap-2.5 text-destructive bg-card/75 hover:bg-destructive/10 hover:text-destructive border border-border/60 rounded-xl text-xs font-medium cursor-pointer backdrop-blur-xs"
               onClick={() => handleAppSignOut()}
             >
               <LogOut size={15} />
