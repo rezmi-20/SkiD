@@ -89,8 +89,8 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
   }, [sourceData, range]);
 
   const width = 680;
-  const height = 236;
-  const pad = { top: 18, right: 42, bottom: 30, left: 46 };
+  const height = 215;
+  const pad = { top: 18, right: 42, bottom: 28, left: 46 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   const baselineY = pad.top + plotH;
