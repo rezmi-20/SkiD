@@ -56,8 +56,13 @@ export function AdminMetricCard({
       )}
       style={{ animationDelay: `${delay * 60}ms` }}
     >
-      {highlight && (
-        <SidebarWaveBackdrop className="h-24 opacity-45 dark:opacity-25" />
+      {highlight ? (
+        <SidebarWaveBackdrop variant="admin" className="h-24 opacity-55 dark:opacity-30" />
+      ) : (
+        <SidebarWaveBackdrop
+          variant={delay % 2 === 1 ? "brand" : "admin"}
+          className="h-20 opacity-40 dark:opacity-22"
+        />
       )}
       <div className="relative z-10 flex flex-col justify-between gap-3">
         <div className="flex items-start justify-between gap-2">

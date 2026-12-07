@@ -22,6 +22,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import FadeContent from "@/components/ui/fade-content";
 import { Card, CardContent } from "@/components/ui/card";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { cn } from "@/lib/utils";
 import { computeContractsSummary, filterContracts, triggerCsvDownload } from "@/lib/admin-analytics";
 import { ContractDetailDrawer, ContractDrawerItem } from "./contracts/ContractDetailDrawer";
@@ -463,11 +464,14 @@ export function ContractsOversightClient({ initialContracts }: Props) {
           })}
 
           {filtered.length === 0 && (
-            <div className="col-span-full py-16 text-center text-muted-foreground rounded-xl border border-dashed border-border bg-card">
-              <FileText className="mx-auto h-8 w-8 opacity-30 mb-2" />
-              <p className="text-xs font-semibold text-foreground">
-                {t("admin.contracts.noContracts")}
-              </p>
+            <div className="relative overflow-hidden col-span-full py-16 text-center text-muted-foreground rounded-xl border border-dashed border-border bg-card px-4">
+              <SidebarWaveBackdrop className="h-28 opacity-45 dark:opacity-25" />
+              <div className="relative z-10">
+                <FileText className="mx-auto h-8 w-8 opacity-40 mb-2" />
+                <p className="text-xs font-semibold text-foreground">
+                  {t("admin.contracts.noContracts")}
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -577,11 +581,16 @@ export function ContractsOversightClient({ initialContracts }: Props) {
 
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-16 text-center text-muted-foreground">
-                      <FileText className="mx-auto h-8 w-8 opacity-30 mb-2" />
-                      <p className="text-xs font-semibold text-foreground">
-                        {t("admin.contracts.noContracts")}
-                      </p>
+                    <td colSpan={6} className="p-0">
+                      <div className="relative overflow-hidden py-16 text-center text-muted-foreground px-4">
+                        <SidebarWaveBackdrop className="h-28 opacity-45 dark:opacity-25" />
+                        <div className="relative z-10">
+                          <FileText className="mx-auto h-8 w-8 opacity-40 mb-2" />
+                          <p className="text-xs font-semibold text-foreground">
+                            {t("admin.contracts.noContracts")}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                   </tr>
                 )}

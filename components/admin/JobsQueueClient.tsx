@@ -28,6 +28,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import FadeContent from "@/components/ui/fade-content";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { useLanguage } from "@/context/LanguageContext";
 
 export interface JobData {
@@ -464,11 +465,16 @@ export function JobsQueueClient({ initialJobs }: Props) {
 
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-16 text-center text-muted-foreground">
-                      <Briefcase className="mx-auto h-8 w-8 opacity-30 mb-2" />
-                      <p className="text-xs font-semibold text-foreground">
-                        {t("admin.jobs.noJobs")}
-                      </p>
+                    <td colSpan={6} className="p-0">
+                      <div className="relative overflow-hidden py-16 text-center text-muted-foreground px-4">
+                        <SidebarWaveBackdrop className="h-28 opacity-45 dark:opacity-25" />
+                        <div className="relative z-10">
+                          <Briefcase className="mx-auto h-8 w-8 opacity-40 mb-2" />
+                          <p className="text-xs font-semibold text-foreground">
+                            {t("admin.jobs.noJobs")}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                   </tr>
                 )}

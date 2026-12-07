@@ -3,6 +3,7 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 
 interface MetricCardProps {
   label: string;
@@ -25,7 +26,9 @@ export function MetricCard({
 }: MetricCardProps) {
   const { t } = useLanguage();
   return (
-    <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[#151F32] p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:border-black/[0.1] dark:hover:border-white/[0.12] transition-all flex flex-col justify-between">
+    <div className="relative overflow-hidden rounded-[12px] border border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[#151F32] p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:border-black/[0.1] dark:hover:border-white/[0.12] transition-all flex flex-col justify-between">
+      <SidebarWaveBackdrop className="h-20 opacity-40 dark:opacity-25" />
+      <div className="relative z-10 flex flex-col justify-between flex-1">
       {/* Top row: label */}
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -68,6 +71,7 @@ export function MetricCard({
           {t("adminExtra.metric.platformMetric")}
         </div>
       )}
+      </div>
     </div>
   );
 }

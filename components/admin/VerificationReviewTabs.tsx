@@ -21,6 +21,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import FadeContent from "@/components/ui/fade-content";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { WorkerReviewDrawer, WorkerQueueItem } from "./dashboard/WorkerReviewDrawer";
 
 type WorkerRow = {
@@ -525,8 +526,13 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
                 })}
                 {paginatedWorkers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-xs text-muted-foreground">
-                      No artisan identity submissions found matching current filters.
+                    <td colSpan={5} className="p-0">
+                      <div className="relative overflow-hidden px-4 py-14 text-center text-xs text-muted-foreground">
+                        <SidebarWaveBackdrop variant="brand" className="h-28 opacity-50 dark:opacity-28" />
+                        <span className="relative z-10 font-medium text-foreground">
+                          No artisan identity submissions found matching current filters.
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -623,8 +629,13 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
                 })}
                 {paginatedClients.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-xs text-muted-foreground">
-                      No client identity submissions found matching current filters.
+                    <td colSpan={5} className="p-0">
+                      <div className="relative overflow-hidden px-4 py-14 text-center text-xs text-muted-foreground">
+                        <SidebarWaveBackdrop variant="brand" className="h-28 opacity-50 dark:opacity-28" />
+                        <span className="relative z-10 font-medium text-foreground">
+                          No client identity submissions found matching current filters.
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 )}

@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { Scale, ChevronRight, Clock, CheckCircle2, ShieldAlert, Search, X, Gavel } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "../SidebarWaveBackdrop";
 
 interface AppealItem {
   id: string;
@@ -268,12 +269,17 @@ export function AdminAppealsClient({
 
               {filteredAppeals.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center">
-                    <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto opacity-70 mb-2" />
-                    <p className="text-xs font-semibold text-foreground">{t("admin.appeals.noAppeals")}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      {t("adminExtra.appeals.emptySub")}
-                    </p>
+                  <td colSpan={6} className="p-0">
+                    <div className="relative overflow-hidden py-16 text-center px-4">
+                      <SidebarWaveBackdrop variant="brand" className="h-28 opacity-50 dark:opacity-28" />
+                      <div className="relative z-10">
+                        <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto opacity-80 mb-2" />
+                        <p className="text-xs font-semibold text-foreground">{t("admin.appeals.noAppeals")}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          {t("adminExtra.appeals.emptySub")}
+                        </p>
+                      </div>
+                    </div>
                   </td>
                 </tr>
               )}
@@ -302,8 +308,9 @@ export function AdminAppealsClient({
         </div>
 
         {escalatedDisputes.length + escalatedSupportTickets.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
-            {t("adminExtra.appeals.noEscalated")}
+          <div className="relative overflow-hidden rounded-xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+            <SidebarWaveBackdrop className="h-24 opacity-45 dark:opacity-25" />
+            <span className="relative z-10">{t("adminExtra.appeals.noEscalated")}</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

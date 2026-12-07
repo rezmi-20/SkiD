@@ -7,6 +7,7 @@ import { useState, useEffect, useTransition } from "react";
 import { toggleWorkerVerification } from "@/lib/actions/admin";
 import { authClient } from "@/lib/auth/client";
 import { useFeedback } from "@/components/ui/feedback";
+import { SidebarWaveBackdrop } from "@/components/admin/SidebarWaveBackdrop";
 
 interface AdminDashboardContentProps {
   adminName: string;
@@ -107,6 +108,10 @@ export default function AdminDashboardContent({
             transition={{ delay: i * 0.1 }}
             className="bg-surface-container-lowest border border-surface-container-highest/50 p-6 rounded-[2rem] shadow-sm group hover:border-primary/30 transition-all relative overflow-hidden"
           >
+             <SidebarWaveBackdrop
+               variant={i % 2 === 1 ? "brand" : "admin"}
+               className="h-16 opacity-35 dark:opacity-20"
+             />
              <div className={`absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity ${kpi.color}`}>
                 <span className="material-symbols-outlined text-[48px]">{kpi.icon}</span>
              </div>
@@ -223,13 +228,16 @@ export default function AdminDashboardContent({
                     </table>
                   </div>
                ) : (
-                  <div className="py-24 text-center space-y-4">
-                     <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mx-auto">
-                        <span className="material-symbols-outlined text-primary text-[40px] animate-pulse">verified</span>
-                     </div>
-                     <div className="space-y-1">
-                        <p className="text-sm font-black text-on-surface uppercase tracking-widest">{t("admin.dashboard.queueClear" as any)}</p>
-                        <p className="text-xs text-on-surface-variant">{t("admin.dashboard.queueClearDesc" as any)}</p>
+                  <div className="relative overflow-hidden py-24 text-center">
+                     <SidebarWaveBackdrop variant="brand" className="h-32 opacity-50 dark:opacity-30" />
+                     <div className="relative z-10 space-y-4">
+                       <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mx-auto">
+                          <span className="material-symbols-outlined text-primary text-[40px] animate-pulse">verified</span>
+                       </div>
+                       <div className="space-y-1">
+                          <p className="text-sm font-black text-on-surface uppercase tracking-widest">{t("admin.dashboard.queueClear" as any)}</p>
+                          <p className="text-xs text-on-surface-variant">{t("admin.dashboard.queueClearDesc" as any)}</p>
+                       </div>
                      </div>
                   </div>
                )}

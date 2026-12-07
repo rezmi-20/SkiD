@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { LifeBuoy, Search, X, Paperclip, ChevronRight, CheckCircle2, Clock, ShieldAlert, User, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SidebarWaveBackdrop } from "../SidebarWaveBackdrop";
 
 interface SupportTicket {
   id: string;
@@ -284,20 +285,25 @@ export function AdminSupportQueueClient({ initialTickets }: Props) {
 
               {filteredTickets.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-muted-foreground">
-                    <LifeBuoy className="mx-auto h-8 w-8 opacity-30 mb-2" />
-                    <p className="text-xs font-semibold text-foreground">
-                      {t("admin.support.noTickets")}
-                    </p>
-                    {search && (
-                      <button
-                        type="button"
-                        onClick={() => setSearch("")}
-                        className="mt-2 text-xs text-accent hover:underline cursor-pointer"
-                      >
-                        {t("adminExtra.common.clearSearchFilter")}
-                      </button>
-                    )}
+                  <td colSpan={7} className="p-0">
+                    <div className="relative overflow-hidden py-16 text-center text-muted-foreground px-4">
+                      <SidebarWaveBackdrop className="h-28 opacity-45 dark:opacity-25" />
+                      <div className="relative z-10">
+                        <LifeBuoy className="mx-auto h-8 w-8 opacity-40 mb-2" />
+                        <p className="text-xs font-semibold text-foreground">
+                          {t("admin.support.noTickets")}
+                        </p>
+                        {search && (
+                          <button
+                            type="button"
+                            onClick={() => setSearch("")}
+                            className="mt-2 text-xs text-accent hover:underline cursor-pointer"
+                          >
+                            {t("adminExtra.common.clearSearchFilter")}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </td>
                 </tr>
               )}

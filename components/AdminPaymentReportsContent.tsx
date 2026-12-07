@@ -28,6 +28,7 @@ import type { AdminPaymentReport, AdminPaymentReportRow } from "@/lib/actions/ad
 import FadeContent from "@/components/ui/fade-content";
 import { useLanguage } from "@/context/LanguageContext";
 import { PaymentDetailDrawer } from "./admin/payments/PaymentDetailDrawer";
+import { SidebarWaveBackdrop } from "./admin/SidebarWaveBackdrop";
 
 function formatMoney(value: number) {
   return `ETB ${Math.round(value).toLocaleString()}`;
@@ -360,20 +361,25 @@ export default function AdminPaymentReportsContent({ report }: { report: AdminPa
 
               {filteredPayments.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-muted-foreground">
-                    <CreditCard className="mx-auto h-8 w-8 opacity-30 mb-2" />
-                    <p className="text-xs font-semibold text-foreground">
-                      {t("admin.payments.noPayments")}
-                    </p>
-                    {search && (
-                      <button
-                        type="button"
-                        onClick={() => setSearch("")}
-                        className="mt-2 text-xs text-accent hover:underline cursor-pointer"
-                      >
-                        {t("adminExtra.common.clearSearchFilter")}
-                      </button>
-                    )}
+                  <td colSpan={7} className="p-0">
+                    <div className="relative overflow-hidden py-16 text-center text-muted-foreground px-4">
+                      <SidebarWaveBackdrop className="h-28 opacity-45 dark:opacity-25" />
+                      <div className="relative z-10">
+                        <CreditCard className="mx-auto h-8 w-8 opacity-40 mb-2" />
+                        <p className="text-xs font-semibold text-foreground">
+                          {t("admin.payments.noPayments")}
+                        </p>
+                        {search && (
+                          <button
+                            type="button"
+                            onClick={() => setSearch("")}
+                            className="mt-2 text-xs text-accent hover:underline cursor-pointer"
+                          >
+                            {t("adminExtra.common.clearSearchFilter")}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </td>
                 </tr>
               )}

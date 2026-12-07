@@ -17,6 +17,7 @@ import { toggleWorkerVerification } from "@/lib/actions/admin";
 import { useFeedback } from "@/components/ui/feedback";
 import { useLanguage } from "@/context/LanguageContext";
 import { CopyBadge } from "../ui/CopyBadge";
+import { SidebarWaveBackdrop } from "../SidebarWaveBackdrop";
 
 interface PendingFaydaQueueTableProps {
   workers: WorkerQueueItem[];
@@ -193,18 +194,21 @@ export function PendingFaydaQueueTable({
 
         {/* Unified Table Content */}
         {filteredWorkers.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center text-center px-4">
-            <div className="w-10 h-10 rounded-full bg-accent/10 text-accent flex items-center justify-center mb-3">
-              <ShieldCheck className="w-5 h-5" />
+          <div className="relative overflow-hidden rounded-xl border border-border/70 bg-secondary/20 py-14 flex flex-col items-center justify-center text-center px-4">
+            <SidebarWaveBackdrop variant="brand" className="h-32 opacity-60 dark:opacity-35" />
+            <div className="relative z-10 flex flex-col items-center">
+              <div className="w-10 h-10 rounded-full bg-accent/15 border border-accent/25 text-accent flex items-center justify-center mb-3 shadow-xs">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <h4 className="text-sm font-semibold text-foreground">
+                {searchQuery ? t("adminExtra.queue.noneMatching") : t("adminExtra.queue.allVerified")}
+              </h4>
+              <p className="text-xs text-muted-foreground max-w-sm mt-1">
+                {searchQuery
+                  ? t("adminExtra.queue.tryDifferentSearch")
+                  : t("adminExtra.queue.noPendingQueue")}
+              </p>
             </div>
-            <h4 className="text-sm font-semibold text-foreground">
-              {searchQuery ? t("adminExtra.queue.noneMatching") : t("adminExtra.queue.allVerified")}
-            </h4>
-            <p className="text-xs text-muted-foreground max-w-sm mt-1">
-              {searchQuery
-                ? t("adminExtra.queue.tryDifferentSearch")
-                : t("adminExtra.queue.noPendingQueue")}
-            </p>
           </div>
         ) : (
           <div className="overflow-x-auto no-scrollbar">

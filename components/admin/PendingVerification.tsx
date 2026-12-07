@@ -8,6 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { toggleWorkerVerification } from "@/lib/actions/admin";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
 import { useFeedback } from "@/components/ui/feedback";
+import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 
 interface Worker {
   user_id: string;
@@ -91,16 +92,19 @@ export function PendingVerification({
     <div className="w-full">
       {/* Empty State */}
       {visibleWorkers.length === 0 ? (
-        <div className="py-10 flex flex-col items-center justify-center text-center gap-2">
-          <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-            <ShieldCheck className="w-5 h-5" />
+        <div className="relative overflow-hidden rounded-xl border border-border/60 bg-secondary/20 py-12 px-4 flex flex-col items-center justify-center text-center">
+          <SidebarWaveBackdrop variant="brand" className="h-28 opacity-55 dark:opacity-30" />
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <p className="text-xs font-semibold text-foreground">
+              {t("admin.pendingVerif.empty" as any) || "All Workers Verified"}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {t("admin.verification.noPending" as any) || "No pending submissions in the queue."}
+            </p>
           </div>
-          <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-            {t("admin.pendingVerif.empty" as any) || "All Workers Verified"}
-          </p>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">
-            {t("admin.verification.noPending" as any) || "No pending submissions in the queue."}
-          </p>
         </div>
       ) : (
         <div className="overflow-x-auto no-scrollbar">
