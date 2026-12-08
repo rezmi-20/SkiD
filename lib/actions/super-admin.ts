@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getClientIdentityColumns } from "@/lib/client-verification";
 import { getWorkerIdentityColumns } from "@/lib/worker-verification-server";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
+import { hardDeleteUserAcrossAuthAndApp } from "@/lib/auth/account-cleanup";
 import {
   assertCanModifyAdminAccount,
   requireAdminPermission,
@@ -447,8 +448,7 @@ export async function deleteUser(userId: string) {
         (SELECT COUNT(*)::int FROM ratings WHERE rater_id = ${userId} OR rated_id = ${userId}) AS ratings,
         (SELECT COUNT(*)::int FROM conversations WHERE client_id = ${userId} OR worker_id = ${userId}) AS conversations,
         (SELECT COUNT(*)::int FROM messages WHERE sender_id = ${userId}) AS messages,
-        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes,
-        (SELECT COUNT(*)::int FROM audit_logs WHERE user_id = ${userId}) AS audit_history
+        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes
     `;
     const blockers = blockerRows[0] || {};
     const blockingLabels = Object.entries(blockers)
@@ -462,18 +462,10 @@ export async function deleteUser(userId: string) {
       };
     }
 
-    await sql.transaction([
-      sql`DELETE FROM community_comments WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
-      sql`DELETE FROM community_likes WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
-      sql`DELETE FROM community_flags WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
-      sql`DELETE FROM community_comments WHERE user_id = ${userId}`,
-      sql`DELETE FROM community_likes WHERE user_id = ${userId}`,
-      sql`DELETE FROM community_flags WHERE user_id = ${userId}`,
-      sql`DELETE FROM community_posts WHERE user_id = ${userId}`,
-      sql`DELETE FROM saved_workers WHERE client_id = ${userId} OR worker_id = ${userId}`,
-      sql`UPDATE disputes SET admin_id = NULL WHERE admin_id = ${userId}`,
-      sql`DELETE FROM users WHERE id = ${userId}`,
-    ]);
+    await hardDeleteUserAcrossAuthAndApp({
+      userId,
+      email: targetRows[0].email,
+    });
 
     await writeAdminAudit(admin.id, "admin_user_deleted", {
       targetUserId: userId,
@@ -483,6 +475,7 @@ export async function deleteUser(userId: string) {
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/dashboard");
+    revalidatePath("/admin/clients");
     revalidatePath("/admin/workers");
     revalidatePath("/admin/verify");
     return { success: true };

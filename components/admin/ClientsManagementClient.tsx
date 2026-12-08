@@ -24,13 +24,14 @@ import {
   Eye,
   CheckCircle2,
   Clock,
+  Trash2,
 } from "lucide-react";
 import { LiquidWaveGauge } from "./charts/LiquidWaveGauge";
 import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { useLanguage } from "@/context/LanguageContext";
 import { toClientDisplayStatus } from "@/lib/client-verification-shared";
 import { sendClientVerificationReminder } from "@/lib/client-verification-reminders";
-import { setSuspendedStatus } from "@/lib/actions/super-admin";
+import { deleteUser, setSuspendedStatus } from "@/lib/actions/super-admin";
 import FadeContent from "@/components/ui/fade-content";
 import { ClientDetailDrawer, ClientDrawerItem } from "./clients/ClientDetailDrawer";
 import { useFeedback } from "@/components/ui/feedback";
@@ -195,6 +196,36 @@ export function ClientsManagementClient({
         return;
       }
       setMessage(result.error || t("adminExtra.users.suspendFailToast"));
+    });
+  };
+
+  const handleDelete = async (client: ClientData) => {
+    const confirmed = await confirmDialog({
+      title: `Delete ${client.fullName}?`,
+      description:
+        "This permanently removes this client's profile, login account, and verification records. Accounts with jobs, contracts, ratings, or messages cannot be deleted.",
+      confirmLabel: "Delete Account",
+      variant: "danger",
+    });
+    if (!confirmed) {
+      return;
+    }
+    setMessage(null);
+    startTransition(async () => {
+      const result = await deleteUser(client.userId);
+      if (result.success) {
+        setClients((prev) => prev.filter((c) => c.userId !== client.userId));
+        if (drawerClient?.userId === client.userId) {
+          setIsDrawerOpen(false);
+          setDrawerClient(null);
+        }
+        toast.success(t("adminExtra.users.deletedToast"));
+        router.refresh();
+        return;
+      }
+      const errMsg = result.error || t("adminExtra.users.deleteFailToast");
+      setMessage(errMsg);
+      toast.error(errMsg);
     });
   };
 
@@ -537,6 +568,18 @@ export function ClientsManagementClient({
                         <UserCheck className="w-3.5 h-3.5" />
                       </button>
                     )}
+
+                    {canSuspendAccount && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(client)}
+                        disabled={isPending}
+                        title="Delete client account"
+                        className="p-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -630,6 +673,18 @@ export function ClientsManagementClient({
                               <User className="h-3 w-3" />
                               <span>{t("adminExtra.common.profile")}</span>
                             </Link>
+                          )}
+
+                          {canSuspendAccount && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(client)}
+                              disabled={isPending}
+                              title="Delete client account"
+                              className="p-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           )}
                         </div>
                       </td>

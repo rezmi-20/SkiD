@@ -24,12 +24,14 @@ import {
   Trophy,
   TrendingUp,
   Star,
+  Trash2,
 } from "lucide-react";
 import { UnifiedBarSplineChart } from "@/components/charts/UnifiedTrendChart";
 import { useLanguage } from "@/context/LanguageContext";
 import FadeContent from "@/components/ui/fade-content";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
 import { sendWorkerVerificationReminder } from "@/lib/worker-verification-reminders";
+import { deleteUser } from "@/lib/actions/super-admin";
 import { WorkerReviewDrawer, WorkerQueueItem } from "./dashboard/WorkerReviewDrawer";
 import { useFeedback } from "@/components/ui/feedback";
 
@@ -72,15 +74,17 @@ interface Props {
     canApprove: boolean;
     canReject: boolean;
   };
+  canDeleteAccount?: boolean;
 }
 
 export function WorkersManagementClient({
   initialWorkers,
   topPerformers = [],
   verificationCapabilities,
+  canDeleteAccount = false,
 }: Props) {
   const { t } = useLanguage();
-  const { toast } = useFeedback();
+  const { confirmDialog, toast } = useFeedback();
   const router = useRouter();
   const [workers, setWorkers] = useState<WorkerData[]>(initialWorkers);
   const [search, setSearch] = useState("");
@@ -117,6 +121,32 @@ export function WorkersManagementClient({
         router.refresh();
       } else {
         toast.error(result.error || "Failed to send reminder.");
+      }
+    });
+  };
+
+  const handleDeleteWorker = async (worker: WorkerData) => {
+    const confirmed = await confirmDialog({
+      title: `Delete ${worker.fullName}?`,
+      description:
+        "This permanently removes this worker's profile, login account, and uploaded certificates. Accounts with jobs, contracts, ratings, or messages cannot be deleted.",
+      confirmLabel: "Delete Account",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    startReminderTransition(async () => {
+      const result = await deleteUser(worker.userId);
+      if (result.success) {
+        setWorkers((prev) => prev.filter((w) => w.userId !== worker.userId));
+        if (drawerWorker?.user_id === worker.userId) {
+          setIsDrawerOpen(false);
+          setDrawerWorker(null);
+        }
+        toast.success(t("adminExtra.users.deletedToast"));
+        router.refresh();
+      } else {
+        toast.error(result.error || t("adminExtra.users.deleteFailToast"));
       }
     });
   };
@@ -430,6 +460,18 @@ export function WorkersManagementClient({
                         +251 {worker.phone}
                       </span>
                     )}
+
+                    {canDeleteAccount && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteWorker(worker)}
+                        disabled={isReminderPending}
+                        title="Delete worker account"
+                        className="p-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -527,6 +569,18 @@ export function WorkersManagementClient({
                             <User className="h-3 w-3" />
                             <span>{t("adminExtra.common.profile")}</span>
                           </Link>
+
+                          {canDeleteAccount && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteWorker(worker)}
+                              disabled={isReminderPending}
+                              title="Delete worker account"
+                              className="p-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

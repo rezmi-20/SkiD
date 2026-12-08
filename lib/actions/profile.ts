@@ -13,9 +13,9 @@ import { detectFileType } from "@/lib/file-signatures";
 
 const optionalText = (max: number) => z.string().max(max).optional();
 const profileUpdateSchema = z.object({
-  fullName: z.string().trim().min(2).max(120).optional(),
+  fullName: z.union([z.literal(""), z.string().trim().min(2).max(120)]).optional(),
   email: z.union([z.literal(""), z.string().trim().email().max(254)]).optional(),
-  phone: z.string().trim().regex(/^\+?[0-9\-() ]{9,20}$/).optional(),
+  phone: z.union([z.literal(""), z.string().trim().regex(/^\+?[0-9\-() ]{9,20}$/)]).optional(),
   faydaFinNumber: z.union([z.literal(""), z.string().regex(/^\d{12}$/)]).optional(),
   fin: z.union([z.literal(""), z.string().regex(/^\d{12}$/)]).optional(),
   faydaDocDataUrl: z.string().max(7_000_000).optional(),
@@ -24,7 +24,7 @@ const profileUpdateSchema = z.object({
   bio: optionalText(5000),
   skills: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
   gender: optionalText(40),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dateOfBirth: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional(),
   district: optionalText(120),
   hourlyRate: z.number().finite().min(0).max(10_000_000).optional(),
   avatarUrl: z.string().max(7_000_000).optional(),
@@ -210,7 +210,7 @@ export async function updateProfile(input: unknown) {
           bio = ${data.bio},
           skills = ${data.skills},
           gender = ${data.gender},
-          date_of_birth = ${data.dateOfBirth},
+          date_of_birth = ${data.dateOfBirth ? new Date(data.dateOfBirth) : null},
           district = ${data.district},
           hourly_rate = ${data.hourlyRate},
           fin_encrypted = COALESCE(${protectedFin?.finEncrypted ?? null}, fin_encrypted),
@@ -274,6 +274,10 @@ export async function updateProfile(input: unknown) {
 
     revalidatePath(`/${targetRole}/profile`);
     revalidatePath(`/${targetRole}/profile/settings`);
+    if (targetRole === "client" && protectedFin) {
+      revalidatePath("/client/contract-setup");
+      revalidatePath("/client/contracts");
+    }
     return { success: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
@@ -289,6 +293,106 @@ export async function updateProfile(input: unknown) {
       };
     }
     return { success: false, error: "Failed to update profile" };
+  }
+}
+
+export async function submitClientIdentityVerification(input: {
+  faydaFinNumber: string;
+  faydaDocDataUrl: string;
+}) {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "client") {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  const targetUserId = session.user.id;
+  const normalizedFin = validateFin(input?.faydaFinNumber);
+  if (!normalizedFin) {
+    return { success: false, error: "FIN must be exactly 12 digits." };
+  }
+
+  const docValidation = validateClientIdentityDocument(input?.faydaDocDataUrl);
+  if (!docValidation.ok) {
+    return { success: false, error: docValidation.error };
+  }
+
+  try {
+    const clientIdentity = await getClientIdentityStatus(targetUserId);
+    const currentStatus = clientIdentity.status;
+    if (currentStatus === "pending") {
+      return { success: false, error: "A verification request is already pending." };
+    }
+    if (currentStatus === "approved") {
+      return { success: false, error: "Your Fayda identity is already verified." };
+    }
+    if (currentStatus === "suspended") {
+      return { success: false, error: "This account cannot submit Fayda verification while identity access is restricted." };
+    }
+
+    const clientColumns = await getClientIdentityColumns();
+    const protectedFin = protectFin(normalizedFin, targetUserId, "profile");
+    const protectedDoc = protectFaydaDocument(input.faydaDocDataUrl, targetUserId, "client");
+
+    if (clientColumns.has("verification_status")) {
+      await sql`
+        UPDATE client_profiles
+        SET fin_encrypted = ${protectedFin.finEncrypted},
+            fin_encryption_key_id = ${protectedFin.finEncryptionKeyId},
+            fin_fingerprint = ${protectedFin.finFingerprint},
+            fin_last4 = ${protectedFin.finLast4},
+            fayda_doc_url = ${protectedDoc},
+            verification_status = 'pending',
+            is_verified = false
+        WHERE user_id = ${targetUserId}
+      `;
+    } else {
+      await sql`
+        UPDATE client_profiles
+        SET fin_encrypted = ${protectedFin.finEncrypted},
+            fin_encryption_key_id = ${protectedFin.finEncryptionKeyId},
+            fin_fingerprint = ${protectedFin.finFingerprint},
+            fin_last4 = ${protectedFin.finLast4},
+            fayda_doc_url = ${protectedDoc},
+            is_verified = false
+        WHERE user_id = ${targetUserId}
+      `;
+    }
+
+    await recordVerificationSubmission("client", targetUserId, protectedDoc, protectedFin.finLast4);
+    await sql`
+      INSERT INTO audit_logs (user_id, action, details)
+      VALUES (
+        ${targetUserId},
+        'client_verification_submitted',
+        ${JSON.stringify({
+          userId: targetUserId,
+          oldStatus: currentStatus,
+          newStatus: "pending",
+          source: "contract_gate",
+          timestamp: new Date().toISOString(),
+        })}
+      )
+    `.catch(() => undefined);
+
+    revalidatePath("/client/contract-setup");
+    revalidatePath("/client/contracts");
+    revalidatePath("/client/profile");
+    revalidatePath("/client/profile/settings");
+    return { success: true, maskedFin: maskFinLast4(protectedFin.finLast4) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("[SUBMIT_CLIENT_VERIFICATION_ERROR]", message);
+    if (
+      message.includes("FIN encryption key is not configured") ||
+      message.includes("FIN_HMAC_KEY is not configured") ||
+      message.includes("FIN_ENCRYPTION_KEY")
+    ) {
+      return {
+        success: false,
+        error: "Fayda verification security keys are not configured for this environment.",
+      };
+    }
+    return { success: false, error: "Failed to submit Fayda verification. Please try again." };
   }
 }
 

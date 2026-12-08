@@ -29,6 +29,7 @@ export default async function WorkersPage() {
     canApprove: hasAdminPermission(admin, "verification.approve"),
     canReject: hasAdminPermission(admin, "verification.reject"),
   };
+  const canDeleteAccount = hasAdminPermission(admin, "admin_accounts.suspend");
 
   // Fetch all workers with users info and performance stats in parallel
   const [workersData, topArtisansRaw] = await Promise.all([
@@ -141,6 +142,7 @@ export default async function WorkersPage() {
       initialWorkers={formattedWorkers}
       topPerformers={formattedTopPerformers}
       verificationCapabilities={verificationCapabilities}
+      canDeleteAccount={canDeleteAccount}
     />
   );
 }

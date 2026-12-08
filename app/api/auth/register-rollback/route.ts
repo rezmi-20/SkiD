@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
+
+const rollbackSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1),
+  neonUserId: z.string().uuid().optional(),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => null);
+    const parsed = rollbackSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid rollback request." }, { status: 400 });
+    }
+
+    const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    const session = await auth();
+    let authorized = Boolean(
+      session?.user?.email && session.user.email.trim().toLowerCase() === normalizedEmail
+    );
+
+    if (!authorized && process.env.NEON_AUTH_BASE_URL) {
+      const origin =
+        req.nextUrl.origin ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+      const verifyRes = await fetch(`${process.env.NEON_AUTH_BASE_URL}/sign-in/email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: origin,
+        },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          password: parsed.data.password,
+        }),
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null);
+      if (verifyRes && (verifyRes.ok || verifyRes.status === 403)) {
+        authorized = true;
+      }
+    }
+
+    if (!authorized) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const purged = await purgeIncompleteNeonAuthUser({
+      userId: parsed.data.neonUserId,
+      email: normalizedEmail,
+    });
+
+    return NextResponse.json({ purged });
+  } catch (error) {
+    console.error("[REGISTER_ROLLBACK_ERROR]", error instanceof Error ? error.message : "UnknownError");
+    return NextResponse.json({ error: "Rollback failed" }, { status: 500 });
+  }
+}

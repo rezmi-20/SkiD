@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { completeContractSetup } from "@/lib/actions/contract-setup";
+import { submitClientIdentityVerification } from "@/lib/actions/profile";
+import { prepareFaydaDocumentUpload } from "@/lib/fayda-client-upload";
 import {
   RiCheckDoubleLine,
   RiLock2Fill,
@@ -13,7 +15,13 @@ import {
   RiCheckboxCircleFill,
   RiKeyLine,
   RiPencilLine,
-  RiArrowRightLine
+  RiArrowRightLine,
+  RiEyeLine,
+  RiEyeOffLine,
+  RiUploadCloud2Line,
+  RiTimeLine,
+  RiAlertLine,
+  RiRefreshLine,
 } from "@remixicon/react";
 
 /* ── draw-svg Skill: Digital Biometric Contract Seal ── */
@@ -43,13 +51,37 @@ interface Props {
   completed: boolean;
   completedAt?: string | null;
   returnTo?: string;
+  identityStatus?: string;
+  identityReason?: string | null;
+  maskedFin?: string | null;
 }
 
-export default function ContractSetupContent({ role, completed, completedAt, returnTo }: Props) {
+export default function ContractSetupContent({
+  role,
+  completed,
+  completedAt,
+  returnTo,
+  identityStatus = "approved",
+  identityReason,
+  maskedFin,
+}: Props) {
   const { t, dateLocale } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const effectiveReturnTo = returnTo || searchParams.get("returnTo") || null;
+
+  const [clientIdentityStatus, setClientIdentityStatus] = useState(
+    role === "client" ? identityStatus : "approved"
+  );
+  const [clientMaskedFin, setClientMaskedFin] = useState<string | null>(maskedFin ?? null);
+  const [finNumber, setFinNumber] = useState("");
+  const [showFin, setShowFin] = useState(false);
+  const [faydaDocDataUrl, setFaydaDocDataUrl] = useState("");
+  const [faydaDocName, setFaydaDocName] = useState("");
+  const [preparingDoc, setPreparingDoc] = useState(false);
+  const [identitySubmitting, setIdentitySubmitting] = useState(false);
+  const [identityError, setIdentityError] = useState("");
+  const [identitySubmittedMsg, setIdentitySubmittedMsg] = useState("");
 
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [acceptedSignatureUse, setAcceptedSignatureUse] = useState(false);
@@ -58,6 +90,62 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(completed);
+
+  const clientNeedsIdentityStep = role === "client" && clientIdentityStatus !== "approved";
+
+  const handleFaydaFileChange = async (file: File | null) => {
+    if (!file) return;
+    setIdentityError("");
+    setPreparingDoc(true);
+    try {
+      const prepared = await prepareFaydaDocumentUpload(file);
+      if (!prepared.ok) {
+        setIdentityError(prepared.error);
+        return;
+      }
+      setFaydaDocDataUrl(prepared.dataUrl);
+      setFaydaDocName(prepared.fileName);
+    } finally {
+      setPreparingDoc(false);
+    }
+  };
+
+  const handleIdentitySubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIdentityError("");
+    setIdentitySubmittedMsg("");
+
+    if (!/^\d{12}$/.test(finNumber)) {
+      setIdentityError(t("settings.errFinDigits"));
+      return;
+    }
+    if (!faydaDocDataUrl) {
+      setIdentityError(t("settings.errVerificationBoth"));
+      return;
+    }
+
+    setIdentitySubmitting(true);
+    try {
+      const res = await submitClientIdentityVerification({
+        faydaFinNumber: finNumber,
+        faydaDocDataUrl,
+      });
+      if (!res.success) {
+        setIdentityError(res.error || t("settings.errVerificationSubmit"));
+        return;
+      }
+      setClientIdentityStatus("pending");
+      if ("maskedFin" in res && res.maskedFin) {
+        setClientMaskedFin(res.maskedFin);
+      }
+      setIdentitySubmittedMsg("Your Fayda identity document was submitted for admin verification.");
+      router.refresh();
+    } catch {
+      setIdentityError(t("settings.errUnexpected"));
+    } finally {
+      setIdentitySubmitting(false);
+    }
+  };
 
   const dashboardHref = role === "worker" ? "/worker/dashboard" : "/client/dashboard";
   const backHref = effectiveReturnTo || dashboardHref;
@@ -127,6 +215,213 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
 
         <ContractBiometricSealSvg className="w-10 h-10 shrink-0 hidden sm:block" />
       </header>
+
+      {/* ── Client 2-Step Verification -> Contract PIN Progress ── */}
+      {role === "client" && (
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div
+            className={`rounded-2xl border p-4 flex items-center gap-3 ${
+              clientIdentityStatus === "approved"
+                ? "border-emerald-500/30 bg-emerald-500/10"
+                : "border-emerald-500/40 bg-background-primary-default shadow-xs"
+            }`}
+          >
+            <div
+              className={`size-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                clientIdentityStatus === "approved"
+                  ? "bg-emerald-500 text-white"
+                  : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              }`}
+            >
+              {clientIdentityStatus === "approved" ? <RiCheckDoubleLine className="size-4" /> : "1"}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">Step 1</p>
+              <p className="text-xs font-bold text-text-primary truncate">{t("settings.faydaVerification")}</p>
+            </div>
+          </div>
+
+          <div
+            className={`rounded-2xl border p-4 flex items-center gap-3 ${
+              clientNeedsIdentityStep
+                ? "border-border-button-default bg-background-secondary-default/60 opacity-75"
+                : success
+                  ? "border-emerald-500/30 bg-emerald-500/10"
+                  : "border-emerald-500/40 bg-background-primary-default shadow-xs"
+            }`}
+          >
+            <div
+              className={`size-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                success
+                  ? "bg-emerald-500 text-white"
+                  : clientNeedsIdentityStep
+                    ? "bg-background-tertiary-default text-text-tertiary"
+                    : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              }`}
+            >
+              {success ? <RiCheckDoubleLine className="size-4" /> : "2"}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">Step 2</p>
+              <p className="text-xs font-bold text-text-primary truncate">{t("contractSetup.title")}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── Client Step 1: Inline Fayda Verification Gate ── */}
+      {clientNeedsIdentityStep ? (
+        clientIdentityStatus === "pending" ? (
+          <section className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex items-start gap-4">
+              <div className="size-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <RiTimeLine className="size-6" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                  Step 1 of 2 &bull; Pending Approval
+                </p>
+                <h2 className="text-lg font-black text-text-primary tracking-tight">
+                  Fayda Identity Under Review
+                </h2>
+                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                  {identitySubmittedMsg || t("settings.pendingVerification")} Once an administrator approves your Fayda identity
+                  {clientMaskedFin ? ` (${clientMaskedFin})` : ""}, Contract PIN setup will unlock here automatically.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => router.refresh()}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-zinc-950 dark:bg-zinc-100 px-5 text-xs font-black uppercase tracking-wider text-white dark:text-zinc-950 transition hover:opacity-90 cursor-pointer"
+              >
+                <RiRefreshLine className="size-4" />
+                <span>Check Verification Status</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push(dashboardHref)}
+                className="inline-flex h-11 items-center justify-center rounded-full border border-border-button-default bg-background-primary-default px-5 text-xs font-black uppercase tracking-wider text-text-primary hover:bg-background-secondary-hover transition cursor-pointer"
+              >
+                {t("contractSetup.dashboardBtn")}
+              </button>
+            </div>
+          </section>
+        ) : clientIdentityStatus === "suspended" ? (
+          <section className="rounded-3xl border border-red-500/30 bg-red-500/10 p-6 sm:p-8 space-y-4">
+            <div className="flex items-start gap-3.5">
+              <RiAlertLine className="size-6 text-red-500 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h2 className="text-base font-black text-text-primary">Identity Access Restricted</h2>
+                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                  {identityReason || "Your account cannot create or sign contracts while identity verification is restricted. Please contact support."}
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <form
+            onSubmit={handleIdentitySubmit}
+            className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 sm:p-8 shadow-sm space-y-6"
+          >
+            <div className="space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                Step 1 of 2 &bull; Required Before Contracts
+              </p>
+              <h2 className="text-lg font-black text-text-primary tracking-tight">
+                {t("settings.faydaVerification")}
+              </h2>
+              <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                {t("settings.faydaVerificationDesc")}
+              </p>
+              {(clientIdentityStatus === "rejected" || clientIdentityStatus === "revoked") && (
+                <div className="mt-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-bold text-red-600 dark:text-red-400">
+                  {clientIdentityStatus === "revoked" ? t("settings.revoked") : t("settings.rejected")}
+                  {identityReason ? `: ${identityReason}` : " — please submit a clear Fayda ID document and your 12-digit FIN."}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
+                {t("settings.faydaFin")}
+              </label>
+              <div className="relative">
+                <input
+                  type={showFin ? "text" : "password"}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={12}
+                  required
+                  value={finNumber}
+                  onChange={(e) => {
+                    setIdentityError("");
+                    setFinNumber(e.target.value.replace(/\D/g, "").slice(0, 12));
+                  }}
+                  placeholder={t("verification.resubmit.fin_placeholder")}
+                  className="h-14 w-full rounded-2xl border border-border-button-default bg-background-secondary-default pl-4 pr-12 text-sm font-bold text-text-primary outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowFin((v) => !v)}
+                  aria-label={showFin ? t("settings.hideFin") : t("settings.showFin")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-xl text-text-secondary hover:text-text-primary cursor-pointer"
+                >
+                  {showFin ? <RiEyeOffLine className="size-4" /> : <RiEyeLine className="size-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] font-black uppercase tracking-wider text-text-tertiary">
+                {t("settings.uploadFaydaDoc")}
+              </label>
+              <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border-button-default bg-background-secondary-default px-4 py-4 text-center transition hover:border-emerald-500/50">
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  onChange={(e) => {
+                    void handleFaydaFileChange(e.target.files?.[0] || null);
+                    e.target.value = "";
+                  }}
+                />
+                <RiUploadCloud2Line className="size-5 text-emerald-500" />
+                <span className="text-xs font-bold text-text-primary">
+                  {preparingDoc ? "Preparing document..." : faydaDocName || t("settings.uploadFaydaDoc")}
+                </span>
+                <span className="text-[11px] text-text-tertiary">PNG, JPG, WEBP, or PDF</span>
+              </label>
+            </div>
+
+            {identityError && (
+              <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-bold text-red-600 dark:text-red-400">
+                {identityError}
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={identitySubmitting || preparingDoc}
+                className="flex h-13 sm:h-14 flex-1 items-center justify-center gap-2 rounded-full bg-[#134e27] hover:bg-[#1a6834] text-[#a4fe47] text-xs sm:text-sm font-black uppercase tracking-wider shadow-md disabled:opacity-50 transition active:scale-[0.98] cursor-pointer"
+              >
+                {identitySubmitting ? t("verification.resubmit.submitting") : t("settings.submitVerification")}
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push(dashboardHref)}
+                className="flex h-13 sm:h-14 sm:w-48 items-center justify-center rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover text-xs font-black uppercase tracking-wider transition cursor-pointer"
+              >
+                {t("contractSetup.dashboardBtn")}
+              </button>
+            </div>
+          </form>
+        )
+      ) : (
+        <>
 
       {/* ── Already Completed Banner ── */}
       {success && (
@@ -305,6 +600,8 @@ export default function ContractSetupContent({ role, completed, completedAt, ret
           )}
         </div>
       </form>
+        </>
+      )}
     </div>
   );
 }

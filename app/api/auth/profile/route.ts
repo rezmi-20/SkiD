@@ -10,6 +10,7 @@ import { createNotification } from "@/lib/actions/notifications";
 import { protectFaydaDocument, protectFin, revealFaydaDocument, validateFin } from "@/lib/fin-protection";
 import { getClientIdentityColumns, validateClientIdentityDocument } from "@/lib/client-verification";
 import { recordVerificationSubmission } from "@/lib/verification-operations";
+import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
 
 const passwordSchema = z
   .string()
@@ -35,6 +36,7 @@ const registerSchema = z.object({
   faydaFinNumber: z.string().optional(),
   bio: z.string().optional(),
   neonUserId: z.string().uuid().optional(),
+  rollbackOnFailure: z.boolean().optional(),
 });
 
 const MAX_CERTIFICATES = 5;
@@ -74,6 +76,20 @@ async function toDataUrl(file: File) {
 
 export async function POST(req: NextRequest) {
   let stage = "request_size_check";
+  let rollbackContext: { rollbackOnFailure: boolean; userId: string; email: string } | null = null;
+  const maybeRollbackFreshNeonAuth = async () => {
+    if (!rollbackContext?.rollbackOnFailure) return;
+    await purgeIncompleteNeonAuthUser({
+      userId: rollbackContext.userId,
+      email: rollbackContext.email,
+    }).catch((rollbackErr) => {
+      console.warn("[REGISTER_ROLLBACK_WARN]", rollbackErr instanceof Error ? rollbackErr.name : "UnknownError");
+    });
+  };
+  const failJson = async (body: Record<string, unknown>, status: number) => {
+    await maybeRollbackFreshNeonAuth();
+    return NextResponse.json(body, { status });
+  };
   try {
     const contentLength = Number(req.headers.get("content-length") || 0);
     if (contentLength > MAX_REGISTRATION_BODY_BYTES) {
@@ -124,10 +140,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, role, fullName, phone, neonUserId } = parsed.data;
+    const { email, role, fullName, phone, neonUserId, rollbackOnFailure } = parsed.data;
     stage = "authenticate_registration_user";
     let normalizedEmail = (email || "").trim().toLowerCase();
     let effectiveUserId = neonUserId || "";
+    rollbackContext = {
+      rollbackOnFailure: Boolean(rollbackOnFailure),
+      userId: effectiveUserId,
+      email: normalizedEmail,
+    };
 
     const session = await auth();
     if (session?.user?.id && session.user.id === neonUserId) {
@@ -242,24 +263,29 @@ export async function POST(req: NextRequest) {
 
       if (matchedNeonUser) {
         if (matchedNeonUser.email.trim().toLowerCase() !== normalizedEmail) {
-          return NextResponse.json({ error: "The registration email does not match the login account." }, { status: 403 });
+          return failJson({ error: "The registration email does not match the login account." }, 403);
         }
         if (matchedNeonUser.id !== neonUserId && !verifiedViaAuthApi) {
-          return NextResponse.json(
+          return failJson(
             { error: "An account with this email already exists. Please use its password or sign in." },
-            { status: 409 }
+            409
           );
         }
         effectiveUserId = matchedNeonUser.id;
         normalizedEmail = matchedNeonUser.email.trim().toLowerCase();
+        rollbackContext = {
+          rollbackOnFailure: Boolean(rollbackOnFailure),
+          userId: effectiveUserId,
+          email: normalizedEmail,
+        };
       } else if (isRecoveryPlaceholder || !verifiedViaAuthApi) {
-        return NextResponse.json(
+        return failJson(
           {
             error: verifiedViaAuthApi
               ? "Your login account is still finalizing. Please wait a second and try again."
               : "No matching login account found. Please restart registration.",
           },
-          { status: verifiedViaAuthApi ? 409 : 404 }
+          verifiedViaAuthApi ? 409 : 404
         );
       }
     }
@@ -267,7 +293,7 @@ export async function POST(req: NextRequest) {
     const phoneDigits = phone.replace(/\D/g, "");
     const normalizedPhone = phoneDigits.length === 10 && phoneDigits.startsWith("0") ? phoneDigits.slice(1) : phoneDigits;
     if (!/^\d{9}$/.test(normalizedPhone)) {
-      return NextResponse.json({ error: "Enter a valid 9-digit phone number without the +251 country code." }, { status: 400 });
+      return failJson({ error: "Enter a valid 9-digit phone number without the +251 country code." }, 400);
     }
 
     stage = "validate_registration_uploads";
@@ -276,36 +302,36 @@ export async function POST(req: NextRequest) {
     if (role === "worker") {
       const faydaDocUrl = parsed.data.faydaDocUrl;
       if (!faydaDocUrl) {
-        return NextResponse.json({ error: "A Fayda ID document is required for worker registration." }, { status: 400 });
+        return failJson({ error: "A Fayda ID document is required for worker registration." }, 400);
       }
       if (!isTrustedUploadReference(faydaDocUrl, { allowDataImage: true })) {
-        return NextResponse.json({ error: "Invalid Fayda document reference" }, { status: 400 });
+        return failJson({ error: "Invalid Fayda document reference" }, 400);
       }
       if (faydaDocUrl.startsWith("data:")) {
         const docValidation = validateClientIdentityDocument(faydaDocUrl);
         if (!docValidation.ok) {
-          return NextResponse.json({ error: docValidation.error }, { status: 400 });
+          return failJson({ error: docValidation.error }, 400);
         }
       }
       if (!validateFin(parsed.data.faydaFinNumber)) {
-        return NextResponse.json({ error: "Worker registration requires a 12-digit Fayda FIN." }, { status: 400 });
+        return failJson({ error: "Worker registration requires a 12-digit Fayda FIN." }, 400);
       }
       if (!profilePhoto || !PROFILE_PHOTO_MIME_TYPES.has(profilePhoto.type) || profilePhoto.size === 0 || profilePhoto.size > MAX_PROFILE_PHOTO_SIZE) {
-        return NextResponse.json({ error: "A valid profile photo under 250 KB is required." }, { status: 400 });
+        return failJson({ error: "A valid profile photo under 250 KB is required." }, 400);
       }
       if (detectFileType(Buffer.from(await profilePhoto.arrayBuffer())) !== profilePhoto.type) {
-        return NextResponse.json({ error: "Profile photo content does not match its declared format." }, { status: 400 });
+        return failJson({ error: "Profile photo content does not match its declared format." }, 400);
       }
       if (certificateFiles.length < 1 || certificateFiles.length > MAX_CERTIFICATES) {
-        return NextResponse.json({ error: "Upload between 1 and 5 learning certificates." }, { status: 400 });
+        return failJson({ error: "Upload between 1 and 5 learning certificates." }, 400);
       }
       let certificatesSize = 0;
       for (const file of certificateFiles) {
         if (!CERTIFICATE_MIME_TYPES.has(file.type) || file.size === 0 || file.size > MAX_CERTIFICATE_SIZE) {
-          return NextResponse.json({ error: "Each certificate must be a PDF, JPG, PNG, or WEBP file no larger than 1 MB." }, { status: 400 });
+          return failJson({ error: "Each certificate must be a PDF, JPG, PNG, or WEBP file no larger than 1 MB." }, 400);
         }
         if (detectFileType(Buffer.from(await file.arrayBuffer())) !== file.type) {
-          return NextResponse.json({ error: "A certificate's content does not match its declared format." }, { status: 400 });
+          return failJson({ error: "A certificate's content does not match its declared format." }, 400);
         }
         certificatesSize += file.size;
         certificateDataUrls.push({
@@ -316,7 +342,7 @@ export async function POST(req: NextRequest) {
         });
       }
       if (certificatesSize > MAX_CERTIFICATES_TOTAL) {
-        return NextResponse.json({ error: "All certificates together must be no larger than 2 MB." }, { status: 400 });
+        return failJson({ error: "All certificates together must be no larger than 2 MB." }, 400);
       }
       profilePhotoDataUrl = await toDataUrl(profilePhoto);
     }
@@ -333,28 +359,28 @@ export async function POST(req: NextRequest) {
       const avatarDataUrl = parsed.data.avatarDataUrl || "";
       const avatarMatch = avatarDataUrl.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/);
       if (!avatarMatch || avatarMatch[2].length > 341_336) {
-        return NextResponse.json({ error: "A JPG, PNG, or WEBP profile photo under 250 KB is required." }, { status: 400 });
+        return failJson({ error: "A JPG, PNG, or WEBP profile photo under 250 KB is required." }, 400);
       }
       const { faydaFinNumber, faydaDocDataUrl } = parsed.data;
       const hasFin = typeof faydaFinNumber === "string" && faydaFinNumber.trim().length > 0;
       const hasDoc = typeof faydaDocDataUrl === "string" && faydaDocDataUrl.trim().length > 0;
 
       if (hasFin !== hasDoc) {
-        return NextResponse.json(
+        return failJson(
           { error: "Submit both your 12-digit FIN and Fayda ID image together, or skip verification for now." },
-          { status: 400 }
+          400
         );
       }
 
       if (hasFin && hasDoc) {
         const normalizedFin = validateFin(faydaFinNumber);
         if (!normalizedFin) {
-          return NextResponse.json({ error: "FIN must be exactly 12 digits." }, { status: 400 });
+          return failJson({ error: "FIN must be exactly 12 digits." }, 400);
         }
 
         const docValidation = validateClientIdentityDocument(faydaDocDataUrl);
         if (!docValidation.ok) {
-          return NextResponse.json({ error: docValidation.error }, { status: 400 });
+          return failJson({ error: docValidation.error }, 400);
         }
 
         protectedClientFin = protectFin(normalizedFin, effectiveUserId, "profile");
@@ -366,7 +392,7 @@ export async function POST(req: NextRequest) {
       stage = "protect_worker_fin";
       const normalizedFin = validateFin(parsed.data.faydaFinNumber);
       if (!normalizedFin) {
-        return NextResponse.json({ error: "Worker registration requires a 12-digit Fayda FIN." }, { status: 400 });
+        return failJson({ error: "Worker registration requires a 12-digit Fayda FIN." }, 400);
       }
       protectedWorkerFin = protectFin(normalizedFin, effectiveUserId, "profile");
       protectedWorkerDocument = protectFaydaDocument(parsed.data.faydaDocUrl || "", effectiveUserId, "worker");
@@ -383,23 +409,27 @@ export async function POST(req: NextRequest) {
       ORDER BY (id = ${effectiveUserId}) DESC
       LIMIT 1
     `;
-    let userId: string;
+    let userId: string = effectiveUserId;
+    const shouldCreateUserRow = !existingUsers[0];
     if (existingUsers[0]) {
       if (existingUsers[0].id !== effectiveUserId || existingUsers[0].role !== role) {
-        return NextResponse.json({ error: "An account already exists with this email or phone number." }, { status: 409 });
+        return failJson({ error: "An account already exists with this email or phone number." }, 409);
       }
       userId = existingUsers[0].id;
     } else {
-      stage = "create_user_record";
-      const newUser = await sql`
-        INSERT INTO users (id, email, password_hash, role, phone)
-        VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
-        RETURNING id
+      const existingPhoneRows = await sql`
+        SELECT id
+        FROM users
+        WHERE phone = ${normalizedPhone}
+           OR phone = ${`0${normalizedPhone}`}
+        LIMIT 1
       `;
-      userId = newUser[0].id;
+      if (existingPhoneRows.length > 0) {
+        return failJson({ error: "An account already exists with this phone number." }, 409);
+      }
     }
 
-    // Insert role-specific profile
+    // Atomic all-or-nothing persistence across users + profile + certificates
     if (role === "worker") {
       stage = "save_worker_profile";
       const { dateOfBirth, gender, district, skills, faydaDocUrl, bio } = parsed.data;
@@ -407,7 +437,7 @@ export async function POST(req: NextRequest) {
       const sanitizedDistrict = district ? sanitizeText(district) : null;
 
       if (!profilePhotoDataUrl || certificateDataUrls.length === 0) {
-        return NextResponse.json({ error: "Worker profile photo and learning certificates are required." }, { status: 400 });
+        return failJson({ error: "Worker profile photo and learning certificates are required." }, 400);
       }
       const existingProfile = await sql`
         SELECT user_id, verification_status, is_verified, fin_fingerprint, fayda_doc_url
@@ -439,9 +469,9 @@ export async function POST(req: NextRequest) {
         (existingIdentity.verification_status === "approved" || existingIdentity.is_verified) &&
         !sameSubmittedIdentity
       ) {
-        return NextResponse.json(
+        return failJson(
           { error: "This worker identity is already verified. Contact support if your Fayda details need to be corrected." },
-          { status: 409 },
+          409,
         );
       }
       if (
@@ -453,54 +483,64 @@ export async function POST(req: NextRequest) {
       }
       if (existingIdentity && (existingIdentity.fin_fingerprint || existingIdentity.fayda_doc_url)) {
         if (!sameSubmittedIdentity && !finCanBeAddedToExistingPendingDocument) {
-          return NextResponse.json(
+          return failJson(
             { error: "Fayda details for this worker account are already on file. Use the verification resubmission flow to update them." },
-            { status: 409 },
+            409,
           );
         }
         if (existingIdentity.verification_status !== "pending") {
-          return NextResponse.json(
+          return failJson(
             { error: "This Fayda review is no longer pending. Use the verification resubmission flow or contact support." },
-            { status: 409 },
+            409,
           );
         }
       }
-      if (existingIdentity) {
-        await sql`
-          UPDATE worker_profiles
-          SET full_name = ${sanitizedFullName}, date_of_birth = ${dateOfBirth ? new Date(dateOfBirth) : null},
-              gender = ${gender ?? null}, district = ${sanitizedDistrict}, skills = ${skills ?? null},
-              fayda_doc_url = ${protectedWorkerDocument}, bio = ${sanitizedBio},
-              fin_encrypted = ${protectedWorkerFin?.finEncrypted ?? null},
-              fin_encryption_key_id = ${protectedWorkerFin?.finEncryptionKeyId ?? null},
-              fin_fingerprint = ${protectedWorkerFin?.finFingerprint ?? null},
-              fin_last4 = ${protectedWorkerFin?.finLast4 ?? null},
-              verification_status = 'pending', is_verified = false
-          WHERE user_id = ${userId}
-        `;
-      } else {
-        await sql`
-          INSERT INTO worker_profiles (
-            user_id, full_name, date_of_birth, gender, district, skills,
-            fayda_doc_url, fin_encrypted, fin_encryption_key_id, fin_fingerprint, fin_last4,
-            avatar_url, bio, is_verified, verification_status)
-          VALUES (
-            ${userId}, ${sanitizedFullName}, ${dateOfBirth ? new Date(dateOfBirth) : null},
-            ${gender ?? null}, ${sanitizedDistrict}, ${skills ?? null}, ${protectedWorkerDocument},
-            ${protectedWorkerFin?.finEncrypted ?? null}, ${protectedWorkerFin?.finEncryptionKeyId ?? null},
-            ${protectedWorkerFin?.finFingerprint ?? null}, ${protectedWorkerFin?.finLast4 ?? null},
-            ${profilePhotoDataUrl}, ${sanitizedBio}, false, 'pending'
-          )
-        `;
-      }
-      stage = "save_worker_certificates";
-      await sql`DELETE FROM worker_training_certificates WHERE worker_user_id = ${userId}`;
-      for (const certificate of certificateDataUrls) {
-        await sql`
-          INSERT INTO worker_training_certificates (worker_user_id, file_name, mime_type, file_size, document_data_url)
-          VALUES (${userId}, ${certificate.name}, ${certificate.mimeType}, ${certificate.size}, ${certificate.dataUrl})
-        `;
-      }
+
+      const workerTxQueries = [
+        ...(shouldCreateUserRow
+          ? [
+              sql`
+                INSERT INTO users (id, email, password_hash, role, phone)
+                VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
+              `,
+            ]
+          : []),
+        existingIdentity
+          ? sql`
+              UPDATE worker_profiles
+              SET full_name = ${sanitizedFullName}, date_of_birth = ${dateOfBirth ? new Date(dateOfBirth) : null},
+                  gender = ${gender ?? null}, district = ${sanitizedDistrict}, skills = ${skills ?? null},
+                  fayda_doc_url = ${protectedWorkerDocument}, bio = ${sanitizedBio},
+                  fin_encrypted = ${protectedWorkerFin?.finEncrypted ?? null},
+                  fin_encryption_key_id = ${protectedWorkerFin?.finEncryptionKeyId ?? null},
+                  fin_fingerprint = ${protectedWorkerFin?.finFingerprint ?? null},
+                  fin_last4 = ${protectedWorkerFin?.finLast4 ?? null},
+                  verification_status = 'pending', is_verified = false
+              WHERE user_id = ${userId}
+            `
+          : sql`
+              INSERT INTO worker_profiles (
+                user_id, full_name, date_of_birth, gender, district, skills,
+                fayda_doc_url, fin_encrypted, fin_encryption_key_id, fin_fingerprint, fin_last4,
+                avatar_url, bio, is_verified, verification_status)
+              VALUES (
+                ${userId}, ${sanitizedFullName}, ${dateOfBirth ? new Date(dateOfBirth) : null},
+                ${gender ?? null}, ${sanitizedDistrict}, ${skills ?? null}, ${protectedWorkerDocument},
+                ${protectedWorkerFin?.finEncrypted ?? null}, ${protectedWorkerFin?.finEncryptionKeyId ?? null},
+                ${protectedWorkerFin?.finFingerprint ?? null}, ${protectedWorkerFin?.finLast4 ?? null},
+                ${profilePhotoDataUrl}, ${sanitizedBio}, false, 'pending'
+              )
+            `,
+        sql`DELETE FROM worker_training_certificates WHERE worker_user_id = ${userId}`,
+        ...certificateDataUrls.map((certificate) =>
+          sql`
+            INSERT INTO worker_training_certificates (worker_user_id, file_name, mime_type, file_size, document_data_url)
+            VALUES (${userId}, ${certificate.name}, ${certificate.mimeType}, ${certificate.size}, ${certificate.dataUrl})
+          `
+        ),
+      ];
+      await sql.transaction(workerTxQueries);
+
       if (faydaDocUrl) {
         stage = "record_worker_verification_submission";
         await recordVerificationSubmission("worker", userId, protectedWorkerDocument, protectedWorkerFin?.finLast4 ?? null);
@@ -510,89 +550,113 @@ export async function POST(req: NextRequest) {
       const existingProfile = await sql`SELECT user_id FROM client_profiles WHERE user_id = ${userId} LIMIT 1`;
       stage = "save_client_profile";
       if (existingProfile[0]) {
-        if (protectedClientFin && submittedClientDocument) {
-          await sql`
+        const clientUpdateTx = [
+          ...(shouldCreateUserRow
+            ? [
+                sql`
+                  INSERT INTO users (id, email, password_hash, role, phone)
+                  VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
+                `,
+              ]
+            : []),
+          ...(protectedClientFin && submittedClientDocument
+            ? [
+                sql`
+                  UPDATE client_profiles
+                  SET fayda_doc_url = ${submittedClientDocument},
+                      fin_encrypted = ${protectedClientFin.finEncrypted},
+                      fin_encryption_key_id = ${protectedClientFin.finEncryptionKeyId},
+                      fin_fingerprint = ${protectedClientFin.finFingerprint},
+                      fin_last4 = ${protectedClientFin.finLast4},
+                      verification_status = 'pending',
+                      is_verified = false
+                  WHERE user_id = ${userId}
+                `,
+              ]
+            : []),
+          sql`
             UPDATE client_profiles
-            SET fayda_doc_url = ${submittedClientDocument},
-                fin_encrypted = ${protectedClientFin.finEncrypted},
-                fin_encryption_key_id = ${protectedClientFin.finEncryptionKeyId},
-                fin_fingerprint = ${protectedClientFin.finFingerprint},
-                fin_last4 = ${protectedClientFin.finLast4},
-                verification_status = 'pending',
-                is_verified = false
+            SET avatar_url = COALESCE(avatar_url, ${parsed.data.avatarDataUrl})
             WHERE user_id = ${userId}
-          `;
+          `,
+        ];
+        await sql.transaction(clientUpdateTx);
+        if (protectedClientFin && submittedClientDocument) {
           await recordVerificationSubmission("client", userId, submittedClientDocument, protectedClientFin.finLast4).catch((error) => {
             console.error("[REGISTER_VERIFICATION_SUBMISSION_ERROR]", error);
           });
         }
-        await sql`
-          UPDATE client_profiles
-          SET avatar_url = COALESCE(avatar_url, ${parsed.data.avatarDataUrl})
-          WHERE user_id = ${userId}
-        `;
         return NextResponse.json({ message: "Registration successful", userId }, { status: 200 });
       }
-      if (protectedClientFin) {
-        if (clientColumns?.has("verification_status")) {
-          await sql`
-            INSERT INTO client_profiles (
-              user_id,
-              full_name,
-              avatar_url,
-              fayda_doc_url,
-              fin_encrypted,
-              fin_encryption_key_id,
-              fin_fingerprint,
-              fin_last4,
-              verification_status,
-              is_verified
-            )
-            VALUES (
-              ${userId},
-              ${sanitizedFullName},
-              ${parsed.data.avatarDataUrl},
-              ${submittedClientDocument},
-              ${protectedClientFin.finEncrypted},
-              ${protectedClientFin.finEncryptionKeyId},
-              ${protectedClientFin.finFingerprint},
-              ${protectedClientFin.finLast4},
-              'pending',
-              false
-            )
+
+      const clientInsertQuery = protectedClientFin
+        ? clientColumns?.has("verification_status")
+          ? sql`
+              INSERT INTO client_profiles (
+                user_id,
+                full_name,
+                avatar_url,
+                fayda_doc_url,
+                fin_encrypted,
+                fin_encryption_key_id,
+                fin_fingerprint,
+                fin_last4,
+                verification_status,
+                is_verified
+              )
+              VALUES (
+                ${userId},
+                ${sanitizedFullName},
+                ${parsed.data.avatarDataUrl},
+                ${submittedClientDocument},
+                ${protectedClientFin.finEncrypted},
+                ${protectedClientFin.finEncryptionKeyId},
+                ${protectedClientFin.finFingerprint},
+                ${protectedClientFin.finLast4},
+                'pending',
+                false
+              )
+            `
+          : sql`
+              INSERT INTO client_profiles (
+                user_id,
+                full_name,
+                avatar_url,
+                fayda_doc_url,
+                fin_encrypted,
+                fin_encryption_key_id,
+                fin_fingerprint,
+                fin_last4,
+                is_verified
+              )
+              VALUES (
+                ${userId},
+                ${sanitizedFullName},
+                ${parsed.data.avatarDataUrl},
+                ${submittedClientDocument},
+                ${protectedClientFin.finEncrypted},
+                ${protectedClientFin.finEncryptionKeyId},
+                ${protectedClientFin.finFingerprint},
+                ${protectedClientFin.finLast4},
+                false
+              )
+            `
+        : sql`
+            INSERT INTO client_profiles (user_id, full_name, avatar_url, verification_status, is_verified)
+            VALUES (${userId}, ${sanitizedFullName}, ${parsed.data.avatarDataUrl}, 'not_started', false)
           `;
-        } else {
-          await sql`
-            INSERT INTO client_profiles (
-              user_id,
-              full_name,
-              avatar_url,
-              fayda_doc_url,
-              fin_encrypted,
-              fin_encryption_key_id,
-              fin_fingerprint,
-              fin_last4,
-              is_verified
-            )
-            VALUES (
-              ${userId},
-              ${sanitizedFullName},
-              ${parsed.data.avatarDataUrl},
-              ${submittedClientDocument},
-              ${protectedClientFin.finEncrypted},
-              ${protectedClientFin.finEncryptionKeyId},
-              ${protectedClientFin.finFingerprint},
-              ${protectedClientFin.finLast4},
-              false
-            )
-          `;
-        }
-      } else {
-        await sql`
-          INSERT INTO client_profiles (user_id, full_name, avatar_url, verification_status, is_verified)
-          VALUES (${userId}, ${sanitizedFullName}, ${parsed.data.avatarDataUrl}, 'not_started', false)
-        `;
-      }
+
+      await sql.transaction([
+        ...(shouldCreateUserRow
+          ? [
+              sql`
+                INSERT INTO users (id, email, password_hash, role, phone)
+                VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
+              `,
+            ]
+          : []),
+        clientInsertQuery,
+      ]);
 
       if (protectedClientFin) {
         stage = "record_client_verification_submission";
@@ -631,6 +695,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     const incidentId = randomUUID();
     console.error("[REGISTER_ERROR]", incidentId, getSafeRegistrationError(error, stage));
+    await maybeRollbackFreshNeonAuth();
     
     // Handle unique constraint violations
     if (error?.code === "23505" && error?.constraint === "worker_fin_fingerprint_unique_idx") {
@@ -648,7 +713,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
-      error: `Registration could not be completed. If your login account was created, retry using the same email to finish setting up your profile. Reference: ${incidentId}`,
+      error: `Registration could not be completed. No partial account was kept; please review your details and try again. Reference: ${incidentId}`,
     }, { status: 500 });
   }
 }

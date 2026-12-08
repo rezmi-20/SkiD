@@ -263,11 +263,33 @@ export default function WorkerRegisterPage() {
       return;
     }
 
+    let createdFreshAuthAccount = false;
+    const cleanEmail = formData.email.trim();
+    const normalizedEmailKey = cleanEmail.toLowerCase();
+    const normalizedPhone = formData.phone.replace(/\D/g, "").replace(/^0(?=\d{9}$)/, "");
+    let resolvedUserId = "";
     try {
-      const cleanEmail = formData.email.trim();
-      const normalizedEmailKey = cleanEmail.toLowerCase();
+      const preflightRes = await fetch("/api/auth/register-preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cleanEmail,
+          phone: normalizedPhone,
+          password: formData.password,
+          fullName: formData.fullName.trim(),
+          role: "worker",
+          faydaFinNumber: formData.faydaFinNumber,
+        }),
+      });
+      const preflightData = await preflightRes.json().catch(() => ({}));
+      if (!preflightRes.ok) {
+        setError(preflightData.error || t("register.errors.submission_failed"));
+        setIsLoading(false);
+        return;
+      }
+
       const matchingAccount = authAccount?.email === normalizedEmailKey ? authAccount : null;
-      let resolvedUserId = matchingAccount?.id || "";
+      resolvedUserId = matchingAccount?.id || "";
       let resolvedEmailVerified = matchingAccount?.emailVerified || false;
       const { authClient } = await import("@/lib/auth/client");
 
@@ -297,8 +319,6 @@ export default function WorkerRegisterPage() {
               signInErr &&
               /verify/i.test(`${signInErr.code || ""} ${signInErr.message || ""}`)
             ) {
-              // Password matched an unverified Neon Auth account; resolve the true user id in /api/auth/profile
-              // so worker Fayda documents and certificates are saved BEFORE sending OTP.
               resolvedUserId = "00000000-0000-4000-8000-000000000000";
               resolvedEmailVerified = false;
             } else if (
@@ -321,6 +341,7 @@ export default function WorkerRegisterPage() {
         } else {
           resolvedUserId = data.user.id;
           resolvedEmailVerified = Boolean(data.user.emailVerified);
+          createdFreshAuthAccount = !resolvedEmailVerified;
           setAuthAccount({
             id: resolvedUserId,
             email: normalizedEmailKey,
@@ -331,12 +352,13 @@ export default function WorkerRegisterPage() {
 
       const profilePayload = {
         ...formData,
-        phone: formData.phone.replace(/\D/g, "").replace(/^0(?=\d{9}$)/, ""),
+        phone: normalizedPhone,
         email: cleanEmail,
         district: formData.location,
         role: "worker",
         bio: formData.experience,
         neonUserId: resolvedUserId,
+        rollbackOnFailure: createdFreshAuthAccount,
       };
       const registrationBody = new FormData();
       registrationBody.set("payload", JSON.stringify(profilePayload));
@@ -351,9 +373,13 @@ export default function WorkerRegisterPage() {
 
       const profileData = await readRegistrationResponse(res);
       if (!res.ok) {
+        if (createdFreshAuthAccount) {
+          setAuthAccount(null);
+        }
         setError(profileData.error || t("register.errors.submission_failed"));
         return;
       }
+      createdFreshAuthAccount = false;
 
       if (!resolvedEmailVerified) {
         const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
@@ -368,6 +394,18 @@ export default function WorkerRegisterPage() {
         setIsSuccess(true);
       }
     } catch (err: any) {
+      if (createdFreshAuthAccount) {
+        setAuthAccount(null);
+        await fetch("/api/auth/register-rollback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: cleanEmail,
+            password: formData.password,
+            neonUserId: resolvedUserId || undefined,
+          }),
+        }).catch(() => undefined);
+      }
       console.error("Worker Registration Error:", err);
       setError(explainRegistrationException(err) || t("register.errors.network_timeout"));
     } finally {

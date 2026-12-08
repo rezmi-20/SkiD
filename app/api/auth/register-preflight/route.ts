@@ -1,0 +1,103 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { sql } from "@/lib/db";
+import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
+import { validateFin } from "@/lib/fin-protection";
+
+const preflightSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+  phone: z.string().trim().min(9),
+  role: z.enum(["client", "worker"]),
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters."),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter.")
+    .regex(/[a-z]/, "Password must contain at least one lowercase letter.")
+    .regex(/[0-9]/, "Password must contain at least one number.")
+    .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character."),
+  wantsVerification: z.boolean().optional(),
+  faydaFinNumber: z.string().optional(),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => null);
+    const parsed = preflightSchema.safeParse(body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message || "Invalid registration details.";
+      return NextResponse.json({ error: firstIssue }, { status: 400 });
+    }
+
+    const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    const digits = parsed.data.phone.replace(/\D/g, "");
+    const normalizedPhone = digits.length === 10 && digits.startsWith("0") ? digits.slice(1) : digits;
+    if (!/^\d{9}$/.test(normalizedPhone)) {
+      return NextResponse.json(
+        { error: "Enter your phone number as 9 digits, without the +251 country code." },
+        { status: 400 },
+      );
+    }
+
+    if (parsed.data.role === "worker" || parsed.data.wantsVerification) {
+      if (!validateFin(parsed.data.faydaFinNumber)) {
+        return NextResponse.json({ error: "FIN must be exactly 12 digits." }, { status: 400 });
+      }
+    }
+
+    const existingEmailUsers = await sql`
+      SELECT id
+      FROM users
+      WHERE lower(email) = ${normalizedEmail}
+      LIMIT 1
+    `;
+    if (existingEmailUsers.length > 0) {
+      return NextResponse.json(
+        { error: "An account already exists with this email. Please log in instead." },
+        { status: 409 },
+      );
+    }
+
+    const existingPhoneUsers = await sql`
+      SELECT id
+      FROM users
+      WHERE phone = ${normalizedPhone}
+         OR phone = ${`0${normalizedPhone}`}
+      LIMIT 1
+    `;
+    if (existingPhoneUsers.length > 0) {
+      return NextResponse.json(
+        { error: "An account already exists with this phone number." },
+        { status: 409 },
+      );
+    }
+
+    // If an earlier aborted signup left an unverified Neon Auth row with no `users`
+    // record, clean it up before starting fresh so the user never gets locked out.
+    const neonUsers = await sql`
+      SELECT id, email, "emailVerified"
+      FROM neon_auth.user
+      WHERE lower(email) = ${normalizedEmail}
+      LIMIT 1
+    `;
+    const orphan = neonUsers[0];
+    if (orphan) {
+      if (!orphan.emailVerified) {
+        await purgeIncompleteNeonAuthUser({
+          userId: String(orphan.id),
+          email: normalizedEmail,
+        });
+        return NextResponse.json({ ok: true, purgedIncompleteAccount: true });
+      }
+      return NextResponse.json({ ok: true, existingVerifiedAuthAccount: true });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("[REGISTER_PREFLIGHT_ERROR]", error instanceof Error ? error.message : "UnknownError");
+    return NextResponse.json(
+      { error: "Could not validate registration details right now. Please try again." },
+      { status: 500 },
+    );
+  }
+}

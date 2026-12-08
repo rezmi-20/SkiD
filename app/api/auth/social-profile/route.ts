@@ -96,26 +96,33 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (session.user.emailVerified === false) {
+    return NextResponse.json({ error: "Please verify your email address before completing your profile." }, { status: 403 });
+  }
+
   const fullName = sanitizeText(parsed.data.fullName);
-  const phone = parsed.data.phone.trim();
+  const phoneDigits = parsed.data.phone.replace(/\D/g, "");
+  const phone = phoneDigits.length === 10 && phoneDigits.startsWith("0") ? phoneDigits.slice(1) : phoneDigits;
+  if (!/^\d{9}$/.test(phone)) {
+    return NextResponse.json({ error: "Enter a valid 9-digit phone number without the +251 country code." }, { status: 400 });
+  }
 
   try {
-    await sql`
-      INSERT INTO users (id, email, password_hash, role, phone)
-      VALUES (${session.user.id}, ${session.user.email}, 'managed_by_neon_auth_google', ${parsed.data.role}, ${phone})
-    `;
-
-    if (parsed.data.role === "worker") {
-      await sql`
-        INSERT INTO worker_profiles (user_id, full_name, verification_status, is_verified)
-        VALUES (${session.user.id}, ${fullName}, 'pending', false)
-      `;
-    } else {
-      await sql`
-        INSERT INTO client_profiles (user_id, full_name, verification_status, is_verified)
-        VALUES (${session.user.id}, ${fullName}, 'not_started', false)
-      `;
-    }
+    await sql.transaction([
+      sql`
+        INSERT INTO users (id, email, password_hash, role, phone)
+        VALUES (${session.user.id}, ${session.user.email}, 'managed_by_neon_auth_google', ${parsed.data.role}, ${phone})
+      `,
+      parsed.data.role === "worker"
+        ? sql`
+            INSERT INTO worker_profiles (user_id, full_name, verification_status, is_verified)
+            VALUES (${session.user.id}, ${fullName}, 'pending', false)
+          `
+        : sql`
+            INSERT INTO client_profiles (user_id, full_name, verification_status, is_verified)
+            VALUES (${session.user.id}, ${fullName}, 'not_started', false)
+          `,
+    ]);
 
     const route = await getExistingUserRoute(session.user.id);
     return NextResponse.json({ completed: true, route: route || "/login" }, { status: 201 });

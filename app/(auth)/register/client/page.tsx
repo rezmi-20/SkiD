@@ -179,11 +179,33 @@ export default function ClientRegisterPage() {
       return;
     }
 
+    let createdFreshAuthAccount = false;
+    const cleanEmail = formData.email.trim();
+    const normalizedEmailKey = cleanEmail.toLowerCase();
+    let resolvedUserId = "";
     try {
-      const cleanEmail = formData.email.trim();
-      const normalizedEmailKey = cleanEmail.toLowerCase();
+      const preflightRes = await fetch("/api/auth/register-preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cleanEmail,
+          phone: normalizedPhone,
+          password: formData.password,
+          fullName: formData.fullName.trim(),
+          role: "client",
+          wantsVerification,
+          faydaFinNumber: wantsVerification ? formData.faydaFinNumber : "",
+        }),
+      });
+      const preflightData = await preflightRes.json().catch(() => ({}));
+      if (!preflightRes.ok) {
+        setError(preflightData.error || t("auth.reg.errProfileFail"));
+        setIsLoading(false);
+        return;
+      }
+
       const matchingAccount = authAccount?.email === normalizedEmailKey ? authAccount : null;
-      let resolvedUserId = matchingAccount?.id || "";
+      resolvedUserId = matchingAccount?.id || "";
       let resolvedEmailVerified = matchingAccount?.emailVerified || false;
       const { authClient } = await import("@/lib/auth/client");
 
@@ -197,7 +219,6 @@ export default function ClientRegisterPage() {
         if (signUpError || !data?.user?.id) {
           const msg = `${signUpError?.code || ""} ${signUpError?.message || ""}`.toLowerCase();
           if (msg.includes("exist") || msg.includes("already") || signUpError?.status === 422) {
-            // Recover seamlessly if an earlier signup created the auth account without completing profile/OTP.
             const { data: signInData, error: signInErr } = await authClient.signIn.email({
               email: cleanEmail,
               password: formData.password,
@@ -214,8 +235,6 @@ export default function ClientRegisterPage() {
               signInErr &&
               /verify/i.test(`${signInErr.code || ""} ${signInErr.message || ""}`)
             ) {
-              // Password matched an unverified Neon Auth account; resolve the true user id in /api/auth/profile
-              // so the client profile is saved BEFORE sending the OTP email.
               resolvedUserId = "00000000-0000-4000-8000-000000000000";
               resolvedEmailVerified = false;
             } else if (
@@ -238,6 +257,7 @@ export default function ClientRegisterPage() {
         } else {
           resolvedUserId = data.user.id;
           resolvedEmailVerified = Boolean(data.user.emailVerified);
+          createdFreshAuthAccount = !resolvedEmailVerified;
           setAuthAccount({
             id: resolvedUserId,
             email: normalizedEmailKey,
@@ -259,15 +279,20 @@ export default function ClientRegisterPage() {
           avatarDataUrl,
           role: "client",
           neonUserId: resolvedUserId,
+          rollbackOnFailure: createdFreshAuthAccount,
         }),
       });
 
       const profileData = await readRegistrationResponse(res);
 
       if (!res.ok) {
+        if (createdFreshAuthAccount) {
+          setAuthAccount(null);
+        }
         setError(profileData.error || t("auth.reg.errProfileFail"));
         return;
       }
+      createdFreshAuthAccount = false;
 
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem("direskill_just_registered", "true");
@@ -286,6 +311,18 @@ export default function ClientRegisterPage() {
         window.location.href = "/login?registered=true";
       }
     } catch (err: any) {
+      if (createdFreshAuthAccount) {
+        setAuthAccount(null);
+        await fetch("/api/auth/register-rollback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: cleanEmail,
+            password: formData.password,
+            neonUserId: resolvedUserId || undefined,
+          }),
+        }).catch(() => undefined);
+      }
       console.error("Registration Error:", err);
       setError(explainRegistrationException(err));
     } finally {

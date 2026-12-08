@@ -88,6 +88,31 @@ export async function getContractSetupStatus(userId?: string, returnTo?: string)
       }
     }
 
+    if (session.user.role === "client" && targetUserId === session.user.id) {
+      const clientIdentity = await getClientIdentityStatus(targetUserId);
+      const identityVerified =
+        clientIdentity.status === "approved" && clientIdentity.isVerified && clientIdentity.hasFin;
+      const rows = identityVerified
+        ? await sql`
+            SELECT completed_at
+            FROM contract_setups
+            WHERE user_id = ${targetUserId}
+            LIMIT 1
+          `
+        : [];
+
+      return {
+        completed: identityVerified && rows.length > 0 && !!rows[0].completed_at,
+        completedAt: rows[0]?.completed_at ?? null,
+        setupHref: getSetupHref("client", returnTo),
+        identityVerified,
+        identityStatus: clientIdentity.status,
+        identityReason: clientIdentity.reason,
+        maskedFin: clientIdentity.maskedFin,
+        error: identityVerified ? undefined : CLIENT_CONTRACT_VERIFICATION_MESSAGE,
+      };
+    }
+
     const rows = await sql`
       SELECT completed_at
       FROM contract_setups

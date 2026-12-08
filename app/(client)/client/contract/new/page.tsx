@@ -68,7 +68,11 @@ export default function NewContractPage() {
     }
 
     getContractSetupStatus(undefined, `/client/contract/new${window.location.search}`)
-      .then(() => {
+      .then((status) => {
+        if (!status?.completed && status?.setupHref) {
+          router.replace(status.setupHref);
+          return;
+        }
         setCheckingSetup(false);
       })
       .catch(() => setCheckingSetup(false));

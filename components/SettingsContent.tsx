@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { updateProfile } from "@/lib/actions/profile";
+import { submitClientIdentityVerification, updateProfile } from "@/lib/actions/profile";
+import { prepareFaydaDocumentUpload } from "@/lib/fayda-client-upload";
 import { requestWorkerAvatarChange } from "@/lib/actions/worker-avatar";
 import { changeContractPin } from "@/lib/actions/contract-setup";
 import { authClient } from "@/lib/auth/client";
@@ -99,7 +100,9 @@ export default function SettingsContent({ initialData, role }: Props) {
   const [avatarRequestReason, setAvatarRequestReason] = useState<string>(initialData.avatar_change_request_reason || "");
   const hasChapaSubaccount = Boolean(initialData.chapa_subaccount_id);
   const verificationReason = searchParams.get("reason");
-  const verificationStatus = initialData.verification_status || (initialData.is_verified ? "approved" : "not_started");
+  const [verificationStatus, setVerificationStatus] = useState(
+    initialData.verification_status || (initialData.is_verified ? "approved" : "not_started")
+  );
   const clientCanSubmitVerification = role === "client" && verificationStatus !== "approved" && verificationStatus !== "pending";
 
   // Security modals / panels
@@ -261,31 +264,21 @@ export default function SettingsContent({ initialData, role }: Props) {
     }
   };
 
-  const handleFaydaDocumentUpload = (file: File | null) => {
+  const handleFaydaDocumentUpload = async (file: File | null) => {
     if (!file) return;
     setVerificationError("");
-    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
-    if (!allowedTypes.includes(file.type)) {
-      setError(t("settings.errFaydaDocType"));
-      setVerificationError(t("settings.errFaydaDocType"));
+    setError("");
+    const prepared = await prepareFaydaDocumentUpload(file);
+    if (!prepared.ok) {
+      setError(prepared.error);
+      setVerificationError(prepared.error);
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError(t("settings.errFaydaDocSize"));
-      setVerificationError(t("settings.errFaydaDocSize"));
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData((prev: typeof formData) => ({
-        ...prev,
-        faydaDocDataUrl: String(reader.result || ""),
-        faydaDocName: file.name,
-      }));
-    };
-    reader.onerror = () => setError(t("settings.errFaydaDocRead"));
-    reader.readAsDataURL(file);
+    setFormData((prev: typeof formData) => ({
+      ...prev,
+      faydaDocDataUrl: prepared.dataUrl,
+      faydaDocName: prepared.fileName,
+    }));
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -320,6 +313,27 @@ export default function SettingsContent({ initialData, role }: Props) {
         }
         if (!/^\d{12}$/.test(formData.faydaFinNumber)) {
           showVerificationError(t("settings.errFinDigits"));
+          return;
+        }
+
+        if (isVerificationSubmit) {
+          const verifyRes = await submitClientIdentityVerification({
+            faydaFinNumber: formData.faydaFinNumber,
+            faydaDocDataUrl: formData.faydaDocDataUrl,
+          });
+          if (!verifyRes.success) {
+            showVerificationError(verifyRes.error || t("settings.errVerificationSubmit"));
+            return;
+          }
+          setVerificationStatus("pending");
+          setSuccess(true);
+          router.refresh();
+          const returnTo = searchParams.get("returnTo");
+          if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
+            router.push(returnTo);
+            return;
+          }
+          setTimeout(() => setSuccess(false), 3000);
           return;
         }
       }
@@ -667,7 +681,10 @@ export default function SettingsContent({ initialData, role }: Props) {
                                 type="file"
                                 className="hidden"
                                 accept="image/png,image/jpeg,image/webp,application/pdf"
-                                onChange={(event) => handleFaydaDocumentUpload(event.target.files?.[0] || null)}
+                                onChange={(event) => {
+                                  void handleFaydaDocumentUpload(event.target.files?.[0] || null);
+                                  event.target.value = "";
+                                }}
                               />
                               {formData.faydaDocName || t("settings.uploadFaydaDoc")}
                             </label>
