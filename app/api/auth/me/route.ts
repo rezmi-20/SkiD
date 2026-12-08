@@ -66,7 +66,15 @@ export async function GET(req: NextRequest) {
     }
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+      return NextResponse.json({
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        role: null,
+        emailVerified: session.user.emailVerified,
+        authenticated: true,
+        needsProfileCompletion: true,
+      });
     }
 
     const userRow = rows[0];

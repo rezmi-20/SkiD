@@ -26,8 +26,7 @@ export default function ClientRegisterPage() {
   const [avatarFileName, setAvatarFileName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [neonUserId, setNeonUserId] = useState("");
-  const [authEmailVerified, setAuthEmailVerified] = useState(false);
+  const [authAccount, setAuthAccount] = useState<{ id: string; email: string; emailVerified: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
@@ -35,6 +34,12 @@ export default function ClientRegisterPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (error && typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [error]);
 
   const handleFaydaFile = (file: File | null) => {
     if (!file) return;
@@ -166,7 +171,7 @@ export default function ClientRegisterPage() {
       faydaDocDataUrl: wantsVerification ? formData.faydaDocDataUrl : "",
       avatarDataUrl,
       role: "client",
-      neonUserId: neonUserId || "00000000-0000-4000-8000-000000000000",
+      neonUserId: authAccount?.id || "00000000-0000-4000-8000-000000000000",
     };
     if (new TextEncoder().encode(JSON.stringify(preflightPayload)).byteLength > MAX_REGISTRATION_REQUEST_BYTES) {
       setError(t("auth.reg.errPayloadTooLarge"));
@@ -175,47 +180,79 @@ export default function ClientRegisterPage() {
     }
 
     try {
-      let resolvedUserId = neonUserId;
-      let resolvedEmailVerified = authEmailVerified;
+      const cleanEmail = formData.email.trim();
+      const normalizedEmailKey = cleanEmail.toLowerCase();
+      const matchingAccount = authAccount?.email === normalizedEmailKey ? authAccount : null;
+      let resolvedUserId = matchingAccount?.id || "";
+      let resolvedEmailVerified = matchingAccount?.emailVerified || false;
+      const { authClient } = await import("@/lib/auth/client");
+
       if (!resolvedUserId) {
-        const { authClient } = await import("@/lib/auth/client");
         const { data, error: signUpError } = await authClient.signUp.email({
-          email: formData.email.trim(),
+          email: cleanEmail,
           password: formData.password,
           name: formData.fullName.trim(),
         });
 
         if (signUpError || !data?.user?.id) {
-          setError(signUpError?.message || t("auth.reg.errSignupLogin"));
-          setIsLoading(false);
-          return;
+          const msg = `${signUpError?.code || ""} ${signUpError?.message || ""}`.toLowerCase();
+          if (msg.includes("exist") || msg.includes("already") || signUpError?.status === 422) {
+            // Recover seamlessly if an earlier signup created the auth account without completing profile/OTP.
+            const { data: signInData, error: signInErr } = await authClient.signIn.email({
+              email: cleanEmail,
+              password: formData.password,
+            });
+            if (signInData?.user?.id) {
+              resolvedUserId = signInData.user.id;
+              resolvedEmailVerified = Boolean(signInData.user.emailVerified);
+              setAuthAccount({
+                id: resolvedUserId,
+                email: normalizedEmailKey,
+                emailVerified: resolvedEmailVerified,
+              });
+            } else if (
+              signInErr &&
+              /verify/i.test(`${signInErr.code || ""} ${signInErr.message || ""}`)
+            ) {
+              // Password matched an unverified Neon Auth account; resolve the true user id in /api/auth/profile
+              // so the client profile is saved BEFORE sending the OTP email.
+              resolvedUserId = "00000000-0000-4000-8000-000000000000";
+              resolvedEmailVerified = false;
+            } else if (
+              signInErr &&
+              (signInErr.status === 401 || /invalid/i.test(`${signInErr.code || ""} ${signInErr.message || ""}`))
+            ) {
+              setError("An account with this email already exists. Enter its password to continue registration, or log in.");
+              setIsLoading(false);
+              return;
+            } else {
+              setError(signInErr?.message || signUpError?.message || t("auth.reg.errSignupLogin"));
+              setIsLoading(false);
+              return;
+            }
+          } else {
+            setError(signUpError?.message || t("auth.reg.errSignupLogin"));
+            setIsLoading(false);
+            return;
+          }
+        } else {
+          resolvedUserId = data.user.id;
+          resolvedEmailVerified = Boolean(data.user.emailVerified);
+          setAuthAccount({
+            id: resolvedUserId,
+            email: normalizedEmailKey,
+            emailVerified: resolvedEmailVerified,
+          });
         }
-        resolvedUserId = data.user.id;
-        resolvedEmailVerified = Boolean(data.user.emailVerified);
-        setNeonUserId(resolvedUserId);
-        setAuthEmailVerified(resolvedEmailVerified);
       }
 
-      if (!resolvedEmailVerified) {
-        const { authClient } = await import("@/lib/auth/client");
-        const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
-          email: formData.email.trim(),
-          type: "email-verification",
-        });
-        if (otpError) {
-          console.error("[CLIENT_REGISTRATION_OTP_SEND_ERROR]", otpError);
-          setError(t("auth.reg.errSendOtp"));
-          return;
-        }
-      }
-
-      // Create profile in our database
+      // Create profile BEFORE sending the OTP email so users never get an OTP while stuck on registration
       const res = await fetch("/api/auth/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
-          email: formData.email.trim(),
+          email: cleanEmail,
           phone: normalizedPhone,
           faydaFinNumber: wantsVerification ? formData.faydaFinNumber : "",
           faydaDocDataUrl: wantsVerification ? formData.faydaDocDataUrl : "",
@@ -229,16 +266,24 @@ export default function ClientRegisterPage() {
 
       if (!res.ok) {
         setError(profileData.error || t("auth.reg.errProfileFail"));
+        return;
+      }
+
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("direskill_just_registered", "true");
+      }
+
+      if (!resolvedEmailVerified) {
+        const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+          email: cleanEmail,
+          type: "email-verification",
+        });
+        if (otpError) {
+          console.error("[CLIENT_REGISTRATION_OTP_SEND_ERROR]", otpError);
+        }
+        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}&registered=true${otpError ? "&sendFailed=1" : ""}`;
       } else {
-        if (typeof window !== "undefined") {
-          window.sessionStorage.setItem("direskill_just_registered", "true");
-        }
-        // If email verification is enabled, data.user.emailVerified will be false
-        if (!resolvedEmailVerified) {
-          window.location.href = `/otp-verification?email=${encodeURIComponent(formData.email.trim())}&registered=true`;
-        } else {
-          window.location.href = "/login?registered=true";
-        }
+        window.location.href = "/login?registered=true";
       }
     } catch (err: any) {
       console.error("Registration Error:", err);

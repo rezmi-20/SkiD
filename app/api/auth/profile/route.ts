@@ -127,12 +127,10 @@ export async function POST(req: NextRequest) {
     const { email, role, fullName, phone, neonUserId } = parsed.data;
     stage = "authenticate_registration_user";
     let normalizedEmail = (email || "").trim().toLowerCase();
+    let effectiveUserId = neonUserId || "";
 
     const session = await auth();
-    if (session?.user?.id) {
-      if (session.user.id !== neonUserId) {
-        return NextResponse.json({ error: "Sign in with the account being registered, then retry." }, { status: 401 });
-      }
+    if (session?.user?.id && session.user.id === neonUserId) {
       if (!session.user.email || !email) {
         return NextResponse.json({ error: "A login email is required to finish registration." }, { status: 400 });
       }
@@ -144,23 +142,126 @@ export async function POST(req: NextRequest) {
       }
       normalizedEmail = session.user.email.trim().toLowerCase();
     } else {
-      // Unverified registration flow: signUp created user in neon_auth.user, but session cookie is not issued until email OTP is verified
+      // Unverified registration flow (or stale session from a different account):
+      // retry neon_auth.user lookup for pooler read visibility, and verify directly via Neon Auth when recovering.
       if (!neonUserId || !normalizedEmail) {
         return NextResponse.json({ error: "A login account and email are required to finish registration." }, { status: 400 });
       }
-      const neonAuthUsers = await sql`
-        SELECT id, email, "emailVerified"
-        FROM neon_auth.user
-        WHERE id = ${neonUserId}
-        LIMIT 1
-      `;
-      if (!neonAuthUsers || neonAuthUsers.length === 0) {
-        return NextResponse.json({ error: "No matching login account found. Please restart registration." }, { status: 404 });
+
+      const RECOVERY_SENTINEL_ID = "00000000-0000-4000-8000-000000000000";
+      const isRecoveryPlaceholder = neonUserId === RECOVERY_SENTINEL_ID;
+      let matchedNeonUser: { id: string; email: string } | null = null;
+
+      if (!isRecoveryPlaceholder) {
+        const retryDelaysMs = [0, 250, 600];
+        for (const delayMs of retryDelaysMs) {
+          if (delayMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+          }
+          const neonAuthUsers = await sql`
+            SELECT id, email
+            FROM neon_auth.user
+            WHERE id = ${neonUserId}
+               OR lower(email) = ${normalizedEmail}
+            ORDER BY (id = ${neonUserId}) DESC
+            LIMIT 1
+          `;
+          if (neonAuthUsers?.[0]) {
+            matchedNeonUser = neonAuthUsers[0] as { id: string; email: string };
+            break;
+          }
+        }
       }
-      if (neonAuthUsers[0].email.trim().toLowerCase() !== normalizedEmail) {
-        return NextResponse.json({ error: "The registration email does not match the login account." }, { status: 403 });
+
+      let verifiedViaAuthApi = false;
+      let recoveryInvalidPassword = false;
+      const needsCredentialVerification =
+        isRecoveryPlaceholder || !matchedNeonUser || matchedNeonUser.id !== neonUserId;
+
+      if (needsCredentialVerification && process.env.NEON_AUTH_BASE_URL) {
+        try {
+          const origin =
+            req.nextUrl.origin ||
+            process.env.NEXT_PUBLIC_APP_URL ||
+            (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+          const verifyRes = await fetch(`${process.env.NEON_AUTH_BASE_URL}/sign-in/email`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Origin: origin,
+            },
+            body: JSON.stringify({
+              email: normalizedEmail,
+              password: parsed.data.password,
+            }),
+            signal: AbortSignal.timeout(5000),
+          });
+          const verifyData = await verifyRes.json().catch(() => ({} as any));
+          if (verifyRes.ok && verifyData?.user?.id) {
+            matchedNeonUser = {
+              id: String(verifyData.user.id),
+              email: String(verifyData.user.email || normalizedEmail),
+            };
+            verifiedViaAuthApi = true;
+          } else if (
+            verifyRes.status === 403 &&
+            /verify/i.test(`${verifyData?.code || ""} ${verifyData?.message || ""}`)
+          ) {
+            verifiedViaAuthApi = true;
+            if (!matchedNeonUser) {
+              for (const delayMs of [0, 400, 900]) {
+                if (delayMs > 0) {
+                  await new Promise((resolve) => setTimeout(resolve, delayMs));
+                }
+                const byEmailRows = await sql`
+                  SELECT id, email
+                  FROM neon_auth.user
+                  WHERE lower(email) = ${normalizedEmail}
+                  LIMIT 1
+                `;
+                if (byEmailRows?.[0]) {
+                  matchedNeonUser = byEmailRows[0] as { id: string; email: string };
+                  break;
+                }
+              }
+            }
+          } else if (verifyRes.status === 401) {
+            recoveryInvalidPassword = true;
+          }
+        } catch (verifyErr) {
+          console.warn("[REGISTER_AUTH_API_VERIFY_WARN]", verifyErr instanceof Error ? verifyErr.name : "UnknownError");
+        }
       }
-      normalizedEmail = neonAuthUsers[0].email.trim().toLowerCase();
+
+      if (recoveryInvalidPassword && (isRecoveryPlaceholder || !matchedNeonUser || matchedNeonUser.id !== neonUserId)) {
+        return NextResponse.json(
+          { error: "An account with this email already exists. Enter its password to continue registration, or log in." },
+          { status: 401 }
+        );
+      }
+
+      if (matchedNeonUser) {
+        if (matchedNeonUser.email.trim().toLowerCase() !== normalizedEmail) {
+          return NextResponse.json({ error: "The registration email does not match the login account." }, { status: 403 });
+        }
+        if (matchedNeonUser.id !== neonUserId && !verifiedViaAuthApi) {
+          return NextResponse.json(
+            { error: "An account with this email already exists. Please use its password or sign in." },
+            { status: 409 }
+          );
+        }
+        effectiveUserId = matchedNeonUser.id;
+        normalizedEmail = matchedNeonUser.email.trim().toLowerCase();
+      } else if (isRecoveryPlaceholder || !verifiedViaAuthApi) {
+        return NextResponse.json(
+          {
+            error: verifiedViaAuthApi
+              ? "Your login account is still finalizing. Please wait a second and try again."
+              : "No matching login account found. Please restart registration.",
+          },
+          { status: verifiedViaAuthApi ? 409 : 404 }
+        );
+      }
     }
 
     const phoneDigits = phone.replace(/\D/g, "");
@@ -256,8 +357,8 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: docValidation.error }, { status: 400 });
         }
 
-        protectedClientFin = protectFin(normalizedFin, neonUserId, "profile");
-        submittedClientDocument = protectFaydaDocument(faydaDocDataUrl, neonUserId, "client");
+        protectedClientFin = protectFin(normalizedFin, effectiveUserId, "profile");
+        submittedClientDocument = protectFaydaDocument(faydaDocDataUrl, effectiveUserId, "client");
       }
     }
 
@@ -267,8 +368,8 @@ export async function POST(req: NextRequest) {
       if (!normalizedFin) {
         return NextResponse.json({ error: "Worker registration requires a 12-digit Fayda FIN." }, { status: 400 });
       }
-      protectedWorkerFin = protectFin(normalizedFin, neonUserId, "profile");
-      protectedWorkerDocument = protectFaydaDocument(parsed.data.faydaDocUrl || "", neonUserId, "worker");
+      protectedWorkerFin = protectFin(normalizedFin, effectiveUserId, "profile");
+      protectedWorkerDocument = protectFaydaDocument(parsed.data.faydaDocUrl || "", effectiveUserId, "worker");
     }
 
     // Neon Auth creates the identity first. Reuse its matching local row so a
@@ -277,14 +378,14 @@ export async function POST(req: NextRequest) {
     const existingUsers = await sql`
       SELECT id, role
       FROM users
-      WHERE id = ${neonUserId}
+      WHERE id = ${effectiveUserId}
          OR lower(email) = ${normalizedEmail}
-      ORDER BY (id = ${neonUserId}) DESC
+      ORDER BY (id = ${effectiveUserId}) DESC
       LIMIT 1
     `;
     let userId: string;
     if (existingUsers[0]) {
-      if (existingUsers[0].id !== neonUserId || existingUsers[0].role !== role) {
+      if (existingUsers[0].id !== effectiveUserId || existingUsers[0].role !== role) {
         return NextResponse.json({ error: "An account already exists with this email or phone number." }, { status: 409 });
       }
       userId = existingUsers[0].id;
@@ -292,7 +393,7 @@ export async function POST(req: NextRequest) {
       stage = "create_user_record";
       const newUser = await sql`
         INSERT INTO users (id, email, password_hash, role, phone)
-        VALUES (${neonUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
+        VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
         RETURNING id
       `;
       userId = newUser[0].id;

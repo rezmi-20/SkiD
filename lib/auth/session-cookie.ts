@@ -133,11 +133,14 @@ async function getNeonSessionFromTokenCookie(
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       const startedAt = Date.now();
+      const origin =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
       try {
         const response = await fetch(`${process.env.NEON_AUTH_BASE_URL}/get-session`, {
           headers: {
             Cookie: `${sessionTokenCookie.name}=${sessionTokenCookie.value}`,
-            Origin: "http://localhost:3000",
+            Origin: origin,
           },
           signal: AbortSignal.timeout(timeoutMs),
         });

@@ -41,6 +41,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRegistered = searchParams.get("registered") === "true";
+  const isVerified = searchParams.get("verified") === "true";
   const needsVerification = searchParams.get("verify") === "true";
   const resetSuccess = searchParams.get("reset") === "success";
 
@@ -53,7 +54,8 @@ export default function LoginPage() {
   const waitForUsableSession = async () => {
     const maxAttempts = 6;
     type UsableSession = {
-      role?: string;
+      role?: string | null;
+      needsProfileCompletion?: boolean;
       isSuspended?: boolean;
       workerVerificationStatus?: string | null;
       workerIsSuspended?: boolean | null;
@@ -70,7 +72,7 @@ export default function LoginPage() {
 
         if (res.ok) {
           const data = await res.json().catch(() => ({}));
-          if (data?.authenticated !== false && data?.role) {
+          if (data?.authenticated !== false && (data?.role || data?.needsProfileCompletion)) {
             return { session: data as UsableSession, serviceUnavailable: false };
           }
         } else {
@@ -98,7 +100,7 @@ export default function LoginPage() {
         });
         if (retryRes.ok) {
           const data = await retryRes.json().catch(() => ({}));
-          if (data?.authenticated !== false && data?.role) {
+          if (data?.authenticated !== false && (data?.role || data?.needsProfileCompletion)) {
             return { session: data as UsableSession, serviceUnavailable: false };
           }
         } else if (retryRes.status >= 500) {
@@ -138,10 +140,14 @@ export default function LoginPage() {
         });
 
         if (res.ok) {
-          const { authenticated, role, isSuspended, workerVerificationStatus, workerIsSuspended, workerIsVerified, workerIdentityComplete } = await res.json();
+          const { authenticated, role, needsProfileCompletion, isSuspended, workerVerificationStatus, workerIsSuspended, workerIsVerified, workerIdentityComplete } = await res.json();
           if (authenticated === false) return;
           if (isSuspended) {
             setError(t("auth.login.errSuspended"));
+            return;
+          }
+          if (needsProfileCompletion || !role) {
+            router.replace("/complete-profile");
             return;
           }
           const isNewlyRegistered = searchParams.get("registered") === "true" || searchParams.get("onboarding") === "1";
@@ -195,16 +201,23 @@ export default function LoginPage() {
           signInError.code === "INVALID_CREDENTIALS" ||
           signInError.code === "INVALID_EMAIL_OR_PASSWORD";
 
-        // Handle Email Not Verified
+        // Handle Email Not Verified — dispatch a fresh verification code before opening /otp-verification
         if (
           signInError.message?.toLowerCase().includes("verify") ||
           signInError.code?.toLowerCase().includes("verify")
         ) {
+          const { error: otpSendErr } = await authClient.emailOtp
+            .sendVerificationOtp({
+              email: emailToUse,
+              type: "email-verification",
+            })
+            .catch(() => ({ error: { message: "send_failed" } }));
+          const sendFailedParam = otpSendErr ? "&sendFailed=1" : "";
           if (isEmail) {
-            router.push(`/otp-verification?email=${encodeURIComponent(emailToUse)}`);
+            router.push(`/otp-verification?email=${encodeURIComponent(emailToUse)}${sendFailedParam}`);
           } else {
             sessionStorage.setItem("pendingPhoneVerification", emailToUse);
-            router.push("/otp-verification?phone=1");
+            router.push(`/otp-verification?phone=1${sendFailedParam}`);
           }
           return;
         }
@@ -233,6 +246,11 @@ export default function LoginPage() {
         }
 
         const session = sessionResult.session;
+
+        if (session?.needsProfileCompletion) {
+          window.location.href = "/complete-profile";
+          return;
+        }
 
         if (!session?.role) {
           setError(t("auth.login.errSessionInit"));
@@ -452,7 +470,7 @@ export default function LoginPage() {
                 </motion.div>
               )}
 
-              {(isRegistered || resetSuccess) && !error && (
+              {(isRegistered || isVerified || resetSuccess) && !error && (
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -465,7 +483,7 @@ export default function LoginPage() {
                     </svg>
                     <span>{resetSuccess ? t("auth.login.resetSuccess") : t("auth.login.created")}</span>
                   </div>
-                  {needsVerification && (
+                  {needsVerification && !isVerified && (
                     <p className="text-[12px] text-zinc-400 font-medium ml-8 leading-relaxed">
                       {t("auth.login.verifyEmailNotice")}
                     </p>

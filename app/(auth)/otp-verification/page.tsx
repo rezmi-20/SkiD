@@ -18,12 +18,16 @@ export default function OTPVerificationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
+  const sendFailed = searchParams.get("sendFailed") === "1";
   const [phone, setPhone] = useState<string | null>(null);
   const hasPhoneIdentifier = searchParams.get("phone") === "1";
   const identifier = email || phone;
 
   useEffect(() => {
     setMounted(true);
+    if (sendFailed) {
+      setError("Your account was created, but sending the verification code failed. Click Resend below.");
+    }
     const pendingPhone = hasPhoneIdentifier
       ? window.sessionStorage.getItem("pendingPhoneVerification")
       : null;
@@ -35,17 +39,18 @@ export default function OTPVerificationPage() {
       return;
     }
 
-    // Diagnostic: Check if already verified
+    // Only auto-redirect if the current verified session matches the account being verified
     const checkStatus = async () => {
       const { authClient } = await import("@/lib/auth/client");
       const { data: session } = await authClient.getSession();
-      // Only redirect if they are actually verified AND it's a valid session
-      if (session?.user?.emailVerified) {
+      const sessionEmail = session?.user?.email?.trim().toLowerCase();
+      const targetEmail = email?.trim().toLowerCase();
+      if (session?.user?.emailVerified && (!targetEmail || sessionEmail === targetEmail)) {
         router.push("/login?verified=true");
       }
     };
     checkStatus();
-  }, [email, hasPhoneIdentifier, router]);
+  }, [email, hasPhoneIdentifier, sendFailed, router]);
 
   const otp = digits.join("");
 

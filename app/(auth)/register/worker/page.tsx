@@ -26,8 +26,7 @@ export default function WorkerRegisterPage() {
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState("");
   const [trainingCertificates, setTrainingCertificates] = useState<File[]>([]);
-  const [neonUserId, setNeonUserId] = useState("");
-  const [authEmailVerified, setAuthEmailVerified] = useState(false);
+  const [authAccount, setAuthAccount] = useState<{ id: string; email: string; emailVerified: boolean } | null>(null);
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -42,6 +41,12 @@ export default function WorkerRegisterPage() {
   });
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (error && typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [error]);
 
   const categories = ["Electrician", "Plumber", "Painter", "Satellite Dish Installer", "House Finishing", "Others"];
   const locations = ["Kezira", "Gende Korem", "Megala", "Shinile", "Legehare", "Addis Ketema"];
@@ -245,7 +250,7 @@ export default function WorkerRegisterPage() {
       district: formData.location,
       role: "worker",
       bio: formData.experience,
-      neonUserId: neonUserId || "00000000-0000-4000-8000-000000000000",
+      neonUserId: authAccount?.id || "00000000-0000-4000-8000-000000000000",
     };
     const estimatedMultipartBytes =
       new TextEncoder().encode(JSON.stringify(preflightPayload)).byteLength +
@@ -259,44 +264,75 @@ export default function WorkerRegisterPage() {
     }
 
     try {
-      let resolvedUserId = neonUserId;
-      let resolvedEmailVerified = authEmailVerified;
+      const cleanEmail = formData.email.trim();
+      const normalizedEmailKey = cleanEmail.toLowerCase();
+      const matchingAccount = authAccount?.email === normalizedEmailKey ? authAccount : null;
+      let resolvedUserId = matchingAccount?.id || "";
+      let resolvedEmailVerified = matchingAccount?.emailVerified || false;
+      const { authClient } = await import("@/lib/auth/client");
+
       if (!resolvedUserId) {
-        const { authClient } = await import("@/lib/auth/client");
         const { data, error: signUpError } = await authClient.signUp.email({
-          email: formData.email.trim(),
+          email: cleanEmail,
           password: formData.password,
           name: formData.fullName.trim(),
         });
 
         if (signUpError || !data?.user?.id) {
-          setError(signUpError?.message || "Could not create your login account.");
-          setIsLoading(false);
-          return;
-        }
-        resolvedUserId = data.user.id;
-        resolvedEmailVerified = Boolean(data.user.emailVerified);
-        setNeonUserId(resolvedUserId);
-        setAuthEmailVerified(resolvedEmailVerified);
-      }
-
-      if (!resolvedEmailVerified) {
-        const { authClient } = await import("@/lib/auth/client");
-        const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
-          email: formData.email.trim(),
-          type: "email-verification",
-        });
-        if (otpError) {
-          console.error("[WORKER_REGISTRATION_OTP_SEND_ERROR]", otpError);
-          setError("We couldn't send the email verification code. Please retry registration with the same email address.");
-          return;
+          const msg = `${signUpError?.code || ""} ${signUpError?.message || ""}`.toLowerCase();
+          if (msg.includes("exist") || msg.includes("already") || signUpError?.status === 422) {
+            const { data: signInData, error: signInErr } = await authClient.signIn.email({
+              email: cleanEmail,
+              password: formData.password,
+            });
+            if (signInData?.user?.id) {
+              resolvedUserId = signInData.user.id;
+              resolvedEmailVerified = Boolean(signInData.user.emailVerified);
+              setAuthAccount({
+                id: resolvedUserId,
+                email: normalizedEmailKey,
+                emailVerified: resolvedEmailVerified,
+              });
+            } else if (
+              signInErr &&
+              /verify/i.test(`${signInErr.code || ""} ${signInErr.message || ""}`)
+            ) {
+              // Password matched an unverified Neon Auth account; resolve the true user id in /api/auth/profile
+              // so worker Fayda documents and certificates are saved BEFORE sending OTP.
+              resolvedUserId = "00000000-0000-4000-8000-000000000000";
+              resolvedEmailVerified = false;
+            } else if (
+              signInErr &&
+              (signInErr.status === 401 || /invalid/i.test(`${signInErr.code || ""} ${signInErr.message || ""}`))
+            ) {
+              setError("An account with this email already exists. Enter its password to continue registration, or log in.");
+              setIsLoading(false);
+              return;
+            } else {
+              setError(signInErr?.message || signUpError?.message || "Could not create your login account.");
+              setIsLoading(false);
+              return;
+            }
+          } else {
+            setError(signUpError?.message || "Could not create your login account.");
+            setIsLoading(false);
+            return;
+          }
+        } else {
+          resolvedUserId = data.user.id;
+          resolvedEmailVerified = Boolean(data.user.emailVerified);
+          setAuthAccount({
+            id: resolvedUserId,
+            email: normalizedEmailKey,
+            emailVerified: resolvedEmailVerified,
+          });
         }
       }
 
       const profilePayload = {
         ...formData,
         phone: formData.phone.replace(/\D/g, "").replace(/^0(?=\d{9}$)/, ""),
-        email: formData.email.trim(),
+        email: cleanEmail,
         district: formData.location,
         role: "worker",
         bio: formData.experience,
@@ -307,6 +343,7 @@ export default function WorkerRegisterPage() {
       if (profilePhoto) registrationBody.set("profilePhoto", profilePhoto);
       trainingCertificates.forEach((file) => registrationBody.append("trainingCertificates", file));
 
+      // Create profile BEFORE sending the OTP email so users always reach /otp-verification once OTP is dispatched
       const res = await fetch("/api/auth/profile", {
         method: "POST",
         body: registrationBody,
@@ -315,12 +352,20 @@ export default function WorkerRegisterPage() {
       const profileData = await readRegistrationResponse(res);
       if (!res.ok) {
         setError(profileData.error || t("register.errors.submission_failed"));
-      } else {
-        if (!resolvedEmailVerified) {
-          window.location.href = `/otp-verification?email=${encodeURIComponent(formData.email.trim())}`;
-        } else {
-          setIsSuccess(true);
+        return;
+      }
+
+      if (!resolvedEmailVerified) {
+        const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+          email: cleanEmail,
+          type: "email-verification",
+        });
+        if (otpError) {
+          console.error("[WORKER_REGISTRATION_OTP_SEND_ERROR]", otpError);
         }
+        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}${otpError ? "&sendFailed=1" : ""}`;
+      } else {
+        setIsSuccess(true);
       }
     } catch (err: any) {
       console.error("Worker Registration Error:", err);

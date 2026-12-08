@@ -7,7 +7,13 @@ import { headers } from "next/headers";
 export const metadata = {
   title: "DireSkill | Find Verified Workers in Dire Dawa",
   description: "Hire Fayda-verified electricians, plumbers and more in Dire Dawa. Fast, safe, and contract-backed.",
+  applicationName: "DireSkill",
   manifest: "/site.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "DireSkill",
+  },
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },

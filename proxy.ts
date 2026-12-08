@@ -39,6 +39,8 @@ function createPageSecurity(req: NextRequest) {
     ? [
         "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
         "script-src 'self' 'unsafe-eval' 'unsafe-inline' data: blob: https:",
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "img-src 'self' data: blob: https:",
         "font-src 'self' data: https://fonts.gstatic.com",
@@ -49,6 +51,8 @@ function createPageSecurity(req: NextRequest) {
     : [
         "default-src 'self'",
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+        "worker-src 'self'",
+        "manifest-src 'self'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "img-src 'self' data: blob: https:",
         "font-src 'self' data: https://fonts.gstatic.com",
@@ -149,9 +153,17 @@ function suspendedLoginUrl(req: NextRequest) {
   return url;
 }
 
+const PUBLIC_PWA_PATHS = new Set([
+  "/favicon.ico",
+  "/sw.js",
+  "/site.webmanifest",
+  "/manifest.webmanifest",
+  "/offline.html",
+]);
+
 export default async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith("/_next/") || pathname === "/favicon.ico") {
+  if (pathname.startsWith("/_next/") || PUBLIC_PWA_PATHS.has(pathname)) {
     return NextResponse.next();
   }
   const isApiRoute = pathname.startsWith("/api/");
@@ -327,6 +339,6 @@ export default async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|_next/hmr|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|_next/hmr|favicon\\.ico|sw\\.js|site\\.webmanifest|manifest\\.webmanifest|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

@@ -68,7 +68,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id || !session.user.email) {
-    return NextResponse.json({ error: "Sign in with Google again before completing your profile." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in again before completing your profile." }, { status: 401 });
   }
 
   const existingRoute = await getExistingUserRoute(session.user.id);
