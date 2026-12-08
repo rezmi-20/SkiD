@@ -36,6 +36,34 @@ export const auth = async () => {
   if (!session?.user) return null;
 
   try {
+    // Confirm the Neon Auth account and at least one active session still exist in DB
+    // so deleted or logged-out accounts cannot keep authenticating with a cached 7-day cookie.
+    const activeAuthRows = await sql`
+      SELECT nu.id, nu."emailVerified"
+      FROM neon_auth.user nu
+      WHERE nu.id = ${session.user.id}
+        AND EXISTS (
+          SELECT 1
+          FROM neon_auth.session ns
+          WHERE ns."userId" = nu.id
+            AND ns."expiresAt" > NOW()
+        )
+      LIMIT 1
+    `;
+    if (!activeAuthRows || activeAuthRows.length === 0) {
+      return null;
+    }
+    session.user.emailVerified = Boolean(activeAuthRows[0].emailVerified ?? session.user.emailVerified);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/fetch failed|timeout|ETIMEDOUT|ConnectTimeoutError|connection/i.test(message)) {
+      console.warn("[AUTH_NEON_USER_CHECK_FAILED]", err instanceof Error ? err.name : "UnknownError");
+      return null;
+    }
+    console.warn("[AUTH_NEON_USER_CHECK_UNAVAILABLE]");
+  }
+
+  try {
     // Fetch account state from our DB for compatibility
     let rows = await sql`
       SELECT

@@ -82,8 +82,6 @@ export async function hardDeleteUserAcrossAuthAndApp({
     sql`DELETE FROM saved_workers WHERE client_id = ${userId} OR worker_id = ${userId}`,
     sql`DELETE FROM notifications WHERE user_id = ${userId}`,
     sql`DELETE FROM contract_setups WHERE user_id = ${userId}`,
-    sql`DELETE FROM verification_attempts WHERE account_user_id = ${userId}`,
-    sql`DELETE FROM verification_events WHERE account_user_id = ${userId}`,
     sql`DELETE FROM worker_training_certificates WHERE worker_user_id = ${userId}`,
     sql`DELETE FROM worker_profiles WHERE user_id = ${userId}`,
     sql`DELETE FROM client_profiles WHERE user_id = ${userId}`,

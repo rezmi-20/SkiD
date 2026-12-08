@@ -11,10 +11,23 @@ export async function GET(req: NextRequest) {
     const session = await auth();
 
     if (!session?.user) {
-      if (optional) {
-        return NextResponse.json({ authenticated: false }, { status: 200 });
+      const res = optional
+        ? NextResponse.json({ authenticated: false }, { status: 200 })
+        : NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      for (const cookie of req.cookies.getAll()) {
+        if (
+          (cookie.name.includes("neon-auth") || cookie.name.includes("better-auth")) &&
+          !cookie.name.includes("admin")
+        ) {
+          res.cookies.set(cookie.name, "", {
+            maxAge: 0,
+            expires: new Date(0),
+            path: "/",
+            secure: true,
+          });
+        }
       }
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return res;
     }
 
     const userId = session.user.id;
@@ -66,6 +79,15 @@ export async function GET(req: NextRequest) {
     }
 
     if (rows.length === 0) {
+      if (session.user.emailVerified === false) {
+        return optional
+          ? NextResponse.json({
+              authenticated: false,
+              needsEmailVerification: true,
+              email: session.user.email,
+            }, { status: 200 })
+          : NextResponse.json({ error: "Email verification required" }, { status: 403 });
+      }
       return NextResponse.json({
         id: session.user.id,
         email: session.user.email,

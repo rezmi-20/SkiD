@@ -448,7 +448,8 @@ export async function deleteUser(userId: string) {
         (SELECT COUNT(*)::int FROM ratings WHERE rater_id = ${userId} OR rated_id = ${userId}) AS ratings,
         (SELECT COUNT(*)::int FROM conversations WHERE client_id = ${userId} OR worker_id = ${userId}) AS conversations,
         (SELECT COUNT(*)::int FROM messages WHERE sender_id = ${userId}) AS messages,
-        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes
+        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes,
+        (SELECT COUNT(*)::int FROM verification_events WHERE account_user_id = ${userId}) AS verification_events
     `;
     const blockers = blockerRows[0] || {};
     const blockingLabels = Object.entries(blockers)

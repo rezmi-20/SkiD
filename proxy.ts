@@ -100,15 +100,30 @@ const PROTECTED_API_PREFIXES = [
 ];
 
 async function getAccountState(userId?: string | null) {
-  if (!userId) return null;
+  if (!userId) return { authAccountActive: false, userRow: null as any };
   try {
+    const authRows = await sql`
+      SELECT nu.id
+      FROM neon_auth.user nu
+      WHERE nu.id = ${userId}
+        AND EXISTS (
+          SELECT 1
+          FROM neon_auth.session ns
+          WHERE ns."userId" = nu.id
+            AND ns."expiresAt" > NOW()
+        )
+      LIMIT 1
+    `;
+    if (!authRows || authRows.length === 0) {
+      return { authAccountActive: false, userRow: null as any };
+    }
     const rows = await sql`
       SELECT role, email, is_suspended, admin_role, admin_status, admin_activation_required
       FROM users
       WHERE id = ${userId}
       LIMIT 1
     `;
-    return rows[0] ?? null;
+    return { authAccountActive: true, userRow: rows[0] ?? null };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!/admin_role|admin_status|admin_activation_required/i.test(message)) throw error;
@@ -118,7 +133,7 @@ async function getAccountState(userId?: string | null) {
       WHERE id = ${userId}
       LIMIT 1
     `;
-    return rows[0] ?? null;
+    return { authAccountActive: true, userRow: rows[0] ?? null };
   }
 }
 
@@ -160,6 +175,41 @@ const PUBLIC_PWA_PATHS = new Set([
   "/manifest.webmanifest",
   "/offline.html",
 ]);
+
+function clearAuthCookiesOnResponse(req: NextRequest, res: NextResponse) {
+  const authCookieNames = [
+    "__Secure-neon-auth.session_token",
+    "neon-auth.session_token",
+    "neon-auth.local.session_data",
+    "__Secure-neon-auth.session_data",
+    "neon-auth.session_data",
+    "neon-auth.session_challenge",
+    "__Secure-neon-auth.session_challenge",
+    "better-auth.session_token",
+    "__Secure-better-auth.session_token",
+    "better-auth.session_data",
+    "__Secure-better-auth.session_data",
+    "better-auth.dont_remember",
+  ];
+  for (const cookie of req.cookies.getAll()) {
+    const n = cookie.name;
+    if ((n.includes("neon-auth") || n.includes("better-auth") || n.includes("session")) && !n.includes("admin")) {
+      authCookieNames.push(n);
+    }
+  }
+  for (const name of Array.from(new Set(authCookieNames))) {
+    res.cookies.set(name, "", {
+      maxAge: 0,
+      expires: new Date(0),
+      path: "/",
+      secure: true,
+    });
+    res.headers.append(
+      "Set-Cookie",
+      `${name}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; SameSite=Lax`
+    );
+  }
+}
 
 export default async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -221,7 +271,7 @@ export default async function proxy(req: NextRequest) {
 
   try {
     const session = await getNeonSessionFromCookies(req.cookies);
-    const isLoggedIn = !!session?.user;
+    let isLoggedIn = !!session?.user;
     const user = session?.user as any;
 
     const isAuthPage = pathname === "/login" || pathname.startsWith("/register") || pathname === "/otp-verification";
@@ -235,38 +285,7 @@ export default async function proxy(req: NextRequest) {
     const isLogout = isAuthPage && (req.nextUrl.searchParams.get("logout") === "1" || req.nextUrl.searchParams.has("logout"));
     if (isLogout) {
       const res = pageSecurity.next();
-      const authCookieNames = [
-        "__Secure-neon-auth.session_token",
-        "neon-auth.session_token",
-        "neon-auth.local.session_data",
-        "__Secure-neon-auth.session_data",
-        "neon-auth.session_data",
-        "neon-auth.session_challenge",
-        "__Secure-neon-auth.session_challenge",
-        "better-auth.session_token",
-        "__Secure-better-auth.session_token",
-        "better-auth.session_data",
-        "__Secure-better-auth.session_data",
-        "better-auth.dont_remember",
-      ];
-      for (const cookie of req.cookies.getAll()) {
-        const n = cookie.name;
-        if ((n.includes("neon-auth") || n.includes("better-auth") || n.includes("session")) && !n.includes("admin")) {
-          authCookieNames.push(n);
-        }
-      }
-      for (const name of Array.from(new Set(authCookieNames))) {
-        res.cookies.set(name, "", {
-          maxAge: 0,
-          expires: new Date(0),
-          path: "/",
-          secure: true,
-        });
-        res.headers.append(
-          "Set-Cookie",
-          `${name}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; SameSite=Lax`
-        );
-      }
+      clearAuthCookiesOnResponse(req, res);
       return res;
     }
 
@@ -301,11 +320,33 @@ export default async function proxy(req: NextRequest) {
     }
 
     let accountState = null;
+    let evictedStaleSession = false;
     if (isLoggedIn) {
-      accountState = await getAccountState(user.id);
-      if (accountState?.is_suspended && isProtectedPage) {
-        return pageSecurity.apply(NextResponse.redirect(suspendedLoginUrl(req)));
+      const checked = await getAccountState(user.id);
+      if (!checked.authAccountActive) {
+        isLoggedIn = false;
+        evictedStaleSession = true;
+      } else {
+        accountState = checked.userRow;
+        if (accountState?.is_suspended && isProtectedPage) {
+          return pageSecurity.apply(NextResponse.redirect(suspendedLoginUrl(req)));
+        }
       }
+    }
+
+    if (evictedStaleSession) {
+      if (isClientArea || isWorkerArea || isSharedProtectedArea || pathname === "/complete-profile") {
+        const redirectRes = pageSecurity.apply(NextResponse.redirect(new URL("/login", req.url)));
+        clearAuthCookiesOnResponse(req, redirectRes);
+        return redirectRes;
+      }
+      const nextRes = pageSecurity.next();
+      clearAuthCookiesOnResponse(req, nextRes);
+      return nextRes;
+    }
+
+    if (!isLoggedIn && pathname === "/complete-profile") {
+      return pageSecurity.apply(NextResponse.redirect(new URL("/login", req.url)));
     }
 
     // Signup and login can establish a session before email verification.

@@ -11,6 +11,7 @@ const completeSocialProfileSchema = z.object({
   role: z.enum(["client", "worker"]),
   fullName: z.string().min(2).max(255),
   phone: z.string().min(9).max(20).regex(/^\+?[0-9\-() ]{9,20}$/, "Invalid phone number format"),
+  avatarDataUrl: z.string().max(400_000).optional(),
 });
 
 async function getExistingUserRoute(userId: string) {
@@ -62,6 +63,7 @@ export async function GET() {
     route,
     email: session.user.email ?? "",
     name: session.user.name ?? "",
+    avatarUrl: typeof (session.user as any).image === "string" ? (session.user as any).image : "",
   });
 }
 
@@ -69,6 +71,19 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id || !session.user.email) {
     return NextResponse.json({ error: "Sign in again before completing your profile." }, { status: 401 });
+  }
+
+  const neonRows = await sql`
+    SELECT id, "emailVerified"
+    FROM neon_auth.user
+    WHERE id = ${session.user.id}
+    LIMIT 1
+  `;
+  if (neonRows.length === 0) {
+    return NextResponse.json({ error: "Your previous session expired. Please register or log in again." }, { status: 401 });
+  }
+  if (!neonRows[0].emailVerified) {
+    return NextResponse.json({ error: "Please verify your email address before completing your profile." }, { status: 403 });
   }
 
   const existingRoute = await getExistingUserRoute(session.user.id);
@@ -96,15 +111,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (session.user.emailVerified === false) {
-    return NextResponse.json({ error: "Please verify your email address before completing your profile." }, { status: 403 });
-  }
-
   const fullName = sanitizeText(parsed.data.fullName);
   const phoneDigits = parsed.data.phone.replace(/\D/g, "");
   const phone = phoneDigits.length === 10 && phoneDigits.startsWith("0") ? phoneDigits.slice(1) : phoneDigits;
   if (!/^\d{9}$/.test(phone)) {
     return NextResponse.json({ error: "Enter a valid 9-digit phone number without the +251 country code." }, { status: 400 });
+  }
+
+  const rawAvatar = parsed.data.avatarDataUrl || "";
+  const googleAvatar = typeof (session.user as any).image === "string" ? (session.user as any).image : "";
+  let resolvedAvatarUrl: string | null = null;
+  if (rawAvatar) {
+    const avatarMatch = rawAvatar.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/);
+    if (!avatarMatch || avatarMatch[2].length > 341_336) {
+      return NextResponse.json({ error: "A JPG, PNG, or WEBP profile photo under 250 KB is required." }, { status: 400 });
+    }
+    resolvedAvatarUrl = rawAvatar;
+  } else if (googleAvatar && /^https:\/\//i.test(googleAvatar)) {
+    resolvedAvatarUrl = googleAvatar;
+  } else {
+    return NextResponse.json({ error: "A profile photo is required to complete your account." }, { status: 400 });
   }
 
   try {
@@ -115,12 +141,12 @@ export async function POST(req: NextRequest) {
       `,
       parsed.data.role === "worker"
         ? sql`
-            INSERT INTO worker_profiles (user_id, full_name, verification_status, is_verified)
-            VALUES (${session.user.id}, ${fullName}, 'pending', false)
+            INSERT INTO worker_profiles (user_id, full_name, avatar_url, verification_status, is_verified)
+            VALUES (${session.user.id}, ${fullName}, ${resolvedAvatarUrl}, 'pending', false)
           `
         : sql`
-            INSERT INTO client_profiles (user_id, full_name, verification_status, is_verified)
-            VALUES (${session.user.id}, ${fullName}, 'not_started', false)
+            INSERT INTO client_profiles (user_id, full_name, avatar_url, verification_status, is_verified)
+            VALUES (${session.user.id}, ${fullName}, ${resolvedAvatarUrl}, 'not_started', false)
           `,
     ]);
 
