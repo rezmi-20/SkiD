@@ -30,8 +30,6 @@ import { AdminDisputeChatPanel } from "@/components/admin/AdminDisputeChatPanel"
 
 type LeftStudioTab = "case" | "evidence" | "chats" | "responses" | "timeline";
 
-type FormAction = (formData: FormData) => void | Promise<void>;
-
 type Props = {
   dispute: any;
   financialCase: any | null;
@@ -50,17 +48,6 @@ type Props = {
   canOperate: boolean;
   canRequest: boolean;
   canResolve: boolean;
-  claim: FormAction;
-  conflict: FormAction;
-  requestInfo: FormAction;
-  addNote: FormAction;
-  resolve: FormAction;
-  holdPayment: FormAction;
-  proposeFinancial: FormAction;
-  approveFinancial: FormAction;
-  rejectFinancial: FormAction;
-  executeRelease: FormAction;
-  reclassify?: FormAction;
 };
 
 function formatDate(value: string | Date | null | undefined) {
@@ -85,17 +72,6 @@ export default function AdminDisputeCaseTabs({
   canOperate,
   canRequest,
   canResolve,
-  claim,
-  conflict,
-  requestInfo,
-  addNote,
-  resolve,
-  holdPayment,
-  proposeFinancial,
-  approveFinancial,
-  rejectFinancial,
-  executeRelease,
-  reclassify,
 }: Props) {
   const router = useRouter();
   const { t } = useLanguage();
@@ -275,7 +251,7 @@ export default function AdminDisputeCaseTabs({
                   </span>
                   <span className="text-[10px] text-muted-foreground">{t("adminExtra.dispTabs.opCat")}</span>
                 </div>
-                {reclassify && !isTerminal ? (
+                {!isTerminal && canOperate ? (
                   <form onSubmit={(e) => void handleRestAction("reclassify", e)} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
                       { id: "work_quality", label: t("adminExtra.dispTabs.catQuality") },
