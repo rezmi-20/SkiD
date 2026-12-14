@@ -17,7 +17,7 @@ export default function ContractSetupPrompt({ completed, setupHref }: Props) {
   const [showPrompt, setShowPrompt] = useState(false);
 
   useEffect(() => {
-    if (completed || pathname?.includes("contract-setup")) {
+    if (completed || pathname?.includes("contract-setup") || pathname?.includes("pending-verification")) {
       setShowPrompt(false);
       return;
     }

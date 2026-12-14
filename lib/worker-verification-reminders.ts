@@ -9,7 +9,7 @@ const WORKER_VERIFY_LINK = "/worker/pending-verification";
 const MANUAL_WORKER_REMINDER_COOLDOWN_HOURS = 24;
 
 function workerReminderTemplate(status: string) {
-  if (status === "rejected") {
+  if (status === "rejected" || status === "resubmission_requested") {
     return {
       title: "Verification Resubmission Required",
       body: "Your previous Fayda verification submission needs updates. Open verification status to upload a clear National ID and FIN.",

@@ -2,16 +2,24 @@
 
 import { useState, useRef } from "react";
 import { resubmitVerification } from "@/lib/actions/profile";
+import { prepareFaydaDocumentUpload } from "@/lib/fayda-client-upload";
 import { useLanguage } from "@/context/LanguageContext";
-import { CheckCircle2, UploadCloud, FileCheck, IdCard, AlertCircle, Send, Loader2 } from "lucide-react";
+import { CheckCircle2, UploadCloud, FileCheck, IdCard, AlertCircle, Send, Loader2, Eye, EyeOff } from "lucide-react";
 
-export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?: "complete" | "resubmit" | "reverify" }) {
+export default function VerificationResubmitForm({
+  mode = "resubmit",
+  onSubmitted,
+}: {
+  mode?: "complete" | "resubmit" | "reverify";
+  onSubmitted?: () => void;
+}) {
   const { t } = useLanguage();
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [finNumber, setFinNumber] = useState("");
+  const [showFin, setShowFin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -20,35 +28,27 @@ export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?:
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Verification documents must be stored encrypted in the database, not as
-    // publicly reachable assets from the general-purpose upload endpoint.
-    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
-    if (!allowedTypes.has(file.type)) {
-      setError(t("verification.resubmit.err_invalid_type"));
-      return;
-    }
-    if (file.size > 3 * 1024 * 1024) {
-      setError(t("verification.resubmit.err_size"));
-      return;
-    }
-
     setError(null);
     setUploading(true);
     setFileName(file.name);
 
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read file"));
-        reader.onerror = () => reject(new Error("Could not read file"));
-        reader.readAsDataURL(file);
-      });
-      setUploadedUrl(dataUrl);
+      const prepared = await prepareFaydaDocumentUpload(file);
+      if (!prepared.ok) {
+        setError(prepared.error || t("verification.resubmit.err_upload_fail"));
+        setFileName(null);
+        setUploadedUrl(null);
+        return;
+      }
+      setUploadedUrl(prepared.dataUrl);
+      setFileName(prepared.fileName);
     } catch {
       setError(t("verification.resubmit.err_conn"));
       setFileName(null);
+      setUploadedUrl(null);
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 
@@ -63,6 +63,7 @@ export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?:
       const result = await resubmitVerification(uploadedUrl, finNumber);
       if (result.success) {
         setSuccess(true);
+        onSubmitted?.();
       } else {
         setError(result.error || t("verification.resubmit.err_sub_fail"));
       }
@@ -103,19 +104,29 @@ export default function VerificationResubmitForm({ mode = "resubmit" }: { mode?:
         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
           {t("verification.resubmit.fin_label")}
         </label>
-        <input
-          type="password"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={12}
-          value={finNumber}
-          onChange={(event) => {
-            setError(null);
-            setFinNumber(event.target.value.replace(/\D/g, "").slice(0, 12));
-          }}
-          placeholder={t("verification.resubmit.fin_placeholder")}
-          className="h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm font-bold text-foreground placeholder:text-muted-foreground outline-none focus:border-rose-500"
-        />
+        <div className="relative">
+          <input
+            type={showFin ? "text" : "password"}
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={12}
+            value={finNumber}
+            onChange={(event) => {
+              setError(null);
+              setFinNumber(event.target.value.replace(/\D/g, "").slice(0, 12));
+            }}
+            placeholder={t("verification.resubmit.fin_placeholder")}
+            className="h-12 w-full rounded-2xl border border-border bg-background pl-4 pr-12 text-sm font-bold text-foreground placeholder:text-muted-foreground outline-none focus:border-rose-500"
+          />
+          <button
+            type="button"
+            onClick={() => setShowFin((v) => !v)}
+            aria-label={showFin ? t("settings.hideFin") : t("settings.showFin")}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition cursor-pointer"
+          >
+            {showFin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       {/* Drop / Click Zone */}

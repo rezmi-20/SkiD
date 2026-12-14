@@ -46,6 +46,14 @@ function expireAllAuthCookies(req: NextRequest, res: NextResponse) {
 }
 
 export async function GET(req: NextRequest) {
+  const isPrefetch =
+    req.headers.has("next-router-prefetch") ||
+    req.headers.has("x-middleware-prefetch") ||
+    req.headers.has("rsc") ||
+    req.headers.get("purpose") === "prefetch";
+  if (isPrefetch) {
+    return new NextResponse(null, { status: 204 });
+  }
   const res = NextResponse.redirect(new URL("/login?logout=1", req.url));
   expireAllAuthCookies(req, res);
   return res;

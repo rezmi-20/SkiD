@@ -336,7 +336,7 @@ export default function ContractSetupContent({
               <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
                 {t("settings.faydaVerificationDesc")}
               </p>
-              {(clientIdentityStatus === "rejected" || clientIdentityStatus === "revoked") && (
+              {(clientIdentityStatus === "rejected" || clientIdentityStatus === "resubmission_requested" || clientIdentityStatus === "revoked") && (
                 <div className="mt-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-bold text-red-600 dark:text-red-400">
                   {clientIdentityStatus === "revoked" ? t("settings.revoked") : t("settings.rejected")}
                   {identityReason ? `: ${identityReason}` : " — please submit a clear Fayda ID document and your 12-digit FIN."}

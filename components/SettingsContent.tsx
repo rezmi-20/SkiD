@@ -654,7 +654,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                             {verificationStatus === "pending" && (
                               <p className="mt-2 text-xs font-bold text-amber-500">{t("settings.pendingVerification")}</p>
                             )}
-                            {verificationStatus === "rejected" && (
+                            {(verificationStatus === "rejected" || verificationStatus === "resubmission_requested") && (
                               <p className="mt-2 text-xs font-bold text-rose-500">
                                 {t("settings.rejected")}{initialData.verification_reason ? `: ${initialData.verification_reason}` : ""}
                               </p>

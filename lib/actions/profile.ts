@@ -459,8 +459,16 @@ export async function resubmitVerification(faydaDocUrl: string, faydaFinNumber?:
     if (currentStatus === "pending" || current.has_pending_attempt) {
       return { success: false, error: "A verification request is already pending." };
     }
-    if (currentStatus !== "rejected" && currentStatus !== "revoked" && currentStatus !== "incomplete") {
-      return { success: false, error: "Only incomplete, rejected, or revoked verification cases can be submitted here." };
+    if (
+      currentStatus !== "rejected" &&
+      currentStatus !== "resubmission_requested" &&
+      currentStatus !== "revoked" &&
+      currentStatus !== "incomplete"
+    ) {
+      return {
+        success: false,
+        error: "Only incomplete, rejected, resubmission-requested, or revoked verification cases can be submitted here.",
+      };
     }
 
     const protectedFin = protectFin(normalizedFin, session.user.id, "profile");
@@ -477,7 +485,7 @@ export async function resubmitVerification(faydaDocUrl: string, faydaFinNumber?:
         is_verified = false
       WHERE user_id = ${session.user.id}
         AND (
-          verification_status IN ('rejected', 'revoked')
+          verification_status IN ('rejected', 'resubmission_requested', 'revoked')
           OR (
             verification_status = 'approved'
             AND (
@@ -508,7 +516,27 @@ export async function resubmitVerification(faydaDocUrl: string, faydaFinNumber?:
       return { success: false, error: "A verification request is already pending." };
     }
 
+    await sql`
+      INSERT INTO audit_logs (user_id, action, details)
+      VALUES (
+        ${session.user.id},
+        'worker_verification_resubmitted',
+        ${JSON.stringify({
+          userId: session.user.id,
+          oldStatus: currentStatus,
+          newStatus: "pending",
+          attemptId: submission.id,
+          attemptNumber: submission.attempt_number,
+          timestamp: new Date().toISOString(),
+        })}
+      )
+    `.catch(() => undefined);
+
     revalidatePath("/worker/pending-verification");
+    revalidatePath("/worker/dashboard");
+    revalidatePath("/admin/verify");
+    revalidatePath(`/admin/verify/${session.user.id}`);
+    revalidatePath("/admin/workers");
     return { success: true };
   } catch (error) {
     console.error("[RESUBMIT_VERIFICATION_ERROR]", error instanceof Error ? error.message : "Unknown error");
