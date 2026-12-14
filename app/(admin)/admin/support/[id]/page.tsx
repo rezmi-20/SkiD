@@ -11,6 +11,7 @@ import {
   resolveSupportTicket,
 } from "@/lib/actions/support";
 import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { isChatEnabledAdminRole } from "@/lib/admin-chat";
 import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { AdminSupportDetailClient } from "@/components/admin/support/AdminSupportDetailClient";
 
@@ -118,6 +119,7 @@ export default async function AdminSupportDetailsPage({
       attachments={attachments}
       canOperate={canOperate}
       canReadOnly={canReadOnly}
+      canDirectMessage={isChatEnabledAdminRole(auth.admin.role)}
       isAssigned={isAssigned}
       isTerminal={isTerminal}
       queryError={queryError}

@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   User,
   ExternalLink,
+  MessageSquare,
 } from "lucide-react";
 import { setSuspendedStatus } from "@/lib/actions/super-admin";
 import { sendClientVerificationReminder } from "@/lib/client-verification-reminders";
@@ -59,6 +60,7 @@ interface Props {
   jobs: ClientJobItem[];
   canSuspendAccount?: boolean;
   canSendReminder?: boolean;
+  canDirectMessage?: boolean;
 }
 
 export function ClientProfileDossier({
@@ -66,6 +68,7 @@ export function ClientProfileDossier({
   jobs,
   canSuspendAccount = true,
   canSendReminder = false,
+  canDirectMessage = false,
 }: Props) {
   const { t, dateLocale } = useLanguage();
   const router = useRouter();
@@ -178,7 +181,15 @@ export function ClientProfileDossier({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          {canDirectMessage && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/admin/messages?userId=${client.userId}`}>
+                <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
+                Message Client
+              </Link>
+            </Button>
+          )}
           {isReminderEligible && (
             <Button
               variant="outline"

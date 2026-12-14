@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { isChatEnabledAdminRole } from "@/lib/admin-chat";
 import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { WorkerProfileDossier } from "@/components/admin/workers/WorkerProfileDossier";
 
@@ -18,6 +19,7 @@ export default async function WorkerProfilePage({
   const admin = auth.admin;
   const canSuspendAccount = hasAdminPermission(admin, "admin_accounts.suspend");
   const canSendReminder = hasAdminPermission(admin, "verification.review");
+  const canDirectMessage = isChatEnabledAdminRole(admin.role);
 
   const { id } = await params;
 
@@ -153,6 +155,7 @@ export default async function WorkerProfilePage({
       ratings={ratings}
       canSuspendAccount={canSuspendAccount}
       canSendReminder={canSendReminder}
+      canDirectMessage={canDirectMessage}
     />
   );
 }

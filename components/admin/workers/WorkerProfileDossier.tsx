@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   FileText,
   User,
+  MessageSquare,
 } from "lucide-react";
 import { setSuspendedStatus } from "@/lib/actions/super-admin";
 import { sendWorkerVerificationReminder } from "@/lib/worker-verification-reminders";
@@ -77,6 +78,7 @@ interface Props {
   ratings: RatingItem[];
   canSuspendAccount?: boolean;
   canSendReminder?: boolean;
+  canDirectMessage?: boolean;
 }
 
 export function WorkerProfileDossier({
@@ -85,6 +87,7 @@ export function WorkerProfileDossier({
   ratings,
   canSuspendAccount = true,
   canSendReminder = false,
+  canDirectMessage = false,
 }: Props) {
   const router = useRouter();
   const { t, dateLocale } = useLanguage();
@@ -200,7 +203,15 @@ export function WorkerProfileDossier({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          {canDirectMessage && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/admin/messages?userId=${worker.userId}`}>
+                <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
+                Message Worker
+              </Link>
+            </Button>
+          )}
           {isReminderEligible && (
             <Button
               variant="outline"

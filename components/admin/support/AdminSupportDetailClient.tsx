@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Lock, AlertCircle, FileText, CheckCircle2, ShieldAlert, Paperclip, Sparkles } from "lucide-react";
+import { ArrowLeft, Lock, AlertCircle, FileText, CheckCircle2, ShieldAlert, Paperclip, Sparkles, MessageSquare } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { SUPPORT_PRIORITIES, SUPPORT_RESOLUTION_TYPES } from "@/lib/support-constants";
 import AdminSupportChat from "@/components/support/AdminSupportChat";
@@ -31,6 +31,7 @@ interface Props {
   attachments: any[];
   canOperate: boolean;
   canReadOnly: boolean;
+  canDirectMessage?: boolean;
   isAssigned: boolean;
   isTerminal: boolean;
   queryError?: string;
@@ -54,6 +55,7 @@ export function AdminSupportDetailClient({
   attachments,
   canOperate,
   canReadOnly,
+  canDirectMessage = false,
   isAssigned,
   isTerminal,
   queryError,
@@ -114,7 +116,16 @@ export function AdminSupportDetailClient({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          {canDirectMessage && ticket.owner_id && (
+            <Link
+              href={`/admin/messages?userId=${ticket.owner_id}`}
+              className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground hover:bg-secondary transition"
+            >
+              <MessageSquare className="h-3.5 w-3.5 text-primary" />
+              <span>Direct Chat</span>
+            </Link>
+          )}
           {canOperate && !isAssigned && !isTerminal && (
             <form action={actions.claim}>
               <input type="hidden" name="assignmentVersion" value={ticket.assignment_version} />

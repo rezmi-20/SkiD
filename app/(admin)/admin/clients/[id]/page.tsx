@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { isChatEnabledAdminRole } from "@/lib/admin-chat";
 import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { ClientProfileDossier } from "@/components/admin/clients/ClientProfileDossier";
 
@@ -19,6 +20,7 @@ export default async function ClientProfilePage({
   const canSuspendAccount = hasAdminPermission(admin, "admin_accounts.suspend");
   const canSendReminder =
     admin.role === "content_verification_admin" && hasAdminPermission(admin, "verification.review");
+  const canDirectMessage = isChatEnabledAdminRole(admin.role);
 
   const { id } = await params;
 
@@ -117,6 +119,7 @@ export default async function ClientProfilePage({
       jobs={jobs}
       canSuspendAccount={canSuspendAccount}
       canSendReminder={canSendReminder}
+      canDirectMessage={canDirectMessage}
     />
   );
 }

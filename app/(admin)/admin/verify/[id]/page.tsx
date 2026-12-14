@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { updateWorkerVerificationStatus } from "@/lib/actions/admin";
 import WorkerVerificationContent from "@/components/WorkerVerificationContent";
 import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
+import { isChatEnabledAdminRole } from "@/lib/admin-chat";
 import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { ensureCurrentVerificationAttempt, getVerificationHistory } from "@/lib/verification-operations";
 import { hasCompleteWorkerIdentity, toWorkerDisplayStatus } from "@/lib/worker-verification";
@@ -166,6 +167,7 @@ export default async function WorkerVerificationPage({
         createdAt: String(event.created_at),
       }))}
       capabilities={capabilities}
+      canDirectMessage={isChatEnabledAdminRole(admin.role)}
       verificationDocument={{
         attemptId: attempt?.id ? String(attempt.id) : null,
         canReveal: canRevealDocument,

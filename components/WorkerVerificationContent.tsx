@@ -26,6 +26,7 @@ import {
   Building,
   Shield,
   FileText,
+  MessageSquare,
 } from "lucide-react";
 import ProtectedVerificationDocumentViewer from "@/components/admin/ProtectedVerificationDocumentViewer";
 import VerificationFinReveal from "@/components/admin/VerificationFinReveal";
@@ -79,6 +80,7 @@ interface WorkerVerificationContentProps {
     canRevoke: boolean;
   };
   verificationDocument: { attemptId: string | null; canReveal: boolean; available: boolean; revealUsed: boolean };
+  canDirectMessage?: boolean;
   onApprove?: () => void;
   onReject?: (reason: string) => void;
   onRevoke?: (reason: string) => void;
@@ -101,6 +103,7 @@ export default function WorkerVerificationContent({
   history,
   capabilities,
   verificationDocument,
+  canDirectMessage = false,
   onApprove,
   onReject,
   onRevoke,
@@ -251,7 +254,16 @@ export default function WorkerVerificationContent({
         </div>
 
         {/* Top summary badge */}
-        <div className="flex items-center gap-2 self-start sm:self-center">
+        <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
+          {canDirectMessage && (
+            <Link
+              href={`/admin/messages?userId=${worker.user_id}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/15 text-xs font-bold transition"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span>Message Worker</span>
+            </Link>
+          )}
           <div className="px-3 py-1.5 rounded-lg bg-card border border-border shadow-xs text-xs">
             <span className="text-muted-foreground font-medium">{t("adminExtra.clientVerif.attemptLabel")} </span>
             <span className="font-bold text-foreground">
