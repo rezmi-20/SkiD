@@ -1,46 +1,16 @@
-import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { detectFileType } from "@/lib/file-signatures";
 import { isAuthenticatedCloudinaryUrl } from "@/lib/cloudinary-private";
+import {
+  createPrivateCloudinaryUploadSignature,
+  normalizePrivateUploadMimeType,
+  PRIVATE_UPLOAD_MAX_SIZE_BY_MIME,
+} from "@/lib/private-upload-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_SIZE_BY_MIME: Record<string, number> = {
-  "image/png": 10 * 1024 * 1024,
-  "image/jpeg": 10 * 1024 * 1024,
-  "image/webp": 10 * 1024 * 1024,
-  "image/gif": 10 * 1024 * 1024,
-  "application/pdf": 20 * 1024 * 1024,
-  "video/mp4": 35 * 1024 * 1024,
-  "video/webm": 35 * 1024 * 1024,
-  "video/quicktime": 35 * 1024 * 1024,
-  "video/ogg": 35 * 1024 * 1024,
-  "audio/webm": 25 * 1024 * 1024,
-  "audio/ogg": 25 * 1024 * 1024,
-  "audio/wav": 25 * 1024 * 1024,
-  "audio/mpeg": 25 * 1024 * 1024,
-  "audio/mp4": 25 * 1024 * 1024,
-};
-
-const RAW_EXTENSION: Record<string, string> = {
-  "application/pdf": ".pdf",
-  "audio/webm": ".webm",
-  "audio/ogg": ".ogg",
-  "audio/wav": ".wav",
-  "audio/mpeg": ".mp3",
-  "audio/mp4": ".m4a",
-};
-
-function signUploadParams(params: Record<string, string | number>, apiSecret: string) {
-  const payload = Object.entries(params)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${value}`)
-    .join("&");
-  return crypto.createHash("sha1").update(`${payload}${apiSecret}`).digest("hex");
-}
 
 function uploadError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -59,16 +29,23 @@ export async function POST(req: NextRequest) {
     const file = form.get("file");
     if (!(file instanceof File)) return uploadError("No file provided", 400);
 
-    const maxSize = MAX_SIZE_BY_MIME[file.type];
-    if (!maxSize) return uploadError("Unsupported file format.", 400);
-    if (file.size <= 0 || file.size > maxSize) return uploadError("File exceeds the allowed size.", 400);
-
     const bytes = Buffer.from(await file.arrayBuffer());
     const detected = detectFileType(bytes);
-    const isValidFormat = detected === file.type ||
-      (detected === "video/webm" && file.type === "audio/webm") ||
-      (detected === "video/ogg" && file.type === "audio/ogg") ||
-      (detected === "video/mp4" && file.type === "audio/mp4");
+    const normalizedMime = normalizePrivateUploadMimeType(file.type, file.name) || detected || "";
+
+    const maxSize = PRIVATE_UPLOAD_MAX_SIZE_BY_MIME[normalizedMime];
+    if (!maxSize) return uploadError("Unsupported file format.", 400);
+    if (file.size <= 0 || file.size > maxSize) {
+      const maxMb = Math.round(maxSize / (1024 * 1024));
+      return uploadError(`File exceeds the ${maxMb} MB allowed limit.`, 400);
+    }
+
+    const isValidFormat =
+      detected === normalizedMime ||
+      (detected === "video/webm" && normalizedMime === "audio/webm") ||
+      (detected === "video/ogg" && normalizedMime === "audio/ogg") ||
+      (detected === "video/mp4" && (normalizedMime === "audio/mp4" || normalizedMime === "video/quicktime")) ||
+      (detected === "video/quicktime" && normalizedMime === "video/mp4");
     if (!isValidFormat) return uploadError("The file content does not match its declared format.", 400);
 
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -76,18 +53,9 @@ export async function POST(req: NextRequest) {
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
     if (!cloudName || !apiKey || !apiSecret) return uploadError("Private file storage is not configured.", 503);
 
-    const timestamp = Math.floor(Date.now() / 1000);
-    const resourceType = file.type.startsWith("image/") ? "image" : (file.type.startsWith("video/") || file.type.startsWith("audio/")) ? "video" : "raw";
-    const extension = RAW_EXTENSION[file.type] || "";
-    const params: Record<string, string | number> = {
-      folder: "direskill/private",
-      public_id: `${crypto.randomUUID()}${extension}`,
-      timestamp,
-      type: "authenticated",
-    };
-    const signature = signUploadParams(params, apiSecret);
+    const { params, signature, resourceType } = createPrivateCloudinaryUploadSignature(normalizedMime, apiSecret);
     const uploadForm = new FormData();
-    uploadForm.append("file", new Blob([bytes], { type: file.type }), file.name);
+    uploadForm.append("file", new Blob([bytes], { type: normalizedMime }), file.name || "attachment");
     for (const [key, value] of Object.entries(params)) uploadForm.append(key, String(value));
     uploadForm.append("api_key", apiKey);
     uploadForm.append("signature", signature);
@@ -95,7 +63,7 @@ export async function POST(req: NextRequest) {
     const upstream = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`, {
       method: "POST",
       body: uploadForm,
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(45000),
     });
     if (!upstream.ok) return uploadError("Private file storage is temporarily unavailable.", 503);
 
@@ -108,7 +76,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       url: uploaded.secure_url,
       fileName: file.name.replace(/[\r\n\0]/g, "").slice(0, 255),
-      mimeType: file.type,
+      mimeType: normalizedMime,
       fileSize: bytes.length,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

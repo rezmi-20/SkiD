@@ -45,7 +45,7 @@ function createPageSecurity(req: NextRequest) {
         "img-src 'self' data: blob: https:",
         "font-src 'self' data: https://fonts.gstatic.com",
         "connect-src 'self' https: http: ws: wss:",
-        "media-src 'self' https:",
+        "media-src 'self' blob: https:",
         "frame-src 'self' blob:",
       ].join("; ")
     : [
@@ -57,7 +57,7 @@ function createPageSecurity(req: NextRequest) {
         "img-src 'self' data: blob: https:",
         "font-src 'self' data: https://fonts.gstatic.com",
         "connect-src 'self' https:",
-        "media-src 'self' https:",
+        "media-src 'self' blob: https:",
         "frame-src 'self' blob:",
         "frame-ancestors 'none'",
         "object-src 'none'",

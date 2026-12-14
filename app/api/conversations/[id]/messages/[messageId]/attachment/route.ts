@@ -6,7 +6,7 @@ import { fetchStoredUpload } from "@/lib/cloudinary-private";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string; messageId: string }> },
 ) {
   const session = await auth();
@@ -24,8 +24,8 @@ export async function GET(
   `;
   if (!rows[0]) return NextResponse.json({ error: "Attachment not found" }, { status: 404 });
 
-  const upstream = await fetchStoredUpload(rows[0].image_url);
-  if (!upstream.ok || !upstream.body) {
+  const upstream = await fetchStoredUpload(rows[0].image_url, req.headers.get("range"));
+  if ((!upstream.ok && upstream.status !== 206) || !upstream.body) {
     return NextResponse.json({ error: "Unable to load attachment" }, { status: 502 });
   }
 
@@ -36,14 +36,22 @@ export async function GET(
     : rows[0].media_type === "file"
     ? upstream.headers.get("content-type") || "application/pdf"
     : upstream.headers.get("content-type") || "application/octet-stream";
+
+  const responseHeaders: Record<string, string> = {
+    "Content-Type": contentType,
+    "Content-Disposition": "inline",
+    "Accept-Ranges": upstream.headers.get("accept-ranges") || "bytes",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  };
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) responseHeaders["Content-Range"] = contentRange;
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) responseHeaders["Content-Length"] = contentLength;
+
   return new NextResponse(upstream.body, {
-    status: 200,
-    headers: {
-      "Content-Type": contentType,
-      "Content-Disposition": "inline",
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-    },
+    status: upstream.status === 206 ? 206 : 200,
+    headers: responseHeaders,
   });
 }

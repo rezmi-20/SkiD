@@ -326,6 +326,56 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  const uploadPrivateAttachment = async (file: File): Promise<string> => {
+    const signRes = await fetch("/api/private-upload/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mimeType: file.type,
+        fileSize: file.size,
+        fileName: file.name,
+      }),
+    });
+
+    if (signRes.ok) {
+      try {
+        const signed = await signRes.json();
+        const cloudForm = new FormData();
+        cloudForm.append("file", file);
+        for (const [key, value] of Object.entries(signed.params as Record<string, string | number>)) {
+          cloudForm.append(key, String(value));
+        }
+        cloudForm.append("api_key", signed.apiKey);
+        cloudForm.append("signature", signed.signature);
+
+        const directRes = await fetch(
+          `https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/${signed.resourceType}/upload`,
+          { method: "POST", body: cloudForm },
+        );
+        if (directRes.ok) {
+          const uploaded = await directRes.json();
+          if (typeof uploaded.secure_url === "string" && uploaded.secure_url) {
+            return uploaded.secure_url;
+          }
+        }
+      } catch {
+        // Fall back to server proxy upload below for smaller files
+      }
+    } else if (signRes.status === 400 || signRes.status === 401 || signRes.status === 403) {
+      const errData = await signRes.json().catch(() => null);
+      throw new Error(errData?.error || t("chat.errMediaUpload"));
+    }
+
+    const fd = new FormData();
+    fd.append("file", file);
+    const uploadRes = await fetch("/api/private-upload", { method: "POST", body: fd });
+    const uploadData = await uploadRes.json().catch(() => null);
+    if (!uploadRes.ok || !uploadData?.url) {
+      throw new Error(uploadData?.error || t("chat.errMediaUpload"));
+    }
+    return uploadData.url as string;
+  };
+
   const handleFileSelect = (
     e: React.ChangeEvent<HTMLInputElement>,
     type: "image" | "video" | "file"
@@ -333,22 +383,26 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setError(null);
+    if (mediaPreview && mediaPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(mediaPreview);
+    }
+
     setMediaType(type);
     setMediaFile(file);
     setFileName(file.name);
 
     if (type === "image" || type === "video") {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setMediaPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      setMediaPreview(URL.createObjectURL(file));
     } else {
       setMediaPreview(null);
     }
   };
 
   const clearMedia = () => {
+    if (mediaPreview && mediaPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(mediaPreview);
+    }
     setMediaPreview(null);
     setMediaFile(null);
     setFileName(null);
@@ -450,20 +504,14 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     setMessages((prev) => [...prev, optimisticMsg]);
 
     try {
-      const fd = new FormData();
-      fd.append("file", audioFile);
-      const uploadRes = await fetch("/api/private-upload", { method: "POST", body: fd });
-      if (!uploadRes.ok) {
-        throw new Error("Failed to upload voice note.");
-      }
-      const uploadData = await uploadRes.json();
+      const uploadedAudioUrl = await uploadPrivateAttachment(audioFile);
 
       const res = await fetch(`/api/conversations/${conversationId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           body: "🎙️ Voice note",
-          imageUrl: uploadData.url,
+          imageUrl: uploadedAudioUrl,
           mediaType: "audio",
         }),
       });
@@ -548,20 +596,17 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
 
       if (mediaFile) {
         setUploading(true);
-        const fd = new FormData();
-        fd.append("file", mediaFile);
-        const uploadRes = await fetch("/api/private-upload", { method: "POST", body: fd });
-        if (!uploadRes.ok) {
-          setError(t("chat.errMediaUpload"));
+        try {
+          uploadedUrl = await uploadPrivateAttachment(mediaFile);
+        } catch (uploadErr) {
+          setError(uploadErr instanceof Error ? uploadErr.message : t("chat.errMediaUpload"));
           setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
           setText(pendingBody);
-          setSending(false);
           setUploading(false);
           return;
+        } finally {
+          setUploading(false);
         }
-        const uploadData = await uploadRes.json();
-        uploadedUrl = uploadData.url;
-        setUploading(false);
       }
 
       const payload: {
@@ -1112,6 +1157,21 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     const actionUrl = msg.action_url || meta.actionUrl;
                     const eventTitle = meta.title || t("chat.legalNotice");
                     const eventDesc = meta.description || msg.body;
+                    const milestoneCtaLabel = (() => {
+                      if (msg.event_type === "job_invited" || String(actionUrl || "").endsWith("/jobs")) {
+                        return "Review Job Request";
+                      }
+                      if (msg.event_type === "job_rejected" || String(actionUrl || "").endsWith("/dashboard")) {
+                        return "Open Dashboard";
+                      }
+                      if (msg.event_type === "job_started" || msg.event_type === "completion_requested") {
+                        return "Review Progress & Sign-off";
+                      }
+                      if (msg.event_type === "job_completed") {
+                        return role === "client" ? "Proceed to Payment" : t("chat.viewContract");
+                      }
+                      return t("chat.viewContract");
+                    })();
 
                     return (
                       <div key={msg.id} className="my-4 flex justify-center w-full px-1 sm:px-2">
@@ -1139,7 +1199,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                                 href={actionUrl}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-xs font-bold shadow-xs active:scale-95 transition"
                               >
-                                <span>{t("chat.viewContract")}</span>
+                                <span>{milestoneCtaLabel}</span>
                                 <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
                               </Link>
                             )}

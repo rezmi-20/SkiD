@@ -102,7 +102,7 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
   const displayList = payments.length > 0 ? payments : showDemo ? DEMO_PAYMENTS : [];
 
   return (
-    <div className="space-y-6 pb-10 sm:pb-14">
+    <div className="w-full overflow-x-hidden space-y-6 pb-10 sm:pb-14">
       {/* ── Page Header ── */}
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-6 sm:p-8 shadow-xs space-y-2">
         <div className="flex items-center gap-2">
@@ -137,14 +137,14 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
 
       {/* ── Table Card ── */}
       <div className="rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-separator-border flex items-center justify-between">
-          <div>
+        <div className="p-4 sm:p-6 border-b border-separator-border flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <h2 className="text-title-3-semibold text-text-primary">{t("payments.recordsTitle")}</h2>
             <p className="text-caption-2 text-text-secondary">
               {t("payments.recordsDesc")}
             </p>
           </div>
-          <span className="rounded-full border border-border-button-default bg-background-secondary-default px-3 py-1 text-caption-2 font-bold text-text-secondary">
+          <span className="shrink-0 rounded-full border border-border-button-default bg-background-secondary-default px-3 py-1 text-caption-2 font-bold text-text-secondary">
             {t("payments.recordsCount", { count: displayList.length })}
           </span>
         </div>

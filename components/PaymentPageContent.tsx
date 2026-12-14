@@ -333,16 +333,16 @@ export default function PaymentPageContent({
   };
 
   return (
-    <div className="min-h-screen bg-background-primary-default text-text-primary pb-10 sm:pb-14 font-['Inter',system-ui,sans-serif]">
+    <div className="min-h-screen w-full overflow-x-hidden bg-background-primary-default text-text-primary pb-12 sm:pb-14 font-['Inter',system-ui,sans-serif]">
       {/* ── Demo / Preview Interactive Mode Banner ── */}
       {isDemoMode && (
         <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-400">
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 font-bold">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <RiSparklingFill className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>{t("pay.previewBanner")}</span>
+              <span className="truncate">{t("pay.previewBanner")}</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setStep("ready")}
@@ -376,9 +376,9 @@ export default function PaymentPageContent({
       )}
 
       {/* ── Top Header ── */}
-      <header className="sticky top-0 z-30 border-b border-border-button-default bg-background-primary-default/95 backdrop-blur-md px-4">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
+      <header className="sticky top-0 z-30 border-b border-border-button-default bg-background-primary-default/95 backdrop-blur-md px-3 sm:px-4">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <button
               onClick={() => router.back()}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover text-text-primary shadow-xs transition active:scale-95 cursor-pointer"
@@ -386,15 +386,15 @@ export default function PaymentPageContent({
             >
               <RiArrowLeftSLine className="w-6 h-6" />
             </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-black tracking-tight text-text-primary">{t("pay.completePayment")}</h1>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-sm sm:text-base font-black tracking-tight text-text-primary">{t("pay.completePayment")}</h1>
               <p className="truncate text-xs text-text-tertiary">{jobTitle}</p>
             </div>
           </div>
 
           {/* Status Badge */}
           <span
-            className={`rounded-full px-3.5 py-1 text-[11px] font-black uppercase tracking-wider border ${step === "paid" || step === "confirmed"
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider border ${step === "paid" || step === "confirmed"
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                 : step === "awaiting" || hasPendingVerification
                   ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
@@ -413,9 +413,9 @@ export default function PaymentPageContent({
       </header>
 
       {/* ── Main Container: 2-Col Desktop / 1-Col Mobile ── */}
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-8 lg:grid-cols-[1fr_360px] items-start">
+      <main className="mx-auto grid max-w-5xl gap-5 sm:gap-6 px-3 sm:px-4 py-5 sm:py-8 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
         {/* Main Section */}
-        <section className="space-y-6 rounded-[2rem] border border-border-button-default bg-background-primary-default p-6 sm:p-8 shadow-sm">
+        <section className="min-w-0 w-full space-y-5 sm:space-y-6 rounded-3xl sm:rounded-[2rem] border border-border-button-default bg-background-primary-default p-4 sm:p-8 shadow-sm">
           {/* Worker Identity Card */}
           <div className="flex items-center gap-4">
             <div className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl overflow-hidden border border-border-button-default bg-background-secondary-default flex items-center justify-center shadow-xs">
@@ -442,22 +442,22 @@ export default function PaymentPageContent({
 
           {/* Transparent Payment Breakdown */}
           <div className="grid gap-3 border-t border-border-button-default/70 pt-5">
-            <div className="flex items-center justify-between text-xs sm:text-sm">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
               <span className="text-text-secondary font-medium">{t("pay.jobTotal")}</span>
-              <span className="font-extrabold text-text-primary">{formatMoney(amount)}</span>
+              <span className="font-extrabold text-text-primary tabular-nums shrink-0">{formatMoney(amount)}</span>
             </div>
-            <div className="flex items-center justify-between text-xs sm:text-sm">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
               <span className="text-text-secondary font-medium">{t("pay.platformFee", { percent: feePercent })}</span>
-              <span className="font-semibold text-text-tertiary">{formatMoney(commissionAmount)}</span>
+              <span className="font-semibold text-text-tertiary tabular-nums shrink-0">{formatMoney(commissionAmount)}</span>
             </div>
 
             {/* Worker Net Payout Card */}
-            <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default p-4 border border-border-button-default mt-1">
-              <div>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-background-secondary-default p-3.5 sm:p-4 border border-border-button-default mt-1">
+              <div className="min-w-0">
                 <span className="font-black text-text-primary block text-sm">{t("pay.artisanNet")}</span>
                 <span className="text-[11px] text-text-tertiary">{t("pay.splitSettlement")}</span>
               </div>
-              <span className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              <span className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
                 {formatMoney(netAmount)}
               </span>
             </div>
@@ -634,7 +634,7 @@ export default function PaymentPageContent({
         </section>
 
         {/* Aside Sidebar: Milestone Protection & Chapa Verification */}
-        <aside className="space-y-5 rounded-[2rem] border border-border-button-default bg-background-primary-default p-6 shadow-sm lg:sticky lg:top-24">
+        <aside className="min-w-0 w-full space-y-5 rounded-3xl sm:rounded-[2rem] border border-border-button-default bg-background-primary-default p-4 sm:p-6 shadow-sm lg:sticky lg:top-24">
           <div>
             <p className="text-[10px] font-black uppercase tracking-wider text-text-tertiary">{t("pay.protectionTitle")}</p>
             <p className="mt-1 text-base font-black text-text-primary">
@@ -649,20 +649,20 @@ export default function PaymentPageContent({
           </div>
 
           <div className="space-y-2.5 border-t border-border-button-default/70 pt-4 text-xs">
-            <div className="flex justify-between gap-3">
-              <span className="text-text-secondary">{t("pay.contractId")}</span>
-              <span className="truncate font-mono font-bold text-text-primary">{contractId}</span>
+            <div className="flex items-center justify-between gap-3 min-w-0">
+              <span className="text-text-secondary shrink-0">{t("pay.contractId")}</span>
+              <span className="min-w-0 truncate font-mono font-bold text-text-primary text-end">{contractId}</span>
             </div>
             {txRef && (
-              <div className="flex justify-between gap-3">
-                <span className="text-text-secondary">{t("pay.chapaRef")}</span>
-                <span className="truncate font-mono font-bold text-emerald-600 dark:text-emerald-400">{txRef}</span>
+              <div className="flex items-center justify-between gap-3 min-w-0">
+                <span className="text-text-secondary shrink-0">{t("pay.chapaRef")}</span>
+                <span className="min-w-0 truncate font-mono font-bold text-emerald-600 dark:text-emerald-400 text-end">{txRef}</span>
               </div>
             )}
             {chapaStatus && (
-              <div className="flex justify-between gap-3">
-                <span className="text-text-secondary">{t("pay.verificationStatus")}</span>
-                <span className="truncate font-bold capitalize text-text-primary">
+              <div className="flex items-center justify-between gap-3 min-w-0">
+                <span className="text-text-secondary shrink-0">{t("pay.verificationStatus")}</span>
+                <span className="min-w-0 truncate font-bold capitalize text-text-primary text-end">
                   {tEnum("enum.status", chapaStatus)}
                 </span>
               </div>

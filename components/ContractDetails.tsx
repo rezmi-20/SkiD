@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   acceptContractTerms,
   finalizeContractDraft,
@@ -11,7 +12,14 @@ import {
   signContract,
   type CounterTermsInput,
 } from "@/lib/actions/contracts";
-import { confirmJobCompletion, rejectJobCompletion, shareJobMeetingLocation, revokeJobMeetingLocation } from "@/lib/actions/jobs";
+import {
+  confirmJobCompletion,
+  rejectJobCompletion,
+  shareJobMeetingLocation,
+  revokeJobMeetingLocation,
+  startJob,
+  completeJob,
+} from "@/lib/actions/jobs";
 import PinVerificationModal from "@/components/shell/PinVerificationModal";
 import StatusBadge from "@/components/shell/StatusBadge";
 import {
@@ -38,6 +46,8 @@ import {
   RiSave3Line,
   RiFileCopyLine,
   RiCheckLine,
+  RiBankCardLine,
+  RiStarFill,
 } from "@remixicon/react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
@@ -366,78 +376,154 @@ function DraftField({
   );
 }
 
-const WORKFLOW_STEP_KEYS = [
-  "contract.detail.step.draft",
-  "contract.detail.step.review",
-  "contract.detail.step.finalize",
-  "contract.detail.step.sign",
-  "contract.detail.step.active",
-] as const;
+/* ── Charles UX Named Animation Tokens ───────────────────────────────── */
+const CONTRACT_MOTION_EASE = [0.32, 0.72, 0, 1] as const;
+const CONTRACT_MOTION_TIMING = { enterSec: 0.22, exitSec: 0.16 } as const;
 
-function getWorkflowStepIndex(status: string, hasClientSigned: boolean, hasWorkerSigned: boolean) {
-  if (status === "ACTIVE" || status === "FULLY_SIGNED") return 4;
-  if (hasClientSigned && !hasWorkerSigned) return 3;
-  if (status === "READY_FOR_SIGNATURE" || status === "WORKER_SIGNED") return 3;
-  if (status === "DRAFT") return 1;
+type GuidedStepIndex = 0 | 1 | 2 | 3 | 4;
+
+const GUIDED_STEPS: readonly { index: GuidedStepIndex; label: string; hint: string }[] = [
+  { index: 0, label: "Draft Terms", hint: "Scope, pay & timeline" },
+  { index: 1, label: "Review & Lock", hint: "Agree & finalize" },
+  { index: 2, label: "Sign with PIN", hint: "Digital signatures" },
+  { index: 3, label: "Work & Verify", hint: "On-site & completion" },
+  { index: 4, label: "Payout & Record", hint: "Escrow, rating & PDF" },
+];
+
+function getWorkflowStepIndex(
+  status: string,
+  termsStatus: string,
+  jobStatus: string,
+  hasClientSigned: boolean,
+  hasWorkerSigned: boolean,
+): GuidedStepIndex {
+  const jStatus = String(jobStatus || "").toLowerCase();
+  if (["completed", "payment_pending", "paid", "closed"].includes(jStatus)) return 4;
+  if (status === "ACTIVE" || status === "FULLY_SIGNED" || (hasClientSigned && hasWorkerSigned)) return 3;
+  if (status === "READY_FOR_SIGNATURE" || status === "CLIENT_SIGNED" || status === "WORKER_SIGNED") return 2;
+  if (status === "DRAFT" && (termsStatus === "submitted" || termsStatus === "accepted")) return 1;
   return 0;
 }
 
-function ContractWorkflowStepper({ currentStep }: { currentStep: number }) {
-  const { t } = useLanguage();
+function ContractWorkflowStepper({
+  currentStep,
+  activeStep,
+  onSelectStep,
+  viewMode,
+  onToggleViewMode,
+}: {
+  currentStep: GuidedStepIndex;
+  activeStep: GuidedStepIndex;
+  onSelectStep: (step: GuidedStepIndex) => void;
+  viewMode: "guided" | "dossier";
+  onToggleViewMode: (mode: "guided" | "dossier") => void;
+}) {
+  const progressRatio = (currentStep + 1) / GUIDED_STEPS.length;
+
   return (
-    <section className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-          {t("contract.detail.lifecycle")}
-        </span>
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
-          {t("contract.detail.stepOf", { current: currentStep + 1 })}
-        </span>
+    <section className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            Step {activeStep + 1} of {GUIDED_STEPS.length}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#45BA50]/12 text-[#33933d] dark:text-[#a4fe47]">
+            {GUIDED_STEPS[currentStep].label}
+          </span>
+        </div>
+
+        <div className="inline-flex rounded-full bg-slate-100 dark:bg-zinc-800 p-1 border border-slate-200/70 dark:border-zinc-700/70">
+          <button
+            type="button"
+            onClick={() => onToggleViewMode("guided")}
+            className={cx(
+              "px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer",
+              viewMode === "guided"
+                ? "bg-white dark:bg-zinc-900 text-slate-900 dark:text-white shadow-2xs"
+                : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200",
+            )}
+          >
+            Step-by-Step
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleViewMode("dossier")}
+            className={cx(
+              "px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer",
+              viewMode === "dossier"
+                ? "bg-white dark:bg-zinc-900 text-slate-900 dark:text-white shadow-2xs"
+                : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200",
+            )}
+          >
+            Full Contract
+          </button>
+        </div>
+      </div>
+
+      {/* Goal-gradient horizontal progress bar (transform scaleX only, never width) */}
+      <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+        <motion.div
+          className="h-full w-full origin-left bg-[#45BA50] rounded-full"
+          initial={false}
+          animate={{ scaleX: progressRatio }}
+          transition={{ duration: 0.3, ease: [0.77, 0, 0.175, 1] }}
+        />
       </div>
 
       <div className="overflow-x-auto no-scrollbar">
-        <ol className="flex min-w-[540px] items-center">
-          {WORKFLOW_STEP_KEYS.map((stepKey, index) => {
+        <ol className="flex min-w-[560px] items-center gap-1.5">
+          {GUIDED_STEPS.map((step, index) => {
             const isComplete = index < currentStep;
-            const isActive = index === currentStep;
+            const isCurrentLive = index === currentStep;
+            const isViewing = viewMode === "guided" && index === activeStep;
+            const isLockedFuture = index > currentStep;
 
             return (
-              <li key={stepKey} className="flex flex-1 items-center">
-                <div className="flex min-w-0 flex-col items-center gap-1.5">
+              <li key={step.label} className="flex flex-1 items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleViewMode("guided");
+                    onSelectStep(step.index);
+                  }}
+                  className={cx(
+                    "flex flex-1 items-center gap-2 rounded-2xl px-2.5 py-2 text-left transition cursor-pointer border",
+                    isViewing
+                      ? "bg-[#45BA50]/10 border-[#45BA50]/40"
+                      : isCurrentLive
+                      ? "bg-slate-50 dark:bg-zinc-800/60 border-slate-200 dark:border-zinc-700"
+                      : "bg-transparent border-transparent hover:bg-slate-50 dark:hover:bg-zinc-800/40",
+                    isLockedFuture && "opacity-65",
+                  )}
+                >
                   <div
                     className={cx(
-                      "flex h-7 w-7 items-center justify-center rounded-full text-xs font-black transition-all",
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition-all",
                       isComplete
-                        ? "bg-[#45BA50] text-white shadow-[0_2px_8px_rgba(69,186,80,0.3)]"
-                        : isActive
-                        ? "bg-white dark:bg-zinc-900 border-2 border-[#45BA50] text-[#45BA50] ring-4 ring-[#45BA50]/15"
-                        : "border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500"
+                        ? "bg-[#45BA50] text-white"
+                        : isCurrentLive
+                        ? "bg-white dark:bg-zinc-900 border-2 border-[#45BA50] text-[#45BA50]"
+                        : "border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500",
                     )}
                   >
-                    {isComplete ? <RiCheckLine className="h-4 w-4 stroke-[3]" /> : index + 1}
+                    {isComplete ? <RiCheckLine className="h-3.5 w-3.5 stroke-[3]" /> : index + 1}
                   </div>
-                  <span
-                    className={cx(
-                      "whitespace-nowrap text-[10px] font-black uppercase tracking-wider",
-                      isActive
-                        ? "text-[#45BA50]"
-                        : isComplete
-                        ? "text-slate-900 dark:text-white"
-                        : "text-slate-400 dark:text-zinc-500"
-                    )}
-                  >
-                    {t(stepKey)}
-                  </span>
-                </div>
-
-                {index < WORKFLOW_STEP_KEYS.length - 1 && (
-                  <div
-                    className={cx(
-                      "mx-2 h-1 flex-1 rounded-full transition-colors",
-                      index < currentStep ? "bg-[#45BA50]" : "bg-slate-200 dark:bg-zinc-800"
-                    )}
-                  />
-                )}
+                  <div className="min-w-0">
+                    <span
+                      className={cx(
+                        "block truncate text-[11px] font-black leading-tight",
+                        isViewing || isCurrentLive
+                          ? "text-slate-900 dark:text-white"
+                          : "text-slate-500 dark:text-zinc-400",
+                      )}
+                    >
+                      {step.label}
+                    </span>
+                    <span className="block truncate text-[10px] text-slate-400 dark:text-zinc-500">
+                      {step.hint}
+                    </span>
+                  </div>
+                </button>
               </li>
             );
           })}
@@ -457,6 +543,7 @@ export default function ContractDetails({ contract, userId }: Props) {
   const [isFinalizingDraft, setIsFinalizingDraft] = useState(false);
   const [isTermsActionLoading, setIsTermsActionLoading] = useState(false);
   const [isCompletionActionLoading, setIsCompletionActionLoading] = useState(false);
+  const [isJobLifecycleLoading, setIsJobLifecycleLoading] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [showRejectForm, setShowRejectForm] = useState(false);
@@ -564,7 +651,30 @@ export default function ContractDetails({ contract, userId }: Props) {
   const canWorkerReviewTerms = !isClient && contractStatus === "DRAFT" && termsStatus === "submitted";
   const canFinalizeDraft = canEditDraft && termsStatus === "accepted";
   const canClientReviewCompletion = isClient && contract.job_status === "completion_requested";
-  const workflowStep = getWorkflowStepIndex(contractStatus, hasClientSigned, hasWorkerSigned);
+  const jobStatusLower = String(contract.job_status || "").toLowerCase();
+  const canSharePreContractLocation =
+    contractStatus !== "ACTIVE" &&
+    !isJobEnded &&
+    Boolean(contract.job_id) &&
+    ["accepted", "active", "in_progress"].includes(jobStatusLower);
+  const workflowStep = getWorkflowStepIndex(
+    contractStatus,
+    termsStatus,
+    jobStatusLower,
+    hasClientSigned,
+    hasWorkerSigned,
+  );
+  const [activeStep, setActiveStep] = useState<GuidedStepIndex>(workflowStep);
+  const [viewMode, setViewMode] = useState<"guided" | "dossier">("guided");
+  const prevWorkflowStepRef = useRef<GuidedStepIndex>(workflowStep);
+
+  useEffect(() => {
+    if (prevWorkflowStepRef.current !== workflowStep) {
+      prevWorkflowStepRef.current = workflowStep;
+      setActiveStep(workflowStep);
+    }
+  }, [workflowStep]);
+
   const parsedRejection = parseRejectionReason(contract.terms_rejection_reason);
 
   const [draftForm, setDraftForm] = useState({
@@ -821,6 +931,38 @@ export default function ContractDetails({ contract, userId }: Props) {
     }
   };
 
+  const handleStartJobFromContract = async () => {
+    if (!contract.job_id || isJobLifecycleLoading) return;
+    setIsJobLifecycleLoading(true);
+    try {
+      const res = await startJob(contract.job_id);
+      if (res.success) {
+        toast.success("Work started! Client has been notified.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not start work.");
+      }
+    } finally {
+      setIsJobLifecycleLoading(false);
+    }
+  };
+
+  const handleRequestCompletionFromContract = async () => {
+    if (!contract.job_id || isJobLifecycleLoading) return;
+    setIsJobLifecycleLoading(true);
+    try {
+      const res = await completeJob(contract.job_id);
+      if (res.success) {
+        toast.success("Completion review requested! Client can now inspect and pay.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not request completion.");
+      }
+    } finally {
+      setIsJobLifecycleLoading(false);
+    }
+  };
+
   const handleSign = async (pin: string) => {
     setIsSigning(true);
     setIsPinModalOpen(false);
@@ -835,11 +977,8 @@ export default function ContractDetails({ contract, userId }: Props) {
         toast.error(result.error || t("contract.detail.err.signUnable"));
         return;
       }
-      if (!isClient) {
-        router.push("/worker/gigs");
-      } else {
-        router.push("/client/contracts");
-      }
+      toast.success("Digital signature recorded!");
+      router.refresh();
     } catch {
       toast.error(t("contract.detail.err.signError"));
     } finally {
@@ -896,8 +1035,14 @@ export default function ContractDetails({ contract, userId }: Props) {
           </div>
         </header>
 
-        {/* ── Visual Workflow Stepper ────────────────────────────────────── */}
-        <ContractWorkflowStepper currentStep={workflowStep} />
+        {/* ── Visual Workflow Stepper & Mode Switcher ───────────────────── */}
+        <ContractWorkflowStepper
+          currentStep={workflowStep}
+          activeStep={activeStep}
+          onSelectStep={setActiveStep}
+          viewMode={viewMode}
+          onToggleViewMode={setViewMode}
+        />
 
         {/* ── 4-Card KPI Deal Strip with Sixpay Waves ────────────────────── */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -908,14 +1053,13 @@ export default function ContractDetails({ contract, userId }: Props) {
               <RiCoinsLine className="w-5 h-5" />
             </div>
             <div className="min-w-0 z-10">
-              <p className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-tight truncate">
+              <p className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-tight truncate tabular-nums">
                 {formatMoney(displayPayment)}
               </p>
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider truncate">
                 {t("contract.detail.kpi.milestone")}
               </p>
             </div>
-            {/* Ambient Sixpay wave */}
             <div className="absolute -bottom-2 -right-4 w-28 h-12 opacity-20 pointer-events-none">
               <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-full stroke-[#45BA50] fill-none stroke-2">
                 <path d="M0,25 Q25,5 50,20 T100,10" />
@@ -936,7 +1080,6 @@ export default function ContractDetails({ contract, userId }: Props) {
                 {t("contract.detail.kpi.schedule")}
               </p>
             </div>
-            {/* Ambient wave */}
             <div className="absolute -bottom-2 -right-4 w-28 h-12 opacity-20 pointer-events-none">
               <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-full stroke-blue-500 fill-none stroke-2">
                 <path d="M0,20 Q30,35 60,15 T100,25" />
@@ -957,7 +1100,6 @@ export default function ContractDetails({ contract, userId }: Props) {
                 {t("contract.detail.kpi.worksite")}
               </p>
             </div>
-            {/* Ambient wave */}
             <div className="absolute -bottom-2 -right-4 w-28 h-12 opacity-20 pointer-events-none">
               <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-full stroke-purple-500 fill-none stroke-2">
                 <path d="M0,15 Q35,5 70,30 T100,10" />
@@ -983,7 +1125,6 @@ export default function ContractDetails({ contract, userId }: Props) {
                 {t("contract.detail.kpi.protocol")}
               </p>
             </div>
-            {/* Ambient wave */}
             <div className="absolute -bottom-2 -right-4 w-28 h-12 opacity-20 pointer-events-none">
               <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="w-full h-full stroke-[#45BA50] fill-none stroke-2">
                 <path d="M0,30 Q40,10 75,20 T100,5" />
@@ -993,8 +1134,626 @@ export default function ContractDetails({ contract, userId }: Props) {
 
         </section>
 
+        {/* ── GUIDED ONE-STEP-AT-A-TIME WORKSPACE ───────────────────────── */}
+        {viewMode === "guided" && (
+          <MotionConfig reducedMotion="user">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`step-${activeStep}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: CONTRACT_MOTION_TIMING.enterSec, ease: CONTRACT_MOTION_EASE } }}
+                exit={{ opacity: 0, y: -6, transition: { duration: CONTRACT_MOTION_TIMING.exitSec, ease: CONTRACT_MOTION_EASE } }}
+                className="space-y-5"
+              >
+                {activeStep !== workflowStep && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs">
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">
+                      Viewing Step {activeStep + 1} ({GUIDED_STEPS[activeStep].label}) — current live step is Step {workflowStep + 1} ({GUIDED_STEPS[workflowStep].label}).
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveStep(workflowStep)}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-black hover:opacity-90 cursor-pointer"
+                    >
+                      <span>Jump to Current Step</span>
+                      <RiArrowRightUpLine className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* STEP 0: DRAFT & PROPOSE TERMS */}
+                {activeStep === 0 && (
+                  <div className="space-y-5">
+                    {termsStatus === "rejected" && parsedRejection && (
+                      <div className="rounded-3xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-5 shadow-xs space-y-3">
+                        <div className="flex items-start justify-between gap-3 flex-wrap">
+                          <div>
+                            <span className="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                              {t("contract.detail.counterBadge")}
+                            </span>
+                            <p className="text-xs text-slate-700 dark:text-zinc-300 mt-1">
+                              {isClient ? t("contract.detail.counterDescClient") : t("contract.detail.counterDescWorker")}
+                            </p>
+                          </div>
+                          {isClient && (parsedRejection.counterBudget || parsedRejection.counterDate) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (parsedRejection.counterBudget) {
+                                  setDraftForm((prev) => ({ ...prev, paymentAmount: String(parsedRejection.counterBudget) }));
+                                }
+                                if (parsedRejection.counterDate) {
+                                  setDraftForm((prev) => ({ ...prev, estimatedCompletionDate: parsedRejection.counterDate! }));
+                                }
+                                setDraftMessage(t("contract.detail.appliedTermsMsg"));
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer"
+                            >
+                              <RiFlashlightFill className="w-3.5 h-3.5" />
+                              <span>{t("contract.detail.applyTerms")}</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2 text-xs">
+                          {parsedRejection.counterBudget && (
+                            <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-500/20">
+                              <span className="text-slate-400">{t("contract.detail.desiredBudget")}</span>
+                              <span className="ml-1.5 font-bold text-slate-900 dark:text-white">{formatMoney(parsedRejection.counterBudget)}</span>
+                            </div>
+                          )}
+                          {parsedRejection.counterDate && (
+                            <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-rose-200 dark:border-rose-500/20">
+                              <span className="text-slate-400">{t("contract.detail.desiredDate")}</span>
+                              <span className="ml-1.5 font-bold text-slate-900 dark:text-white">{formatDateTime(parsedRejection.counterDate, t("contract.detail.pending"), dateLocale)}</span>
+                            </div>
+                          )}
+                        </div>
+                        {parsedRejection.reason && (
+                          <p className="text-xs italic text-slate-700 dark:text-zinc-300">"{parsedRejection.reason}"</p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 shadow-xs divide-y divide-slate-200/80 dark:divide-zinc-800 overflow-hidden">
+                      <div className="p-5 sm:p-6 space-y-4">
+                        <h3 className="text-base font-black text-slate-900 dark:text-white">
+                          1. Contract Scope, Pay & Schedule
+                        </h3>
+                        <DraftField
+                          label={t("contract.detail.field.titleLabel")}
+                          value={draftForm.jobTitle}
+                          readOnly={!canEditDraft}
+                          required
+                          onChange={(value) => updateDraftField("jobTitle", value)}
+                          placeholder={t("contract.detail.field.titlePlaceholder")}
+                          icon={RiBriefcaseLine}
+                        />
+                        <DraftField
+                          label={t("contract.detail.field.scopeLabel")}
+                          value={draftForm.jobDescription}
+                          readOnly={!canEditDraft}
+                          required
+                          multiline
+                          onChange={(value) => updateDraftField("jobDescription", value)}
+                          placeholder={t("contract.detail.field.scopePlaceholder")}
+                          icon={RiFileTextLine}
+                        />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <DraftField
+                            label={t("contract.detail.field.compLabel")}
+                            value={String(draftForm.paymentAmount ?? "")}
+                            readOnly={!canEditDraft}
+                            required
+                            type="number"
+                            unitBadge="ETB"
+                            onChange={(value) => updateDraftField("paymentAmount", value)}
+                            placeholder="0"
+                            icon={RiCoinsLine}
+                          />
+                          <DraftField
+                            label={t("contract.detail.field.dateLabel")}
+                            value={draftForm.estimatedCompletionDate}
+                            readOnly={!canEditDraft}
+                            required
+                            type="datetime-local"
+                            min={new Date().toISOString().slice(0, 19)}
+                            onChange={(value) => updateDraftField("estimatedCompletionDate", value)}
+                            icon={RiCalendarLine}
+                          />
+                        </div>
+                        <DraftField
+                          label={t("contract.detail.field.locLabel")}
+                          value={!isClient && isJobEnded ? t("contract.detail.kpi.protectedEnded") : draftForm.workLocation}
+                          readOnly={!canEditDraft}
+                          required
+                          onChange={(value) => updateDraftField("workLocation", value)}
+                          placeholder={t("contract.detail.field.locPlaceholder")}
+                          icon={RiMapPin2Line}
+                        />
+                        <DraftField
+                          label={t("contract.detail.field.matLabel")}
+                          value={draftForm.materialsResponsibility}
+                          readOnly={!canEditDraft}
+                          required
+                          multiline
+                          onChange={(value) => updateDraftField("materialsResponsibility", value)}
+                          placeholder={t("contract.detail.field.matPlaceholder")}
+                          icon={RiBriefcaseLine}
+                        />
+                        <DraftField
+                          label={t("contract.detail.field.notesLabel")}
+                          value={draftForm.additionalNotes}
+                          readOnly={!canEditDraft}
+                          multiline
+                          onChange={(value) => updateDraftField("additionalNotes", value)}
+                          placeholder={t("contract.detail.field.notesPlaceholder")}
+                          icon={RiFileTextLine}
+                        />
+                      </div>
+
+                      {(draftError || draftMessage) && (
+                        <div className="p-4">
+                          {draftError && (
+                            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-600 dark:text-rose-400">
+                              {draftError}
+                            </div>
+                          )}
+                          {draftMessage && (
+                            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-[#45BA50]/30 text-xs font-bold text-[#45BA50]">
+                              {draftMessage}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {canEditDraft ? (
+                        <div className="p-5 bg-slate-50/80 dark:bg-zinc-800/40 flex flex-col sm:flex-row gap-3">
+                          <button
+                            type="button"
+                            onClick={handleSaveDraft}
+                            disabled={isSavingDraft || isFinalizingDraft}
+                            className="inline-flex min-h-[48px] px-6 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-bold shadow-[0_2px_10px_rgba(69,186,80,0.3)] disabled:opacity-50 transition active:scale-[0.98] cursor-pointer"
+                          >
+                            <RiSave3Line className="w-4 h-4" />
+                            <span>
+                              {isSavingDraft
+                                ? t("contract.detail.btn.saving")
+                                : termsStatus === "rejected"
+                                ? t("contract.detail.btn.saveResubmit")
+                                : termsStatus === "draft"
+                                ? t("contract.detail.btn.saveInitial")
+                                : t("contract.detail.btn.updateProposed")}
+                            </span>
+                          </button>
+                          {canFinalizeDraft && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveStep(1)}
+                              className="inline-flex min-h-[48px] px-5 items-center justify-center gap-2 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-bold text-slate-900 dark:text-white hover:bg-slate-50 transition cursor-pointer"
+                            >
+                              <span>Next: Finalize & Lock</span>
+                              <RiArrowRightUpLine className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="p-5 bg-slate-50/80 dark:bg-zinc-800/40 flex items-center justify-between gap-3">
+                          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                            {contractStatus === "DRAFT"
+                              ? "Waiting for client to send or update draft terms."
+                              : "Contract terms are locked and immutable."}
+                          </p>
+                          {workflowStep > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveStep(workflowStep)}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#45BA50] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                            >
+                              <span>Go to Current Step</span>
+                              <RiArrowRightUpLine className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 1: REVIEW TERMS, COUNTER OR LOCK */}
+                {activeStep === 1 && (
+                  <div className="space-y-5">
+                    <div className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-zinc-800 pb-4">
+                        <div>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
+                            Step 2 • Terms Review & Finalization
+                          </span>
+                          <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                            {termsStatus === "accepted"
+                              ? "Both Parties Agreed — Ready to Lock"
+                              : canWorkerReviewTerms
+                              ? "Review Proposed Contract Terms"
+                              : "Awaiting Counterparty Review"}
+                          </h3>
+                        </div>
+                        {canEditDraft && termsStatus === "submitted" && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveStep(0)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer"
+                          >
+                            <RiEditLine className="w-3.5 h-3.5" />
+                            <span>Edit Proposal</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2 text-xs">
+                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Payment</span>
+                          <p className="text-base font-black text-slate-900 dark:text-white mt-0.5">{formatMoney(displayPayment)}</p>
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Completion Target</span>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                            {draftForm.estimatedCompletionDate ? formatDateTime(draftForm.estimatedCompletionDate, t("contract.detail.pending"), dateLocale) : "—"}
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-800 sm:col-span-2">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Scope & Materials</span>
+                          <p className="text-xs text-slate-700 dark:text-zinc-300 mt-1 whitespace-pre-wrap">{draftForm.jobDescription}</p>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-2">
+                            <strong className="text-slate-700 dark:text-zinc-200">Materials:</strong> {draftForm.materialsResponsibility || "—"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {canWorkerReviewTerms && (
+                        !showRejectForm ? (
+                          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                            <button
+                              type="button"
+                              onClick={handleAcceptTerms}
+                              disabled={isTermsActionLoading}
+                              className="inline-flex min-h-[48px] px-6 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-bold shadow-[0_2px_10px_rgba(69,186,80,0.3)] transition active:scale-[0.98] cursor-pointer"
+                            >
+                              <RiCheckboxCircleFill className="w-4 h-4 text-[#a4fe47]" />
+                              <span>{isTermsActionLoading ? t("contract.detail.btn.processing") : t("contract.detail.btn.acceptTerms")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowRejectForm(true)}
+                              disabled={isTermsActionLoading}
+                              className="inline-flex min-h-[48px] px-5 items-center justify-center gap-2 rounded-2xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
+                            >
+                              <RiCloseCircleLine className="w-4 h-4" />
+                              <span>{t("contract.detail.btn.requestRevisions")}</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-3 rounded-2xl border border-rose-200 dark:border-rose-500/20 bg-rose-50/50 dark:bg-rose-500/5 p-4">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                                {t("contract.detail.counterFormTitle")}
+                              </span>
+                              <button type="button" onClick={() => setShowRejectForm(false)} className="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer">
+                                {t("contract.detail.btn.cancel")}
+                              </button>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <input
+                                type="number"
+                                value={counterBudget}
+                                onChange={(e) => setCounterBudget(e.target.value)}
+                                placeholder={String(contract.payment_amount || contract.budget || "1000")}
+                                className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white"
+                              />
+                              <input
+                                type="datetime-local"
+                                step="1"
+                                value={counterDate}
+                                min={new Date().toISOString().slice(0, 19)}
+                                onChange={(e) => setCounterDate(e.target.value)}
+                                className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
+                              />
+                            </div>
+                            <textarea
+                              value={termsRejectReason}
+                              onChange={(event) => setTermsRejectReason(event.target.value)}
+                              rows={3}
+                              placeholder={t("contract.detail.counterReasonPlaceholder")}
+                              className="w-full rounded-xl border border-rose-300 dark:border-rose-500/30 bg-white dark:bg-zinc-800 p-3 text-xs text-slate-900 dark:text-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleRejectTerms}
+                              disabled={isTermsActionLoading || !termsRejectReason.trim()}
+                              className="w-full min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                            >
+                              {isTermsActionLoading ? t("contract.detail.btn.submitting") : t("contract.detail.btn.sendCounter")}
+                            </button>
+                          </div>
+                        )
+                      )}
+
+                      {canFinalizeDraft && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFinalizeModal(true)}
+                          disabled={isFinalizingDraft}
+                          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-black shadow-[0_2px_12px_rgba(69,186,80,0.3)] transition active:scale-[0.98] cursor-pointer"
+                        >
+                          <RiLockLine className="w-4 h-4" />
+                          <span>{t("contract.detail.btn.finalize")}</span>
+                        </button>
+                      )}
+
+                      {contractStatus === "DRAFT" && isClient && termsStatus === "submitted" && (
+                        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                          {t("contract.detail.awaitingArtisanClient", { name: contract.worker_name || t("contract.detail.roleWorker") })}
+                        </div>
+                      )}
+
+                      {contractStatus === "DRAFT" && !isClient && termsStatus === "accepted" && (
+                        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-[#45BA50]/30 text-xs font-semibold text-emerald-700 dark:text-[#a4fe47]">
+                          {t("contract.detail.termsAgreedWorker")}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 2: DIGITAL PIN SIGNING */}
+                {activeStep === 2 && (
+                  <div className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs space-y-5">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
+                        Step 3 • Digital Signatures & Fayda Identity
+                      </span>
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                        Sign Contract with Secure PIN
+                      </h3>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <SignatureRow label={t("contract.detail.sigClient")} name={contract.client_name} signedAt={contract.client_signed_at} />
+                      <SignatureRow label={t("contract.detail.sigWorker")} name={contract.worker_name} signedAt={contract.worker_signed_at} />
+                      <VerificationStatusRow label={t("contract.detail.roleClient")} verified={clientVerified} maskedFin={contract.client_masked_fin} />
+                      <VerificationStatusRow label={t("contract.detail.roleWorker")} verified={workerVerified} maskedFin={contract.worker_masked_fin} />
+                    </div>
+
+                    {contractStatus === "ACTIVE" ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-500/12 border border-[#45BA50]/30">
+                        <span className="text-xs font-bold text-emerald-700 dark:text-[#a4fe47]">
+                          {t("contract.detail.status.activeExec")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveStep(3)}
+                          className="rounded-full bg-[#45BA50] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                        >
+                          Continue to Active Work →
+                        </button>
+                      </div>
+                    ) : contractStatus === "DRAFT" ? (
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-500">
+                        {t("contract.detail.status.draftHint")}
+                      </div>
+                    ) : !bothPartiesVerified && canSign && !userHasSigned ? (
+                      <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-500">
+                        {t("contract.detail.status.kycReq")}
+                      </div>
+                    ) : !canSign ? (
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/70 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-300">
+                        {userHasSigned ? t("contract.detail.status.waitOther") : t("contract.detail.status.notReady")}
+                      </div>
+                    ) : !userHasSigned ? (
+                      <div className="space-y-3 pt-1">
+                        <div className="space-y-2">
+                          {[
+                            ["readCompletely", t("contract.detail.consent.1")],
+                            ["understandsTerms", t("contract.detail.consent.2")],
+                            ["voluntarilyAgrees", t("contract.detail.consent.3")],
+                            ["pinIsSignature", t("contract.detail.consent.4")],
+                          ].map(([key, label]) => (
+                            <label key={key} className="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-800/30 cursor-pointer text-xs font-medium text-slate-800 dark:text-zinc-200">
+                              <input
+                                type="checkbox"
+                                checked={signatureConsent[key as keyof typeof signatureConsent]}
+                                onChange={(e) =>
+                                  setSignatureConsent((curr) => ({
+                                    ...curr,
+                                    [key]: e.target.checked,
+                                  }))
+                                }
+                                className="mt-0.5 h-4 w-4 accent-[#45BA50] cursor-pointer"
+                              />
+                              <span className="leading-snug">{label}</span>
+                            </label>
+                          ))}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setIsPinModalOpen(true)}
+                          disabled={isSigning || !hasAllSignatureConsent || !bothPartiesVerified}
+                          className="inline-flex min-h-[48px] py-3 px-5 w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-black shadow-[0_2px_12px_rgba(69,186,80,0.35)] disabled:opacity-50 disabled:cursor-not-allowed transition active:scale-[0.98] cursor-pointer"
+                        >
+                          <RiShieldCheckFill className="w-4 h-4 text-[#a4fe47]" />
+                          <span>{isSigning ? t("contract.detail.btn.signing") : t("contract.detail.btn.signPin")}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs font-bold text-amber-600 dark:text-amber-400">
+                        {t("contract.detail.status.waitCounter")}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* STEP 3: ACTIVE WORK & COMPLETION SIGN-OFF */}
+                {activeStep === 3 && (
+                  <div className="space-y-5">
+                    <div className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs space-y-4">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
+                          Step 4 • Active Job & Completion Verification
+                        </span>
+                        <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                          {jobStatusLower === "completion_requested"
+                            ? isClient
+                              ? "Worker Marked Job Complete — Review & Approve"
+                              : "Completion Review Submitted"
+                            : jobStatusLower === "in_progress"
+                            ? "Work In Progress"
+                            : "Contract Signed & Ready to Start"}
+                        </h3>
+                      </div>
+
+                      {!isClient && jobStatusLower === "active" && (
+                        <button
+                          type="button"
+                          onClick={handleStartJobFromContract}
+                          disabled={isJobLifecycleLoading}
+                          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-black shadow-[0_2px_12px_rgba(69,186,80,0.3)] transition active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                        >
+                          <RiFlashlightFill className="w-4 h-4 text-[#a4fe47]" />
+                          <span>{isJobLifecycleLoading ? "Starting..." : "Start Work Now"}</span>
+                        </button>
+                      )}
+
+                      {!isClient && jobStatusLower === "in_progress" && (
+                        <button
+                          type="button"
+                          onClick={handleRequestCompletionFromContract}
+                          disabled={isJobLifecycleLoading}
+                          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-black shadow-[0_2px_12px_rgba(69,186,80,0.3)] transition active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                        >
+                          <RiCheckboxCircleFill className="w-4 h-4 text-[#a4fe47]" />
+                          <span>{isJobLifecycleLoading ? "Submitting..." : "Mark Work Complete & Request Client Review"}</span>
+                        </button>
+                      )}
+
+                      {!isClient && jobStatusLower === "completion_requested" && (
+                        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                          Waiting for {contract.client_name || "the client"} to confirm completion and release your payout via Chapa.
+                        </div>
+                      )}
+
+                      {isClient && (jobStatusLower === "active" || jobStatusLower === "in_progress") && (
+                        <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                          {jobStatusLower === "in_progress"
+                            ? `${contract.worker_name || "Worker"} is currently working on your job. Once they finish, they'll submit a completion request here.`
+                            : `Contract is active! Waiting for ${contract.worker_name || "worker"} to start work.`}
+                        </div>
+                      )}
+
+                      {canClientReviewCompletion && (
+                        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-3">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                            {t("contract.detail.completionBadge")}
+                          </span>
+                          <p className="text-xs text-slate-700 dark:text-zinc-300">
+                            {t("contract.detail.completionDesc")}
+                          </p>
+                          <textarea
+                            value={completionRejectReason}
+                            onChange={(event) => setCompletionRejectReason(event.target.value)}
+                            placeholder={t("contract.detail.completionRejectPlaceholder")}
+                            className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-3 text-xs text-slate-900 dark:text-white outline-none focus:border-amber-500"
+                          />
+                          <div className="flex flex-col sm:flex-row gap-2.5">
+                            <button
+                              type="button"
+                              onClick={handleConfirmCompletion}
+                              disabled={isCompletionActionLoading}
+                              className="inline-flex min-h-[46px] px-5 flex-1 items-center justify-center rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs sm:text-sm font-bold transition active:scale-[0.98] cursor-pointer"
+                            >
+                              {isCompletionActionLoading ? "Processing..." : t("contract.detail.btn.confirmPay")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleRejectCompletion}
+                              disabled={isCompletionActionLoading || !completionRejectReason.trim()}
+                              className="inline-flex min-h-[46px] px-5 items-center justify-center rounded-2xl border border-rose-300 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                            >
+                              {t("contract.detail.btn.reject")}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: ESCROW PAYMENT, RATING & LEGAL DOSSIER */}
+                {activeStep === 4 && (
+                  <div className="space-y-5">
+                    <div className="rounded-3xl border border-[#45BA50]/30 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs space-y-4">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
+                          Step 5 • Payout, Rating & Legal Archive
+                        </span>
+                        <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                          {jobStatusLower === "paid" || jobStatusLower === "closed"
+                            ? "Escrow Released & Job Completed"
+                            : "Completion Approved — Ready for Chapa Payout"}
+                        </h3>
+                      </div>
+
+                      {isClient && ["completed", "payment_pending"].includes(jobStatusLower) && contract.job_id && (
+                        <Link
+                          href={`/client/pay/${contract.job_id}`}
+                          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-sm font-black shadow-[0_2px_12px_rgba(69,186,80,0.3)] transition"
+                        >
+                          <RiBankCardLine className="w-5 h-5" />
+                          <span>Proceed to Chapa Payment ({formatMoney(displayPayment)})</span>
+                        </Link>
+                      )}
+
+                      {!isClient && ["completed", "payment_pending"].includes(jobStatusLower) && (
+                        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-[#45BA50]/30 text-xs font-semibold text-emerald-700 dark:text-[#a4fe47]">
+                          {contract.client_name || "Client"} confirmed completion! Awaiting final Chapa payment release.
+                        </div>
+                      )}
+
+                      {["paid", "closed"].includes(jobStatusLower) && contract.job_id && (
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <Link
+                            href={isClient ? `/client/rate/${contract.job_id}` : `/worker/rate/${contract.job_id}`}
+                            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs sm:text-sm font-bold transition"
+                          >
+                            <RiStarFill className="w-4 h-4 text-[#a4fe47]" />
+                            <span>Rate {isClient ? "Artisan" : "Client"} Experience</span>
+                          </Link>
+                          {isClient && (
+                            <Link
+                              href={`/client/pay/${contract.job_id}`}
+                              className="inline-flex min-h-[46px] px-5 items-center justify-center gap-2 rounded-2xl border border-slate-300 dark:border-zinc-700 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition"
+                            >
+                              <RiBankCardLine className="w-4 h-4" />
+                              <span>View Payment Receipt</span>
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <DocumentEvidenceCard
+                      pdfUrl={contract.pdf_url}
+                      documentHash={contract.document_hash}
+                      qrCodeDataUrl={contract.qr_code_data_url}
+                      activatedAt={contract.activated_at}
+                    />
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </MotionConfig>
+        )}
+
         {/* ── Optional Pre-Contract Meeting Location (Accepted Jobs before signing) ── */}
-        {contractStatus !== "ACTIVE" && !isJobEnded && contract.job_id && (
+        {canSharePreContractLocation && (viewMode === "dossier" || activeStep <= 2) && (
           <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1067,7 +1826,7 @@ export default function ContractDetails({ contract, userId }: Props) {
         )}
 
         {/* ── Active On-Site Location & Direct Call Banner ────────────────── */}
-        {contractStatus === "ACTIVE" && !isJobEnded && (
+        {contractStatus === "ACTIVE" && !isJobEnded && (viewMode === "dossier" || activeStep === 3) && (
           <section className="rounded-3xl border border-[#45BA50]/30 bg-emerald-500/[0.06] dark:bg-[#45BA50]/10 p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1107,6 +1866,9 @@ export default function ContractDetails({ contract, userId }: Props) {
           </section>
         )}
 
+        {/* ── Full Contract Dossier (shown in Full Contract mode) ──────── */}
+        {viewMode === "dossier" && (
+        <>
         {/* ── Parties Legal Dossier ───────────────────────────────────────── */}
         <section className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800/80 pb-3">
@@ -1785,6 +2547,8 @@ export default function ContractDetails({ contract, userId }: Props) {
           </aside>
 
         </section>
+        </>
+        )}
 
       </div>
 

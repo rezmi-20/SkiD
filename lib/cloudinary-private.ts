@@ -51,7 +51,7 @@ export function createCloudinaryPrivateDownloadUrl(value: string) {
   const expiresAt = timestamp + 300;
   const params: Record<string, string | number> = {
     expires_at: expiresAt,
-    format: format || "pdf",
+    ...(format ? { format } : resourceType === "raw" ? { format: "pdf" } : {}),
     public_id: publicId,
     timestamp,
     type: "authenticated",
@@ -60,7 +60,7 @@ export function createCloudinaryPrivateDownloadUrl(value: string) {
   const query = new URLSearchParams({
     timestamp: String(timestamp),
     public_id: publicId,
-    format: format || "pdf",
+    ...(format ? { format } : resourceType === "raw" ? { format: "pdf" } : {}),
     type: "authenticated",
     expires_at: String(expiresAt),
     api_key: apiKey,
@@ -69,12 +69,37 @@ export function createCloudinaryPrivateDownloadUrl(value: string) {
   return `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/download?${query}`;
 }
 
-export async function fetchStoredUpload(url: string) {
+export async function fetchStoredUpload(url: string, rangeHeader?: string | null) {
   if (!isTrustedUploadReference(url)) throw new Error("Untrusted upload reference.");
   const source = isAuthenticatedCloudinaryUrl(url) ? createCloudinaryPrivateDownloadUrl(url) : url;
   if (!isAuthenticatedCloudinaryUrl(url)) {
     const parsed = new URL(source);
     if (parsed.protocol !== "https:") throw new Error("Insecure upload reference.");
   }
-  return fetch(source, { cache: "no-store", redirect: "error" });
+  const requestHeaders: Record<string, string> = {};
+  if (rangeHeader) {
+    requestHeaders.Range = rangeHeader;
+  }
+
+  const res = await fetch(source, {
+    cache: "no-store",
+    redirect: "manual",
+    headers: requestHeaders,
+  });
+
+  if (res.status >= 300 && res.status < 400) {
+    const location = res.headers.get("location");
+    if (!location) throw new Error("Upload redirect missing target.");
+    const redirectUrl = new URL(location, source);
+    if (redirectUrl.protocol !== "https:" || !isTrustedUploadReference(redirectUrl.toString())) {
+      throw new Error("Untrusted upload redirect target.");
+    }
+    return fetch(redirectUrl.toString(), {
+      cache: "no-store",
+      redirect: "error",
+      headers: requestHeaders,
+    });
+  }
+
+  return res;
 }
