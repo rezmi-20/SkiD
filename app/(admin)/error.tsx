@@ -14,21 +14,33 @@ export default function AdminError({
   reset: () => void;
 }) {
   const { t } = useLanguage();
+  const isStaleActionError = /failed to find server action|was not found on the server|chunkloaderror|loading chunk/i.test(
+    error.message || ""
+  );
+
   useEffect(() => {
     console.warn("[ADMIN_ACCESS_NOTICE]", error);
-  }, [error]);
+    if (isStaleActionError && typeof window !== "undefined") {
+      const key = `reloaded-skew:${window.location.pathname}`;
+      if (!window.sessionStorage.getItem(key)) {
+        window.sessionStorage.setItem(key, "1");
+        window.location.reload();
+      }
+    }
+  }, [error, isStaleActionError]);
 
   const isMinifiedServerError =
     /minified react error/i.test(error.message || "") ||
     Boolean(error.digest);
 
   const isAuthError =
-    error.message?.toLowerCase().includes("permission") ||
-    error.message?.toLowerCase().includes("access") ||
-    error.message?.toLowerCase().includes("authorized") ||
-    error.message?.toLowerCase().includes("required") ||
-    (error as any).status === 403 ||
-    (error as any).status === 401;
+    !isStaleActionError &&
+    (error.message?.toLowerCase().includes("permission") ||
+      error.message?.toLowerCase().includes("access") ||
+      error.message?.toLowerCase().includes("authorized") ||
+      error.message?.toLowerCase().includes("required") ||
+      (error as any).status === 403 ||
+      (error as any).status === 401);
 
   return (
     <div className="w-full min-h-[60vh] flex items-center justify-center p-4 sm:p-6">
@@ -44,12 +56,16 @@ export default function AdminError({
             {t("error.admin.notice")}
           </span>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            {isAuthError
+            {isStaleActionError
+              ? "A New Version Was Just Deployed"
+              : isAuthError
               ? t("error.admin.authTitle")
               : t("error.admin.generalTitle")}
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed pt-1">
-            {isAuthError
+            {isStaleActionError
+              ? "Your open tab was running an older deployment before the latest update went live. Reload the page to continue safely."
+              : isAuthError
               ? t("error.admin.authDesc")
               : isMinifiedServerError
                 ? t("error.admin.generalDesc")
@@ -88,7 +104,16 @@ export default function AdminError({
             <span>{t("error.admin.checkProfile")}</span>
           </Link>
 
-          {!isAuthError && (
+          {isStaleActionError ? (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => window.location.reload()}
+              className="text-xs"
+            >
+              Reload Latest Version
+            </Button>
+          ) : !isAuthError && (
             <Button
               variant="outline"
               size="sm"

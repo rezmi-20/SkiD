@@ -6,11 +6,11 @@ import { sql } from "@/lib/db";
 import { notifyUser } from "@/lib/notifications";
 import { isTrustedUploadReference } from "@/lib/security";
 import { isAuthenticatedCloudinaryUrl } from "@/lib/cloudinary-private";
+import { DISPUTE_TERMINAL_STATUSES } from "@/lib/dispute-constants";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-const DISPUTE_TERMINAL_STATUSES = ["resolved_for_client", "resolved_for_worker", "resolved_partial", "dismissed"];
 const uuidSchema = z.string().uuid();
 
 const postSchema = z
@@ -124,7 +124,7 @@ export async function GET(
       canSend:
         isChatEnabledAdminRole(admin.role) &&
         dispute.assigned_admin_id === admin.id &&
-        !DISPUTE_TERMINAL_STATUSES.includes(String(dispute.status || "")),
+        !(DISPUTE_TERMINAL_STATUSES as readonly string[]).includes(String(dispute.status || "")),
     });
   } catch (error) {
     if (error instanceof AdminAuthorizationError) {
@@ -176,7 +176,7 @@ export async function POST(
     `;
     const dispute = disputeRows[0];
     if (!dispute) return NextResponse.json({ error: "Dispute not found." }, { status: 404 });
-    if (DISPUTE_TERMINAL_STATUSES.includes(String(dispute.status || ""))) {
+    if ((DISPUTE_TERMINAL_STATUSES as readonly string[]).includes(String(dispute.status || ""))) {
       return NextResponse.json({ error: "This dispute is resolved and read-only." }, { status: 409 });
     }
     if (dispute.assigned_admin_id !== admin.id) {

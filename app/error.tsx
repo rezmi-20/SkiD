@@ -13,9 +13,20 @@ export default function Error({
   reset: () => void;
 }) {
   const { t } = useLanguage();
+  const isStaleActionError = /failed to find server action|was not found on the server|chunkloaderror|loading chunk/i.test(
+    error.message || ""
+  );
+
   useEffect(() => {
     console.error("[DIREDAWA-CRASH]", error);
-  }, [error]);
+    if (isStaleActionError && typeof window !== "undefined") {
+      const key = `reloaded-skew:${window.location.pathname}`;
+      if (!window.sessionStorage.getItem(key)) {
+        window.sessionStorage.setItem(key, "1");
+        window.location.reload();
+      }
+    }
+  }, [error, isStaleActionError]);
 
   return (
     <div className="fixed inset-0 z-[100] bg-background-full text-text-primary flex flex-col items-center justify-center p-6 sm:p-10 text-center gap-8">
@@ -26,10 +37,12 @@ export default function Error({
 
         <div className="space-y-2.5">
           <h2 className="text-title-1-medium font-bold text-text-primary tracking-tight">
-            {t("error.general.title")}
+            {isStaleActionError ? "New Version Available" : t("error.general.title")}
           </h2>
           <p className="text-body-regular text-text-secondary max-w-sm mx-auto">
-            {t("error.general.desc")}
+            {isStaleActionError
+              ? "DireSkill was just updated on the server. Reload the page to sync with the latest version."
+              : t("error.general.desc")}
           </p>
         </div>
       </div>
@@ -38,10 +51,10 @@ export default function Error({
         <Button
           variant="primary"
           leadingIcon={RiRefreshLine}
-          onClick={() => reset()}
+          onClick={() => (isStaleActionError ? window.location.reload() : reset())}
           className="flex-1 h-11 rounded-xl"
         >
-          {t("common.tryAgain")}
+          {isStaleActionError ? "Reload Page" : t("common.tryAgain")}
         </Button>
         <Button
           variant="secondary"

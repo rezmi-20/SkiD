@@ -6,9 +6,9 @@ import { filterContactInfo } from "@/lib/filterContactInfo";
 import { isTrustedUploadReference } from "@/lib/security";
 import { isAuthenticatedCloudinaryUrl } from "@/lib/cloudinary-private";
 import { getAdminChatDisplayName, getAdminChatTeamBadge } from "@/lib/admin-chat";
+import { DISPUTE_TERMINAL_STATUSES } from "@/lib/dispute-constants";
 import { z } from "zod";
 
-const DISPUTE_TERMINAL_STATUSES = ["resolved_for_client", "resolved_for_worker", "resolved_partial", "dismissed"];
 const uuidSchema = z.string().uuid();
 
 const messageSchema = z.object({
@@ -88,7 +88,7 @@ async function handleDisputeChatGet(disputeId: string, userId: string, conversat
       title: dispute.title,
       jobTitle: dispute.job_title,
       status: dispute.status,
-      isTerminal: DISPUTE_TERMINAL_STATUSES.includes(String(dispute.status || "")),
+      isTerminal: (DISPUTE_TERMINAL_STATUSES as readonly string[]).includes(String(dispute.status || "")),
       partyRole,
       contractId: dispute.contract_id || null,
     },
@@ -377,7 +377,7 @@ export async function POST(
         if (!dispute) return NextResponse.json({ error: "Dispute not found." }, { status: 404 });
         const partyRole = dispute.client_id === userId ? "client" : dispute.worker_id === userId ? "worker" : null;
         if (!partyRole) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        if (DISPUTE_TERMINAL_STATUSES.includes(String(dispute.status || ""))) {
+        if ((DISPUTE_TERMINAL_STATUSES as readonly string[]).includes(String(dispute.status || ""))) {
           return NextResponse.json({ error: "This dispute is resolved and read-only." }, { status: 409 });
         }
 

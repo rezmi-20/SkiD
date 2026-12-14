@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
 import {
@@ -96,24 +97,70 @@ export default function AdminDisputeCaseTabs({
   executeRelease,
   reclassify,
 }: Props) {
+  const router = useRouter();
   const { t } = useLanguage();
   const { toast } = useFeedback();
   const [activeTab, setActiveTab] = useState<LeftStudioTab>("case");
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
 
   const canRequestInCurrentState =
     !isTerminal &&
     canRequest &&
     ["open", "under_review", "evidence_review", "escalated"].includes(String(dispute.status || ""));
 
-  const requireReassignReason = (event: React.FormEvent<HTMLFormElement>) => {
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    if (submitter?.value !== "reassign") return;
+  const handleRestAction = async (type: string, event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pendingAction) return;
 
-    const formData = new FormData(event.currentTarget);
-    const reason = String(formData.get("reason") || "").trim();
-    if (!reason) {
-      event.preventDefault();
-      toast.error(t("adminExtra.dispTabs.reassignReasonReq"));
+    const formEl = event.currentTarget;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const formData = new FormData(formEl);
+
+    if (type === "claim" && submitter?.value === "reassign") {
+      const reason = String(formData.get("reason") || "").trim();
+      if (!reason) {
+        toast.error(t("adminExtra.dispTabs.reassignReasonReq"));
+        return;
+      }
+    }
+
+    const payload: Record<string, unknown> = { type };
+    formData.forEach((val, key) => {
+      payload[key] = typeof val === "string" ? val : "";
+    });
+    if (submitter?.name) {
+      payload[submitter.name] = submitter.value;
+    }
+
+    setPendingAction(type);
+    setLocalError(null);
+    try {
+      const res = await fetch(`/api/admin/disputes/${disputeId}/actions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error || "Unable to complete dispute action.";
+        setLocalError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      formEl.reset();
+      if (data?.redirectTo) {
+        router.push(data.redirectTo);
+      } else {
+        router.refresh();
+      }
+    } catch (err: any) {
+      const msg = err?.message || "Network error while processing dispute action.";
+      setLocalError(msg);
+      toast.error(msg);
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -134,10 +181,10 @@ export default function AdminDisputeCaseTabs({
       {/* LEFT COLUMN: Evidence & Case Studio (7 or 8 cols) */}
       <div className="lg:col-span-7 xl:col-span-8 space-y-4">
         {/* Error Alert */}
-        {actionError && (
+        {(localError || actionError) && (
           <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs font-semibold text-destructive flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{actionError}</span>
+            <span>{localError || actionError}</span>
           </div>
         )}
 
@@ -229,7 +276,7 @@ export default function AdminDisputeCaseTabs({
                   <span className="text-[10px] text-muted-foreground">{t("adminExtra.dispTabs.opCat")}</span>
                 </div>
                 {reclassify && !isTerminal ? (
-                  <form action={reclassify} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <form onSubmit={(e) => void handleRestAction("reclassify", e)} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
                       { id: "work_quality", label: t("adminExtra.dispTabs.catQuality") },
                       { id: "payment_issue", label: t("adminExtra.dispTabs.catPayment") },
@@ -349,7 +396,7 @@ export default function AdminDisputeCaseTabs({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t("adminExtra.dispTabs.dispatchInfoReq")}
                 </h3>
-                <form action={requestInfo} className="space-y-3">
+                <form onSubmit={(e) => void handleRestAction("requestInfo", e)} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-[11px] font-semibold text-muted-foreground">{t("adminExtra.dispTabs.recipient")}</label>
@@ -448,7 +495,7 @@ export default function AdminDisputeCaseTabs({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t("adminExtra.dispTabs.recordNoteTitle")}
                 </h3>
-                <form action={addNote} className="space-y-3">
+                <form onSubmit={(e) => void handleRestAction("addNote", e)} className="space-y-3">
                   <textarea
                     name="note"
                     rows={2}
@@ -551,7 +598,7 @@ export default function AdminDisputeCaseTabs({
           {/* Immediate Escrow Hold / Financial Proposals */}
           {!isTerminal && canOperate && canResolve && (
             <div className="space-y-3 pt-1 border-t border-border">
-              <form action={holdPayment} className="space-y-2">
+              <form onSubmit={(e) => void handleRestAction("holdPayment", e)} className="space-y-2">
                 <input
                   name="reason"
                   required
@@ -568,7 +615,7 @@ export default function AdminDisputeCaseTabs({
               </form>
 
               {/* Financial Proposal Form */}
-              <form action={proposeFinancial} className="space-y-2.5 pt-2">
+              <form onSubmit={(e) => void handleRestAction("proposeFinancial", e)} className="space-y-2.5 pt-2">
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                   {t("adminExtra.dispTabs.proposeFinTitle")}
                 </span>
@@ -635,7 +682,7 @@ export default function AdminDisputeCaseTabs({
 
                     {act.proposal_status === "proposed" && financialCase.canApproveHighRisk && (
                       <div className="pt-2 border-t border-border/60 space-y-2">
-                        <form action={approveFinancial}>
+                        <form onSubmit={(e) => void handleRestAction("approveFinancial", e)}>
                           <input type="hidden" name="actionId" value={act.id} />
                           <button
                             type="submit"
@@ -644,7 +691,7 @@ export default function AdminDisputeCaseTabs({
                             Approve Financial Action
                           </button>
                         </form>
-                        <form action={rejectFinancial} className="flex gap-1.5">
+                        <form onSubmit={(e) => void handleRestAction("rejectFinancial", e)} className="flex gap-1.5">
                           <input type="hidden" name="actionId" value={act.id} />
                           <input
                             name="reason"
@@ -667,7 +714,7 @@ export default function AdminDisputeCaseTabs({
                       act.action === "release_payment" &&
                       canResolve &&
                       isAssignedToCurrentAdmin && (
-                        <form action={executeRelease} className="pt-2 border-t border-border/60">
+                        <form onSubmit={(e) => void handleRestAction("executeRelease", e)} className="pt-2 border-t border-border/60">
                           <input type="hidden" name="actionId" value={act.id} />
                           <button
                             type="submit"
@@ -706,7 +753,7 @@ export default function AdminDisputeCaseTabs({
             <div className="space-y-4">
               {/* Claim / Reassign */}
               {canClaim && (
-                <form action={claim} onSubmit={requireReassignReason} className="space-y-2">
+                <form onSubmit={(e) => void handleRestAction("claim", e)} className="space-y-2">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     {t("adminExtra.dispTabs.mediatorAssign")}
                   </span>
@@ -737,7 +784,7 @@ export default function AdminDisputeCaseTabs({
 
               {/* Final Determination Form */}
               {canResolve && isAssignedToCurrentAdmin && (
-                <form action={resolve} className="space-y-3 pt-2 border-t border-border">
+                <form onSubmit={(e) => void handleRestAction("resolve", e)} className="space-y-3 pt-2 border-t border-border">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     {t("adminExtra.dispTabs.issueRulingTitle")}
                   </span>
@@ -785,16 +832,17 @@ export default function AdminDisputeCaseTabs({
 
                   <button
                     type="submit"
-                    className="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider transition active:scale-[0.98] shadow-xs"
+                    disabled={pendingAction === "resolve"}
+                    className="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider transition active:scale-[0.98] shadow-xs disabled:opacity-50"
                   >
-                    {t("adminExtra.dispTabs.execDeterminationBtn")}
+                    {pendingAction === "resolve" ? "Submitting Ruling..." : t("adminExtra.dispTabs.execDeterminationBtn")}
                   </button>
                 </form>
               )}
 
               {/* Conflict of Interest */}
               {canDeclareConflict && (
-                <form action={conflict} className="pt-2 border-t border-border space-y-2">
+                <form onSubmit={(e) => void handleRestAction("conflict", e)} className="pt-2 border-t border-border space-y-2">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     {t("adminExtra.dispTabs.recusalTitle")}
                   </span>
