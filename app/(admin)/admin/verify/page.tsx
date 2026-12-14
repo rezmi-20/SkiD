@@ -92,6 +92,7 @@ export default async function VerifyQueuePage() {
      LEFT JOIN admin_employees reviewer ON reviewer.id = va.decided_by
      WHERE u.role = 'client'
        AND (nu.id IS NULL OR nu."emailVerified" = true)
+       AND u.email NOT LIKE 'archived-%@direskill.invalid'
      ORDER BY COALESCE(cp.created_at, u.created_at) DESC`,
     [],
   );

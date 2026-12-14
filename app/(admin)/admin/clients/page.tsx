@@ -62,6 +62,7 @@ export default async function ClientsPage() {
      ) reminder ON true
      WHERE u.role = 'client'
        AND (nu.id IS NULL OR nu."emailVerified" = true)
+       AND u.email NOT LIKE 'archived-%@direskill.invalid'
      ORDER BY COALESCE(cp.created_at, u.created_at) DESC`,
     [],
   );

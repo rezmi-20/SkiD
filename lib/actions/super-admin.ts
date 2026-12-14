@@ -90,7 +90,8 @@ export async function getAllUsers() {
     LEFT JOIN users creator ON u.admin_created_by = creator.id
     LEFT JOIN worker_profiles wp ON u.id = wp.user_id AND u.role = 'worker'
     LEFT JOIN client_profiles cp ON u.id = cp.user_id AND u.role = 'client'
-    WHERE nu.id IS NULL OR nu."emailVerified" = true
+    WHERE (nu.id IS NULL OR nu."emailVerified" = true)
+      AND u.email NOT LIKE 'archived-%@direskill.invalid'
     ORDER BY u.created_at DESC
   `, []);
 
@@ -138,6 +139,7 @@ export async function getAllUsers() {
       creator.work_email AS created_by_email
     FROM admin_employees ae
     LEFT JOIN admin_employees creator ON ae.created_by = creator.id
+    WHERE NOT (ae.admin_status = 'revoked' AND ae.work_email LIKE 'archived-%@direskill.invalid')
     ORDER BY ae.created_at DESC
   `;
 
