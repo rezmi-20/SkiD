@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ActiveDisputeAlertBanner, { type DashboardActiveDispute } from "@/components/disputes/ActiveDisputeAlertBanner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -129,6 +130,7 @@ interface WorkerDashboardContentProps {
   pendingJobs: any[];
   recentJobs: any[];
   activeContracts?: any[];
+  activeDisputes?: DashboardActiveDispute[];
   greeting: string;
 }
 
@@ -138,6 +140,7 @@ export default function WorkerDashboardContent({
   pendingJobs,
   recentJobs,
   activeContracts = [],
+  activeDisputes = [],
   greeting,
 }: WorkerDashboardContentProps) {
   const router = useRouter();
@@ -280,6 +283,7 @@ export default function WorkerDashboardContent({
 
   return (
     <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 pt-2 pb-10 sm:py-6 space-y-6 md:space-y-8 font-['Inter',system-ui,sans-serif] text-zinc-900 dark:text-zinc-100">
+      <ActiveDisputeAlertBanner role="worker" disputes={activeDisputes} />
       
       {/* ───────────────────────────────────────────────────────────────────
           1. TOP ROW: WELCOME HERO + MINI PROFILE & NOTIFICATIONS

@@ -694,13 +694,23 @@ export async function getContractForSigning(contractId: string) {
         cp.longitude as client_longitude,
         wp.latitude as worker_latitude,
         wp.longitude as worker_longitude,
-        u_client.phone as client_phone
+        u_client.phone as client_phone,
+        d_act.id as active_dispute_id,
+        d_act.status as active_dispute_status
       FROM contracts c
       JOIN jobs j ON c.job_id = j.id
       LEFT JOIN worker_profiles wp ON j.worker_id = wp.user_id
       LEFT JOIN client_profiles cp ON j.client_id = cp.user_id
       LEFT JOIN users u_worker ON j.worker_id = u_worker.id
       LEFT JOIN users u_client ON j.client_id = u_client.id
+      LEFT JOIN LATERAL (
+        SELECT id, status
+        FROM disputes
+        WHERE job_id = j.id
+          AND status IN ('open', 'under_review', 'awaiting_client_response', 'awaiting_worker_response', 'evidence_review', 'escalated')
+        ORDER BY created_at DESC
+        LIMIT 1
+      ) d_act ON true
       WHERE c.id = ${contractId}
     `;
 

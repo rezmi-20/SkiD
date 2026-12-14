@@ -65,6 +65,7 @@ export default async function WorkerDashboardPage() {
   let avgRating = 0;
   let reviewCount = 0;
   let latestReviews: any[] = [];
+  let activeDisputes: any[] = [];
 
   try {
     const results = await Promise.allSettled([
@@ -135,6 +136,29 @@ export default async function WorkerDashboardPage() {
         ORDER BY r.created_at DESC
         LIMIT 4
       `,
+      sql`
+        SELECT
+          d.id,
+          d.title,
+          d.status,
+          COALESCE(d.opened_by_role, 'worker') AS opened_by_role,
+          j.title AS job_title,
+          dr.requested_from AS pending_response_from,
+          dr.instruction AS pending_instruction
+        FROM disputes d
+        JOIN jobs j ON j.id = d.job_id
+        LEFT JOIN LATERAL (
+          SELECT requested_from, instruction
+          FROM dispute_responses
+          WHERE dispute_id = d.id AND status = 'requested'
+          ORDER BY created_at DESC
+          LIMIT 1
+        ) dr ON true
+        WHERE d.worker_id = ${session.user.id}
+          AND d.status IN ('open', 'under_review', 'awaiting_client_response', 'awaiting_worker_response', 'evidence_review', 'escalated')
+        ORDER BY d.updated_at DESC
+        LIMIT 5
+      `,
     ]);
 
     if (results[0].status === "fulfilled") pendingJobs = results[0].value as any[];
@@ -152,6 +176,7 @@ export default async function WorkerDashboardPage() {
       }
     }
     if (results[8].status === "fulfilled") latestReviews = results[8].value as any[];
+    if (results[9].status === "fulfilled") activeDisputes = results[9].value as any[];
   } catch (err) {
     console.error("[WORKER-DASHBOARD] Data load error:", err);
   }
@@ -192,6 +217,7 @@ export default async function WorkerDashboardPage() {
       pendingJobs={pendingJobs}
       recentJobs={recentJobs.slice(0, 10)}
       activeContracts={activeContracts}
+      activeDisputes={activeDisputes}
       greeting={greeting}
     />
   );

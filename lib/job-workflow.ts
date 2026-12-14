@@ -73,7 +73,7 @@ export const JOB_STATUS_TRANSITIONS: Record<JobStatus, Partial<Record<JobActorRo
   rejected: {},
   cancelled: {},
   disputed: {
-    admin: ["in_progress", "completed", "cancelled", "closed"],
+    admin: ["accepted", "active", "in_progress", "completed", "cancelled", "closed"],
   },
 };
 

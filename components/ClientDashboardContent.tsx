@@ -7,6 +7,7 @@ import CountUp from "@/components/ui/count-up";
 import { cx } from "@/utils/cx";
 import { Chip } from "@/components/base/badges/chip";
 import EmptyStateIllustration from "@/components/illustrations/EmptyStateIllustration";
+import ActiveDisputeAlertBanner, { type DashboardActiveDispute } from "@/components/disputes/ActiveDisputeAlertBanner";
 import {
   RiFlashlightFill,
   RiDropFill,
@@ -53,6 +54,7 @@ interface ClientDashboardContentProps {
   activeContracts: any[];
   recentJobs: any[];
   payments?: any[];
+  activeDisputes?: DashboardActiveDispute[];
 }
 
 /* ── Top Trades Grid Data (5 Active + 3 Coming Soon in 2x4 Layout) ─── */
@@ -327,6 +329,7 @@ export default function ClientDashboardContent({
   activeContracts = [],
   recentJobs = [],
   payments = [],
+  activeDisputes = [],
 }: ClientDashboardContentProps) {
   const { t } = useLanguage();
   const [showBalance, setShowBalance] = useState(true);
@@ -432,6 +435,7 @@ export default function ClientDashboardContent({
 
   return (
     <div className="w-full max-w-2xl md:max-w-4xl mx-auto lg:max-w-none 2xl:max-w-[1600px] 2xl:mx-auto space-y-6 lg:space-y-8 pb-10 lg:pb-12 select-none">
+      <ActiveDisputeAlertBanner role="client" disputes={activeDisputes} />
       
       {/* ── 1. TOTAL SPEND HEADER ── */}
       {/* 1A. Mobile & Tablet View: Responsive Spend Header (< lg) */}

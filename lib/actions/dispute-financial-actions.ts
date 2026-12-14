@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/admin-authorization";
 import { verifyAndReleasePayment } from "@/lib/payment-processing";
 import { writeGovernanceAudit } from "@/lib/actions/governance";
+import { recordChatMilestone } from "@/lib/actions/chat-audit";
 import { DISPUTE_TERMINAL_STATUSES } from "@/lib/dispute-constants";
 
 const FINANCIAL_OUTCOMES = [
@@ -318,7 +319,19 @@ export async function placePaymentHold(disputeId: string, reason: string) {
     notifyParticipant(financialCase.client_id, "Payment placed on hold", "A dispute hold was placed on the related payment.", `/client/disputes/${disputeId}`),
     notifyParticipant(financialCase.worker_id, "Payment placed on hold", "A dispute hold was placed on the related payment.", `/worker/disputes/${disputeId}`),
   ]);
+  await recordChatMilestone({
+    clientId: financialCase.client_id,
+    workerId: financialCase.worker_id,
+    actorId: null,
+    eventType: "dispute_hold_placed",
+    title: "Escrow Payment Placed on Dispute Hold",
+    description: `DireSkill placed a temporary dispute hold on payment while mediation continues: "${text}"`,
+    actionUrl: `/disputes/${disputeId}`,
+    metadata: { disputeId, paymentId: financialCase.payment_id },
+  });
   revalidatePath(`/admin/disputes/${disputeId}`);
+  revalidatePath("/client/messages");
+  revalidatePath("/worker/messages");
   return { success: true, status: 200 };
 }
 

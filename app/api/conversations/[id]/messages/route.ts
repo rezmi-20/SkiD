@@ -112,14 +112,35 @@ export async function GET(
         j.shared_location_label,
         j.location_shared_at,
         c.id AS contract_id,
-        c.status AS contract_status
+        c.status AS contract_status,
+        d.id AS dispute_id,
+        d.status AS dispute_status,
+        d.title AS dispute_title,
+        dr.requested_from AS pending_response_from,
+        dr.instruction AS pending_response_instruction
       FROM jobs j
       LEFT JOIN contracts c ON c.job_id = j.id
+      LEFT JOIN LATERAL (
+        SELECT id, status, title
+        FROM disputes
+        WHERE job_id = j.id
+          AND status IN ('open', 'under_review', 'awaiting_client_response', 'awaiting_worker_response', 'evidence_review', 'escalated')
+        ORDER BY created_at DESC
+        LIMIT 1
+      ) d ON true
+      LEFT JOIN LATERAL (
+        SELECT requested_from, instruction
+        FROM dispute_responses
+        WHERE dispute_id = d.id
+          AND status = 'requested'
+        ORDER BY created_at DESC
+        LIMIT 1
+      ) dr ON true
       WHERE j.client_id = ${convRow.client_id}
         AND j.worker_id = ${convRow.worker_id}
       ORDER BY
         CASE
-          WHEN j.status IN ('accepted', 'active', 'in_progress', 'completion_requested') THEN 0
+          WHEN j.status IN ('accepted', 'active', 'in_progress', 'completion_requested', 'disputed') THEN 0
           WHEN j.status = 'pending' THEN 1
           ELSE 2
         END ASC,
@@ -138,6 +159,11 @@ export async function GET(
           budget: activeJob.budget,
           contractId: activeJob.contract_id,
           contractStatus: activeJob.contract_status,
+          disputeId: activeJob.dispute_id ?? null,
+          disputeStatus: activeJob.dispute_status ?? null,
+          disputeTitle: activeJob.dispute_title ?? null,
+          pendingResponseFrom: activeJob.pending_response_from ?? null,
+          pendingResponseInstruction: activeJob.pending_response_instruction ?? null,
           canShareLocation: ["accepted", "active", "in_progress"].includes(String(activeJob.status || "").toLowerCase()),
           locationShared: Boolean(activeJob.location_shared_before_signing) && !isJobEnded,
           sharedLatitude: Boolean(activeJob.location_shared_before_signing) && !isJobEnded ? activeJob.shared_latitude : null,

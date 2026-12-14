@@ -210,8 +210,22 @@ function inferOperationalOutcome(dispute: any, decision: ResolutionDecision, exp
 
 function resolvePostDisputeJobStatus(dispute: any, outcome: OperationalOutcome) {
   const previousStatus = snapshotJobStatus(dispute);
+  const snapshot =
+    dispute?.creation_snapshot && typeof dispute.creation_snapshot === "object"
+      ? dispute.creation_snapshot
+      : {};
+  const contractStatus = String(snapshot.contractStatus || "").toUpperCase();
+
   if (outcome === "no_job_change") return { previousStatus, nextStatus: null };
-  if (outcome === "redo_work" || outcome === "continue_work") return { previousStatus, nextStatus: "in_progress" as JobStatus };
+  if (outcome === "redo_work" || outcome === "continue_work") {
+    if (previousStatus === "accepted" && contractStatus !== "ACTIVE") {
+      return { previousStatus, nextStatus: "accepted" as JobStatus };
+    }
+    if (previousStatus === "active" && contractStatus === "ACTIVE") {
+      return { previousStatus, nextStatus: "active" as JobStatus };
+    }
+    return { previousStatus, nextStatus: "in_progress" as JobStatus };
+  }
   if (outcome === "worker_payment_authorized") return { previousStatus, nextStatus: "completed" as JobStatus };
   if (outcome === "client_no_payment_cancel") return { previousStatus, nextStatus: "cancelled" as JobStatus };
   return { previousStatus, nextStatus: normalizeRestoredJobStatus(previousStatus) };
@@ -405,16 +419,21 @@ export async function createDispute(data: {
       workerId: job.worker_id,
       actorId,
       eventType: "dispute_opened",
-      title: "Dispute Escalated to Platform Governance",
-      description: `A formal dispute ("${title}") was opened. Job workflow is temporarily frozen pending administrative resolution.`,
-      actionUrl: `/client/disputes/${dispute.id}`,
-      metadata: { disputeId: dispute.id, jobId: job.job_id, category, requestedResolution },
+      title: `${actorRole === "worker" ? "Worker" : "Client"} Opened a Dispute`,
+      description: `${actorRole === "worker" ? "The worker" : "The client"} opened a formal dispute ("${title}") for "${job.job_title}". Work is temporarily paused while DireSkill reviews the case.`,
+      actionUrl: `/disputes/${dispute.id}`,
+      metadata: { disputeId: dispute.id, jobId: job.job_id, category, requestedResolution, openedByRole: actorRole },
     });
     revalidatePath("/admin/disputes");
     revalidatePath("/client/disputes");
     revalidatePath("/worker/disputes");
+    revalidatePath("/client/dashboard");
+    revalidatePath("/worker/dashboard");
     revalidatePath("/client/contracts");
     revalidatePath("/worker/contracts");
+    revalidatePath("/worker/gigs");
+    revalidatePath("/client/messages");
+    revalidatePath("/worker/messages");
     return { success: true, status: 201, disputeId: dispute.id };
   } catch (error: any) {
     if (String(error?.message || "").includes("dispute_active_job_unique_idx")) {
@@ -538,11 +557,12 @@ export async function submitDisputeResponse(responseId: string, responseText: st
     RETURNING dispute_id, requested_from
   `;
   if (updated.length === 0) return { success: false, status: 409, error: "This response request changed. Reload and try again." };
+  const updatedDisputeId = updated[0].dispute_id;
   await sql`
     UPDATE disputes
     SET status = 'evidence_review',
         updated_at = NOW()
-    WHERE id = ${updated[0].dispute_id}
+    WHERE id = ${updatedDisputeId}
       AND status IN ('awaiting_client_response', 'awaiting_worker_response')
   `;
   await sql`
@@ -555,7 +575,7 @@ export async function submitDisputeResponse(responseId: string, responseText: st
       metadata
     )
     SELECT
-      ${updated[0].dispute_id},
+      ${updatedDisputeId},
       ${updated[0].requested_from},
       ${session.user.id},
       'response_submitted',
@@ -564,17 +584,39 @@ export async function submitDisputeResponse(responseId: string, responseText: st
     WHERE NOT EXISTS (
       SELECT 1
       FROM dispute_events existing_event
-      WHERE existing_event.dispute_id = ${updated[0].dispute_id}
+      WHERE existing_event.dispute_id = ${updatedDisputeId}
         AND existing_event.event_type = 'response_submitted'
         AND existing_event.metadata->>'responseId' = ${responseId}
     )
   `;
+  await recordChatMilestone({
+    clientId: request.client_id,
+    workerId: request.worker_id,
+    actorId: session.user.id,
+    eventType: "dispute_response_submitted",
+    title: `${updated[0].requested_from === "client" ? "Client" : "Worker"} Submitted Evidence Response`,
+    description: "Requested statement/evidence was submitted to DireSkill Dispute Mediation for review.",
+    actionUrl: `/disputes/${updatedDisputeId}`,
+    metadata: { disputeId: updatedDisputeId, responseId, requestedFrom: updated[0].requested_from },
+  });
+  const otherParticipantId = updated[0].requested_from === "client" ? request.worker_id : request.client_id;
+  const otherRolePath = updated[0].requested_from === "client" ? "worker" : "client";
+  await notifyUser(
+    otherParticipantId,
+    "Dispute response submitted",
+    "The other party submitted the information requested by DireSkill Admin.",
+    `/${otherRolePath}/disputes/${updatedDisputeId}`,
+  );
   revalidatePath("/admin/disputes");
-  revalidatePath(`/admin/disputes/${updated[0].dispute_id}`);
-  revalidatePath(`/client/disputes/${updated[0].dispute_id}`);
-  revalidatePath(`/worker/disputes/${updated[0].dispute_id}`);
+  revalidatePath(`/admin/disputes/${updatedDisputeId}`);
+  revalidatePath(`/client/disputes/${updatedDisputeId}`);
+  revalidatePath(`/worker/disputes/${updatedDisputeId}`);
   revalidatePath("/client/disputes");
   revalidatePath("/worker/disputes");
+  revalidatePath("/client/dashboard");
+  revalidatePath("/worker/dashboard");
+  revalidatePath("/client/messages");
+  revalidatePath("/worker/messages");
   return { success: true, status: 200 };
 }
 
@@ -823,8 +865,31 @@ export async function requestDisputeResponse(disputeId: string, target: "client"
     newStatus: nextStatus,
     metadata: { responseId: responseRows[0]?.id, dueAt: dueAt || null },
   });
+  await recordChatMilestone({
+    clientId: dispute.client_id,
+    workerId: dispute.worker_id,
+    actorId: null,
+    eventType: "dispute_info_requested",
+    title: `DireSkill Admin Request (${target === "client" ? "Client" : "Worker"} Action Required)`,
+    description: `DireSkill Admin requested from ${target === "client" ? "Client" : "Worker"}: "${text}"${dueAt ? ` • Due: ${new Date(dueAt).toLocaleDateString()}` : ""}`,
+    actionUrl: `/disputes/${disputeId}`,
+    metadata: {
+      disputeId,
+      responseId: responseRows[0]?.id,
+      requestedFrom: target,
+      instruction: text,
+      dueAt: dueAt || null,
+    },
+  });
   await notifyUser(target === "client" ? dispute.client_id : dispute.worker_id, "Dispute response requested", text, `/${target}/disputes/${disputeId}`);
   revalidatePath("/admin/disputes");
+  revalidatePath(`/admin/disputes/${disputeId}`);
+  revalidatePath(`/client/disputes/${disputeId}`);
+  revalidatePath(`/worker/disputes/${disputeId}`);
+  revalidatePath("/client/dashboard");
+  revalidatePath("/worker/dashboard");
+  revalidatePath("/client/messages");
+  revalidatePath("/worker/messages");
   return { success: true, status: 200 };
 }
 
@@ -923,6 +988,7 @@ export async function resolveDispute(disputeId: string, decision: ResolutionDeci
           financial_action_required = ${financialActionRequired},
           resolution_notes = ${text},
           admin_id = NULL,
+          workflow_frozen = CASE WHEN ${nextStatus !== "escalated"} THEN false ELSE workflow_frozen END,
           resolved_at = CASE WHEN ${nextStatus !== "escalated"} THEN NOW() ELSE resolved_at END,
           updated_at = NOW()
       WHERE id = ${disputeId}
@@ -938,6 +1004,17 @@ export async function resolveDispute(disputeId: string, decision: ResolutionDeci
           )
         )
       RETURNING id, job_id
+    ),
+    released_hold AS (
+      UPDATE payments
+      SET financial_hold_status = 'none',
+          hold_released_at = NOW(),
+          hold_release_reason = ${`Dispute ${nextStatus}: ${outcomeResult.outcome}`},
+          updated_at = NOW()
+      WHERE hold_dispute_id = ${disputeId}
+        AND financial_hold_status = 'held'
+        AND ${nextStatus !== "escalated" && outcomeResult.outcome !== "client_no_payment_cancel"}
+      RETURNING id
     ),
     transitioned_job AS (
       UPDATE jobs
@@ -1002,13 +1079,43 @@ export async function resolveDispute(disputeId: string, decision: ResolutionDeci
     notifyUser(dispute.client_id, "Dispute updated", "A decision was recorded for your dispute.", `/client/disputes/${disputeId}`),
     notifyUser(dispute.worker_id, "Dispute updated", "A decision was recorded for your dispute.", `/worker/disputes/${disputeId}`),
   ]);
+  await recordChatMilestone({
+    clientId: dispute.client_id,
+    workerId: dispute.worker_id,
+    actorId: null,
+    eventType: "dispute_resolved",
+    title: nextStatus === "escalated" ? "Dispute Escalated by DireSkill" : `DireSkill Mediation Ruling: ${decision.replaceAll("_", " ")}`,
+    description:
+      nextStatus === "escalated"
+        ? `Case escalated for specialist review: ${text}`
+        : `Work unfrozen (${outcomeResult.outcome.replaceAll("_", " ")}). Job status updated to ${String(nextJobStatus || "active").replaceAll("_", " ")}. Note: ${text}`,
+    actionUrl: dispute.contract_id ? `/contracts/${dispute.contract_id}` : `/disputes/${disputeId}`,
+    metadata: {
+      disputeId,
+      decision,
+      operationalOutcome: outcomeResult.outcome,
+      nextJobStatus,
+    },
+  });
   revalidatePath("/admin/disputes");
   revalidatePath(`/admin/disputes/${disputeId}`);
   revalidatePath("/client/disputes");
   revalidatePath("/worker/disputes");
+  revalidatePath(`/client/disputes/${disputeId}`);
+  revalidatePath(`/worker/disputes/${disputeId}`);
+  revalidatePath("/client/dashboard");
+  revalidatePath("/worker/dashboard");
   revalidatePath("/client/contracts");
   revalidatePath("/worker/contracts");
+  revalidatePath("/worker/gigs");
   revalidatePath("/client/payments");
+  revalidatePath("/client/messages");
+  revalidatePath("/worker/messages");
+  if (dispute.contract_id) {
+    revalidatePath(`/contracts/${dispute.contract_id}`);
+    revalidatePath(`/client/contracts/${dispute.contract_id}`);
+    revalidatePath(`/worker/contracts/${dispute.contract_id}`);
+  }
   return { success: true, status: 200, financialActionRequired, operationalOutcome: outcomeResult.outcome, nextJobStatus };
 }
 

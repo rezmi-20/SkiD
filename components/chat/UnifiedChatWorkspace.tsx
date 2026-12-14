@@ -103,6 +103,11 @@ interface ChatJobContext {
   budget?: number | string | null;
   contractId?: string | null;
   contractStatus?: string | null;
+  disputeId?: string | null;
+  disputeStatus?: string | null;
+  disputeTitle?: string | null;
+  pendingResponseFrom?: "client" | "worker" | null;
+  pendingResponseInstruction?: string | null;
   canShareLocation: boolean;
   locationShared: boolean;
   sharedLatitude?: number | null;
@@ -1104,6 +1109,24 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     )
                   )}
 
+                  {jobContext.disputeId && (
+                    <Link
+                      href={`/${role}/disputes/${jobContext.disputeId}`}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                        jobContext.pendingResponseFrom === role
+                          ? "bg-rose-600 hover:bg-rose-700 text-white"
+                          : "bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
+                      <RiAlertLine className="w-3.5 h-3.5" />
+                      <span>
+                        {jobContext.pendingResponseFrom === role
+                          ? "Admin Requested Info — Respond"
+                          : "View Active Dispute"}
+                      </span>
+                    </Link>
+                  )}
+
                   {jobContext.contractId ? (
                     <Link
                       href={`/${role}/contracts/${jobContext.contractId}`}
@@ -1154,10 +1177,23 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         meta = {};
                       }
                     }
-                    const actionUrl = msg.action_url || meta.actionUrl;
+                    const rawActionUrl = msg.action_url || meta.actionUrl;
+                    const actionUrl = rawActionUrl
+                      ? String(rawActionUrl).replace(/^\/(?:(?:client|worker)\/)?disputes\//, `/${role}/disputes/`)
+                      : rawActionUrl;
+                    const isDisputeEvent = String(msg.event_type || "").startsWith("dispute_");
                     const eventTitle = meta.title || t("chat.legalNotice");
                     const eventDesc = meta.description || msg.body;
                     const milestoneCtaLabel = (() => {
+                      if (msg.event_type === "dispute_info_requested") {
+                        return meta.requestedFrom === role ? "Respond to Admin Request" : "View Admin Request";
+                      }
+                      if (msg.event_type === "dispute_opened" || msg.event_type === "dispute_hold_placed" || msg.event_type === "dispute_response_submitted") {
+                        return "Open Dispute Case";
+                      }
+                      if (msg.event_type === "dispute_resolved") {
+                        return String(actionUrl || "").includes("/contracts/") ? "Open Contract & Resume" : "View Mediation Ruling";
+                      }
                       if (msg.event_type === "job_invited" || String(actionUrl || "").endsWith("/jobs")) {
                         return "Review Job Request";
                       }
@@ -1175,10 +1211,20 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
 
                     return (
                       <div key={msg.id} className="my-4 flex justify-center w-full px-1 sm:px-2">
-                        <div className="w-full max-w-sm sm:max-w-md rounded-2xl border border-border-button-default border-l-4 border-l-emerald-500 bg-background-primary-default p-4 sm:p-5 shadow-xs text-center flex flex-col items-center">
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10px] font-black tracking-wider uppercase mb-2">
-                            <RiScales3Line className="w-3.5 h-3.5" />
-                            <span>{t("chat.milestoneEvent")}</span>
+                        <div
+                          className={`w-full max-w-sm sm:max-w-md rounded-2xl border border-border-button-default border-l-4 bg-background-primary-default p-4 sm:p-5 shadow-xs text-center flex flex-col items-center ${
+                            isDisputeEvent ? "border-l-amber-500" : "border-l-emerald-500"
+                          }`}
+                        >
+                          <div
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase mb-2 ${
+                              isDisputeEvent
+                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                            }`}
+                          >
+                            {isDisputeEvent ? <RiAlertLine className="w-3.5 h-3.5" /> : <RiScales3Line className="w-3.5 h-3.5" />}
+                            <span>{isDisputeEvent ? "DireSkill Dispute & Admin Notice" : t("chat.milestoneEvent")}</span>
                           </div>
                           <h4 className="text-sm font-bold text-text-primary mb-1">{eventTitle}</h4>
                           <p className="text-xs text-text-secondary leading-relaxed mb-3.5">{eventDesc}</p>

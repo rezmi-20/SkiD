@@ -68,7 +68,7 @@ export default function GigsPage() {
   const [gigs, setGigs] = useState<Gig[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [filterTab, setFilterTab] = useState<"all" | "active" | "accepted" | "completed">("all");
+  const [filterTab, setFilterTab] = useState<"all" | "active" | "accepted" | "completed" | "disputed">("all");
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [selectedGigDetails, setSelectedGigDetails] = useState<Gig | null>(null);
 
@@ -145,6 +145,7 @@ export default function GigsPage() {
   const completedGigs = gigs.filter((g) =>
     ["completion_requested", "completed", "payment_pending", "paid", "closed"].includes(g.status)
   );
+  const disputedGigs = gigs.filter((g) => g.status === "disputed");
   const pendingRequests = gigs.filter((g) => g.status === "pending");
 
   const filteredGigs =
@@ -154,6 +155,8 @@ export default function GigsPage() {
       ? acceptedGigs
       : filterTab === "completed"
       ? completedGigs
+      : filterTab === "disputed"
+      ? disputedGigs
       : gigs;
 
   return (
@@ -227,6 +230,7 @@ export default function GigsPage() {
           { key: "active", label: t("gigs.tab.active"), count: activeGigs.length },
           { key: "accepted", label: t("gigs.tab.accepted"), count: acceptedGigs.length },
           { key: "completed", label: t("gigs.tab.done"), count: completedGigs.length },
+          ...(disputedGigs.length > 0 ? [{ key: "disputed", label: "Disputed", count: disputedGigs.length }] : []),
         ].map((tab) => (
           <button
             key={tab.key}
@@ -276,6 +280,7 @@ export default function GigsPage() {
             const isBookmarked = bookmarkedIds.has(gig.id);
             const isInProgress = gig.status === "in_progress";
             const isAccepted = gig.status === "active" || gig.status === "accepted";
+            const isDisputed = gig.status === "disputed";
             const isDone = ["completion_requested", "completed", "payment_pending", "paid", "closed"].includes(gig.status);
             const clientName = gig.client_name || t("worker.profile.clientFallback");
             const initials = clientName.split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "CL";
@@ -304,7 +309,9 @@ export default function GigsPage() {
                         </p>
                         <span
                           className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${
-                            isInProgress
+                            isDisputed
+                              ? "text-amber-600 dark:text-amber-400"
+                              : isInProgress
                               ? "text-emerald-600 dark:text-emerald-400"
                               : isAccepted
                               ? "text-blue-600 dark:text-blue-400"
@@ -312,7 +319,15 @@ export default function GigsPage() {
                           }`}
                         >
                           <span className="size-1.5 rounded-full bg-current" />
-                          {isInProgress ? t("gigs.tab.active") : isAccepted ? t("gigs.tab.accepted") : t("gigs.tab.done")}
+                          {isDisputed
+                            ? "Disputed"
+                            : isInProgress
+                            ? t("gigs.tab.active")
+                            : isAccepted
+                            ? t("gigs.tab.accepted")
+                            : isDone
+                            ? t("gigs.tab.done")
+                            : String(gig.status).replace(/_/g, " ")}
                         </span>
                       </div>
                     </div>

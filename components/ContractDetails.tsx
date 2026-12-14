@@ -741,6 +741,9 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
   const canFinalizeDraft = canEditDraft && termsStatus === "accepted";
   const canClientReviewCompletion = isClient && contract.job_status === "completion_requested";
   const jobStatusLower = String(contract.job_status || "").toLowerCase();
+  const activeDisputeId = (contract as Record<string, unknown>).active_dispute_id as string | undefined;
+  const activeDisputeStatus = (contract as Record<string, unknown>).active_dispute_status as string | undefined;
+  const isJobDisputed = jobStatusLower === "disputed" || Boolean(activeDisputeId);
   const canSharePreContractLocation =
     contractStatus !== "ACTIVE" &&
     !isJobEnded &&
@@ -1123,6 +1126,32 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
             )}
           </div>
         </header>
+
+        {/* ── Active Dispute Freeze Alert (visible immediately on any step) ── */}
+        {isJobDisputed && (
+          <section className="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+                <RiAlertLine className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 block">
+                  Dispute Active · Status: {String(activeDisputeStatus || "open").replace(/_/g, " ")}
+                </span>
+                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                  Contract workflow is paused while DireSkill Dispute Mediation reviews the case.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={activeDisputeId ? `/${isClient ? "client" : "worker"}/disputes/${activeDisputeId}` : `/${isClient ? "client" : "worker"}/disputes`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-500 hover:bg-amber-600 px-4 h-10 text-xs font-bold text-black shrink-0 transition"
+            >
+              <span>Open Dispute Case</span>
+              <RiArrowRightUpLine className="w-4 h-4" />
+            </Link>
+          </section>
+        )}
 
         {/* ── Visual Workflow Stepper & Mode Switcher ───────────────────── */}
         <ContractWorkflowStepper

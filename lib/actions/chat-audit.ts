@@ -19,7 +19,11 @@ export interface ChatMilestoneParams {
     | "completion_requested"
     | "job_completed"
     | "location_shared"
-    | "dispute_opened";
+    | "dispute_opened"
+    | "dispute_info_requested"
+    | "dispute_response_submitted"
+    | "dispute_hold_placed"
+    | "dispute_resolved";
   title: string;
   description: string;
   actionUrl?: string | null;
