@@ -293,7 +293,18 @@ export default async function proxy(req: NextRequest) {
       const adminState = await getAdminEmployeeState(req);
       const isAdminLogout = isAdminLoginPage && (req.nextUrl.searchParams.get("logout") === "1" || req.nextUrl.searchParams.has("logout"));
       if (isAdminLogout) {
-        return pageSecurity.next();
+        const res = pageSecurity.next();
+        res.cookies.set(ADMIN_SESSION_COOKIE, "", {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          maxAge: 0,
+          expires: new Date(0),
+        });
+        res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+        res.headers.set("Pragma", "no-cache");
+        return res;
       }
       if (isAdminLoginPage && isActiveAdminAccount(adminState)) {
         return pageSecurity.apply(NextResponse.redirect(new URL("/admin/dashboard", req.url)));
@@ -308,7 +319,10 @@ export default async function proxy(req: NextRequest) {
       } else if (pathname === "/admin/activate" && isActiveAdminAccount(adminState)) {
         return pageSecurity.apply(NextResponse.redirect(new URL("/admin/dashboard", req.url)));
       }
-      return pageSecurity.next();
+      const res = pageSecurity.next();
+      res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.headers.set("Pragma", "no-cache");
+      return res;
     }
 
     if (!isLoggedIn && (isClientArea || isWorkerArea)) {

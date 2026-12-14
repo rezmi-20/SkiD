@@ -8,6 +8,7 @@ import { useTheme } from "next-themes";
 import { useLanguage } from "@/context/LanguageContext";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { AdminPortraitAvatar, SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
+import { ADMIN_TAB_SESSION_KEY } from "@/components/admin/AdminTabSessionGuard";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, ShieldCheck, Briefcase, UserRound, Camera,
@@ -262,8 +263,13 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
   };
 
   const handleLogout = async () => {
-    await fetch("/api/admin/sign-out", { method: "POST", credentials: "include" });
-    window.location.href = "/admin/login";
+    try {
+      window.sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+    await fetch("/api/admin/sign-out", { method: "POST", credentials: "include", cache: "no-store" });
+    window.location.replace("/admin/login?logout=1");
   };
 
   const roleLabel =

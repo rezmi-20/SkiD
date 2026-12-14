@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { isSuperAdmin } from "@/lib/config";
-import { clearAdminSession, setAdminSession } from "@/lib/admin-session";
+import { clearAdminSession, getAdminSessionFromCookies, setAdminSession } from "@/lib/admin-session";
 import {
   isAdminRole,
   requireActivationRequiredAdmin,
@@ -185,6 +185,15 @@ export async function loginAdminEmployee(formData: FormData) {
 }
 
 export async function signOutAdminEmployee() {
+  const session = await getAdminSessionFromCookies();
+  if (session?.adminId) {
+    await sql`
+      UPDATE admin_employees
+      SET session_version = COALESCE(session_version, 0) + 1,
+          updated_at = NOW()
+      WHERE id = ${session.adminId}
+    `.catch(() => undefined);
+  }
   await clearAdminSession();
   return { success: true };
 }

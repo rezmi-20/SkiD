@@ -15,6 +15,7 @@ import {
   RiArrowRightLine,
 } from "@remixicon/react";
 import { activateAdminAccount } from "@/lib/actions/admin-account";
+import { ADMIN_TAB_SESSION_KEY } from "@/components/admin/AdminTabSessionGuard";
 import { useLanguage } from "@/context/LanguageContext";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 
@@ -41,6 +42,11 @@ export function AdminActivationForm({
     startTransition(async () => {
       const result = await activateAdminAccount(formData);
       if (result.success) {
+        try {
+          window.sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "1");
+        } catch {
+          // ignore storage restriction
+        }
         router.replace(result.redirectTo || "/admin/dashboard");
         router.refresh();
       } else {

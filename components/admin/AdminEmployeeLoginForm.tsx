@@ -14,6 +14,7 @@ import {
   RiCustomerService2Line,
 } from "@remixicon/react";
 import { loginAdminEmployee } from "@/lib/actions/admin-account";
+import { ADMIN_TAB_SESSION_KEY } from "@/components/admin/AdminTabSessionGuard";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { useLanguage } from "@/context/LanguageContext";
 import Link from "next/link";
@@ -74,6 +75,11 @@ export function AdminEmployeeLoginForm() {
     startTransition(async () => {
       const result = await loginAdminEmployee(formData);
       if (result.success) {
+        try {
+          window.sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "1");
+        } catch {
+          // ignore storage restriction
+        }
         router.replace(result.redirectTo || "/admin/dashboard");
         router.refresh();
       } else {

@@ -52,12 +52,12 @@ export async function getAdminSessionFromCookies() {
 
 export async function setAdminSession(payload: AdminSessionPayload) {
   const cookieStore = await cookies();
+  // Intentionally omit maxAge/expires so the browser discards the admin cookie on session end.
   cookieStore.set(ADMIN_SESSION_COOKIE, await createAdminSessionCookie(payload), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: DEFAULT_ADMIN_SESSION_TTL_SECONDS,
   });
 }
 
@@ -69,5 +69,6 @@ export async function clearAdminSession() {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 0,
+    expires: new Date(0),
   });
 }

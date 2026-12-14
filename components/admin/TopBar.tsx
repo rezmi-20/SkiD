@@ -29,6 +29,7 @@ import {
 import type { Language } from "@/lib/translations";
 import type { AdminPermission, AdminRole } from "@/lib/admin-authorization";
 import { useLanguage } from "@/context/LanguageContext";
+import { ADMIN_TAB_SESSION_KEY } from "@/components/admin/AdminTabSessionGuard";
 import {
   Dialog,
   DialogContent,
@@ -348,8 +349,13 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
   };
 
   const handleSignOut = async () => {
-    await fetch("/api/admin/sign-out", { method: "POST", credentials: "include" });
-    window.location.href = "/admin/login";
+    try {
+      window.sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+    await fetch("/api/admin/sign-out", { method: "POST", credentials: "include", cache: "no-store" });
+    window.location.replace("/admin/login?logout=1");
   };
 
   const getInitials = (str: string) => {
