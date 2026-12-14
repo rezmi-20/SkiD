@@ -74,7 +74,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const reason = String(formData.get("reason") || "");
     const result = await claimDispute(id, reason);
-    if (!result.success) throw new Error(result.error);
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Unable to claim dispute.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -96,7 +98,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const note = String(formData.get("note") || "");
     const result = await addInternalDisputeNote(id, note);
-    if (!result.success) throw new Error(result.error);
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Unable to add note.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -104,7 +108,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const reason = String(formData.get("reason") || "");
     const result = await declareDisputeConflict(id, reason);
-    if (!result.success) throw new Error(result.error);
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Unable to record conflict.")}`);
+    }
     redirect("/admin/disputes");
   }
 
@@ -114,7 +120,9 @@ export default async function AdminDisputeCasePage({
     const reason = String(formData.get("reason") || "");
     const operationalOutcome = String(formData.get("operationalOutcome") || "") || null;
     const result = await resolveDispute(id, decision, reason, operationalOutcome);
-    if (!result.success) throw new Error(result.error);
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Unable to resolve dispute.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -122,7 +130,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const reason = String(formData.get("reason") || "");
     const result = await placePaymentHold(id, reason);
-    if (!result.success) throw new Error(result.error || "Payment hold failed");
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Payment hold failed.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -132,7 +142,9 @@ export default async function AdminDisputeCasePage({
     const amount = Number(formData.get("amount") || 0) || null;
     const reason = String(formData.get("reason") || "");
     const result = await proposeFinancialAction(id, action, reason, amount);
-    if (!result.success) throw new Error((result as any).error || "Failed to propose financial action");
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent((result as any).error || "Failed to propose financial action.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -140,7 +152,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const actionId = String(formData.get("actionId") || "");
     const result = await approveFinancialAction(actionId);
-    if (!result.success) throw new Error(result.error || "Approval failed");
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Approval failed.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -149,7 +163,9 @@ export default async function AdminDisputeCasePage({
     const actionId = String(formData.get("actionId") || "");
     const reason = String(formData.get("reason") || "");
     const result = await rejectFinancialAction(actionId, reason);
-    if (!result.success) throw new Error(result.error || "Rejection failed");
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Rejection failed.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -157,7 +173,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const actionId = String(formData.get("actionId") || "");
     const result = await executeApprovedRelease(actionId);
-    if (!result.success) throw new Error(result.error || "Execution failed");
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Execution failed.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 
@@ -165,7 +183,9 @@ export default async function AdminDisputeCasePage({
     "use server";
     const category = String(formData.get("category") || "");
     const result = await updateDisputeCategory(id, category);
-    if (!result.success) throw new Error(result.error);
+    if (!result.success) {
+      redirect(`/admin/disputes/${id}?disputeActionError=${encodeURIComponent(result.error || "Unable to reclassify dispute.")}`);
+    }
     redirect(`/admin/disputes/${id}`);
   }
 

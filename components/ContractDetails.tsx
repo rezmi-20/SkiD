@@ -20,6 +20,7 @@ import {
   startJob,
   completeJob,
 } from "@/lib/actions/jobs";
+import { verifyContractIntegrity, type IntegrityVerificationResult } from "@/lib/actions/contract-integrity";
 import PinVerificationModal from "@/components/shell/PinVerificationModal";
 import StatusBadge from "@/components/shell/StatusBadge";
 import {
@@ -66,6 +67,7 @@ const JobSiteMap = dynamic(() => import("@/components/contract/JobSiteMap"), {
 interface Props {
   contract: any;
   userId: string;
+  initialHashQuery?: string | null;
 }
 
 function formatDate(value: string | Date | null | undefined, pendingLabel = "Pending", locale?: string) {
@@ -207,18 +209,49 @@ function VerificationStatusRow({ label, verified, maskedFin }: { label: string; 
 }
 
 function DocumentEvidenceCard({
+  contractId,
+  viewerRole,
   pdfUrl,
   documentHash,
   qrCodeDataUrl,
   activatedAt,
+  initialHashQuery,
 }: {
+  contractId: string;
+  viewerRole: "client" | "worker";
   pdfUrl?: string | null;
   documentHash?: string | null;
   qrCodeDataUrl?: string | null;
   activatedAt?: string | Date | null;
+  initialHashQuery?: string | null;
 }) {
   const { t, dateLocale } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const [hashInput, setHashInput] = useState(initialHashQuery || "");
+  const [verifying, setVerifying] = useState(false);
+  const [verifyResult, setVerifyResult] = useState<IntegrityVerificationResult | null>(null);
+
+  const runVerify = async (submitted?: string) => {
+    if (!contractId || String(contractId).startsWith("demo")) return;
+    setVerifying(true);
+    try {
+      const res = await verifyContractIntegrity({
+        contractIdOrHash: contractId,
+        submittedHash: (submitted ?? hashInput).trim() || documentHash || undefined,
+        rolePerspective: viewerRole,
+      });
+      setVerifyResult(res);
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  useEffect(() => {
+    if (initialHashQuery && contractId && !String(contractId).startsWith("demo")) {
+      runVerify(initialHashQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialHashQuery, contractId]);
 
   if (!pdfUrl && !documentHash && !qrCodeDataUrl) return null;
 
@@ -277,6 +310,62 @@ function DocumentEvidenceCard({
           <RiDownloadLine className="h-4 w-4" />
           <span>{t("contract.detail.downloadPdf")}</span>
         </a>
+      )}
+
+      {/* Cryptographic SHA-256 Seal Verification */}
+      {documentHash && !String(contractId).startsWith("demo") && (
+        <div className="rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-800/40 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              Verify Contract Hash Integrity
+            </span>
+            <span className="text-[10px] font-bold uppercase text-[#45BA50]">
+              {viewerRole} view
+            </span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={hashInput}
+              onChange={(e) => setHashInput(e.target.value)}
+              placeholder="Optional: paste SHA-256 hash to compare..."
+              className="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[11px] font-mono text-slate-900 dark:text-white outline-none focus:border-[#45BA50]"
+            />
+            <button
+              type="button"
+              onClick={() => runVerify()}
+              disabled={verifying}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-white px-4 py-2 text-[11px] font-bold text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <RiShieldCheckFill className="w-3.5 h-3.5 text-[#45BA50]" />
+              <span>{verifying ? "Checking..." : "Verify SHA-256"}</span>
+            </button>
+          </div>
+
+          {verifyResult && (
+            <div
+              className={cx(
+                "rounded-xl border p-3 text-[11px] space-y-1",
+                !verifyResult.success || verifyResult.integrityStatus === "HASH_MISMATCH"
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                  : verifyResult.integrityStatus === "VERIFIED_INTACT"
+                  ? "border-[#45BA50]/35 bg-emerald-500/10 text-emerald-700 dark:text-[#a4fe47]"
+                  : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+              )}
+            >
+              {!verifyResult.success ? (
+                <p className="font-semibold">{verifyResult.error}</p>
+              ) : (
+                <>
+                  <p className="font-black uppercase tracking-wider text-[10px]">
+                    {verifyResult.integrityStatus.replaceAll("_", " ")} · {verifyResult.roleView.viewerLabel}
+                  </p>
+                  <p className="leading-relaxed">{verifyResult.summaryMessage}</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
@@ -533,7 +622,7 @@ function ContractWorkflowStepper({
   );
 }
 
-export default function ContractDetails({ contract, userId }: Props) {
+export default function ContractDetails({ contract, userId, initialHashQuery }: Props) {
   const router = useRouter();
   const { t, dateLocale, tEnum } = useLanguage();
   const { toast } = useFeedback();
@@ -1740,10 +1829,13 @@ export default function ContractDetails({ contract, userId }: Props) {
                     </div>
 
                     <DocumentEvidenceCard
+                      contractId={contract.id}
+                      viewerRole={isClient ? "client" : "worker"}
                       pdfUrl={contract.pdf_url}
                       documentHash={contract.document_hash}
                       qrCodeDataUrl={contract.qr_code_data_url}
                       activatedAt={contract.activated_at}
+                      initialHashQuery={initialHashQuery}
                     />
                   </div>
                 )}
@@ -2539,10 +2631,13 @@ export default function ContractDetails({ contract, userId }: Props) {
 
             {/* Cryptographic & PDF Evidence Dossier */}
             <DocumentEvidenceCard
+              contractId={contract.id}
+              viewerRole={isClient ? "client" : "worker"}
               pdfUrl={contract.pdf_url}
               documentHash={contract.document_hash}
               qrCodeDataUrl={contract.qr_code_data_url}
               activatedAt={contract.activated_at}
+              initialHashQuery={initialHashQuery}
             />
           </aside>
 

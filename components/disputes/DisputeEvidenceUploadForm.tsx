@@ -100,22 +100,63 @@ export default function DisputeEvidenceUploadForm({ disputeId, action }: Props) 
 
     setUploadingCategory(category);
     try {
-      const body = new FormData();
-      body.append("file", file);
-
-      const res = await fetch("/api/private-upload", {
+      let uploadedUrl = "";
+      const signRes = await fetch("/api/private-upload/sign", {
         method: "POST",
-        body,
-        signal: AbortSignal.timeout(15000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mimeType: category === "pdf" ? "application/pdf" : file.type,
+          fileSize: file.size,
+          fileName: file.name,
+        }),
       });
 
-      const data = await res.json();
-      if (res.ok && data.url) {
-        setEvidenceUrl(data.url);
-        setSuccess(t("disputes.upload.fileReady"));
-      } else {
-        setError(data.error || t("disputes.upload.errUploadFailed"));
+      if (signRes.ok) {
+        try {
+          const signed = await signRes.json();
+          const cloudForm = new FormData();
+          cloudForm.append("file", file);
+          for (const [key, value] of Object.entries(signed.params as Record<string, string | number>)) {
+            cloudForm.append(key, String(value));
+          }
+          cloudForm.append("api_key", signed.apiKey);
+          cloudForm.append("signature", signed.signature);
+          const directRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/${signed.resourceType}/upload`,
+            { method: "POST", body: cloudForm },
+          );
+          if (directRes.ok) {
+            const directData = await directRes.json();
+            if (typeof directData.secure_url === "string" && directData.secure_url) {
+              uploadedUrl = directData.secure_url;
+            }
+          }
+        } catch {
+          // fallback below
+        }
       }
+
+      if (!uploadedUrl) {
+        const body = new FormData();
+        body.append("file", file);
+
+        const res = await fetch("/api/private-upload", {
+          method: "POST",
+          body,
+          signal: AbortSignal.timeout(45000),
+        });
+
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.url) {
+          uploadedUrl = data.url;
+        } else {
+          setError(data?.error || t("disputes.upload.errUploadFailed"));
+          return;
+        }
+      }
+
+      setEvidenceUrl(uploadedUrl);
+      setSuccess(t("disputes.upload.fileReady"));
     } catch {
       setError(t("disputes.upload.errTimeout"));
     } finally {

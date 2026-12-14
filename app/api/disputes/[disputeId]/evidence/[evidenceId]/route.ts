@@ -7,7 +7,7 @@ import { fetchStoredUpload } from "@/lib/cloudinary-private";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ disputeId: string; evidenceId: string }> },
 ) {
   const session = await auth();
@@ -40,18 +40,25 @@ export async function GET(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const upstream = await fetchStoredUpload(evidence.file_url);
-  if (!upstream.ok || !upstream.body) {
+  const upstream = await fetchStoredUpload(evidence.file_url, req.headers.get("range"));
+  if ((!upstream.ok && upstream.status !== 206) || !upstream.body) {
     return NextResponse.json({ error: "Unable to load evidence" }, { status: 502 });
   }
 
+  const responseHeaders: Record<string, string> = {
+    "Content-Type": evidence.mime_type || upstream.headers.get("content-type") || "application/octet-stream",
+    "Content-Disposition": `inline; filename="${String(evidence.file_name || "evidence").replace(/"/g, "")}"`,
+    "Accept-Ranges": upstream.headers.get("accept-ranges") || "bytes",
+    "Cache-Control": "no-store, private",
+    "X-Content-Type-Options": "nosniff",
+  };
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) responseHeaders["Content-Range"] = contentRange;
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) responseHeaders["Content-Length"] = contentLength;
+
   return new NextResponse(upstream.body, {
-    status: 200,
-    headers: {
-      "Content-Type": evidence.mime_type || upstream.headers.get("content-type") || "application/octet-stream",
-      "Content-Disposition": `inline; filename="${String(evidence.file_name || "evidence").replace(/"/g, "")}"`,
-      "Cache-Control": "no-store, private",
-      "X-Content-Type-Options": "nosniff",
-    },
+    status: upstream.status === 206 ? 206 : 200,
+    headers: responseHeaders,
   });
 }

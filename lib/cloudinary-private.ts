@@ -39,6 +39,7 @@ export function createCloudinaryPrivateDownloadUrl(value: string) {
   const authenticatedIndex = parts.indexOf("authenticated");
   if (authenticatedIndex < 0) throw new Error("Private Cloudinary asset type is missing.");
   const assetPath = parts.slice(authenticatedIndex + 1);
+  if (assetPath[0]?.match(/^s--[^/]+--$/)) assetPath.shift();
   if (assetPath[0]?.match(/^v\d+$/)) assetPath.shift();
   if (assetPath.length === 0) throw new Error("Private Cloudinary asset identifier is missing.");
 

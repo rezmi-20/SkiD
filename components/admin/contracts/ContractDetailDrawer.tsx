@@ -12,11 +12,19 @@ import {
   Download,
   PenTool,
   Loader2,
+  ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import {
+  verifyContractIntegrity,
+  type IntegrityRolePerspective,
+  type IntegrityVerificationResult,
+} from "@/lib/actions/contract-integrity";
 
 export interface ContractDrawerItem {
   id: string;
+  jobId?: string | null;
   jobTitle: string;
   clientName: string;
   workerName: string;
@@ -24,6 +32,7 @@ export interface ContractDrawerItem {
   workerSignedAt: string | null;
   signedAt: string | null;
   pdfUrl: string | null;
+  documentHash?: string | null;
   amount?: number | null;
   status?: string | null;
   termsStatus?: string | null;
@@ -48,10 +57,33 @@ export function ContractDetailDrawer({
 }: ContractDetailDrawerProps) {
   const { t } = useLanguage();
   const [mounted, setMounted] = useState(false);
+  const [rolePerspective, setRolePerspective] = useState<IntegrityRolePerspective>("admin");
+  const [verifyingHash, setVerifyingHash] = useState(false);
+  const [verifyResult, setVerifyResult] = useState<IntegrityVerificationResult | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setVerifyResult(null);
+  }, [contract?.id]);
+
+  const handleVerifyIntegrity = async (selectedRole: IntegrityRolePerspective = rolePerspective) => {
+    if (!contract) return;
+    setRolePerspective(selectedRole);
+    setVerifyingHash(true);
+    try {
+      const res = await verifyContractIntegrity({
+        contractIdOrHash: contract.id,
+        submittedHash: contract.documentHash || undefined,
+        rolePerspective: selectedRole,
+      });
+      setVerifyResult(res);
+    } finally {
+      setVerifyingHash(false);
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -239,6 +271,95 @@ export function ContractDetailDrawer({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Cryptographic Hash & Role Integrity Inspector */}
+          <div className="space-y-3 pt-2 border-t border-border">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                <span>SHA-256 Integrity & Role View</span>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-secondary p-1 border border-border">
+              {(["admin", "client", "worker"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => handleVerifyIntegrity(r)}
+                  disabled={verifyingHash}
+                  className={`py-1.5 px-2 rounded-lg text-[11px] font-bold capitalize transition cursor-pointer ${
+                    rolePerspective === r
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {r} View
+                </button>
+              ))}
+            </div>
+
+            {contract.documentHash && (
+              <p className="font-mono text-[10px] break-all p-2.5 rounded-lg bg-secondary/40 border border-border text-muted-foreground select-all">
+                {contract.documentHash}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handleVerifyIntegrity(rolePerspective)}
+              disabled={verifyingHash}
+              className="w-full py-2 px-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+            >
+              {verifyingHash ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+              <span>{verifyingHash ? "Checking Seal..." : "Verify SHA-256 Integrity"}</span>
+            </button>
+
+            {verifyResult && (
+              <div
+                className={`p-3 rounded-xl border text-[11px] space-y-2 ${
+                  !verifyResult.success || verifyResult.integrityStatus === "HASH_MISMATCH"
+                    ? "bg-destructive/10 border-destructive/30 text-destructive"
+                    : verifyResult.integrityStatus === "VERIFIED_INTACT"
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                {!verifyResult.success ? (
+                  <p className="font-semibold">{verifyResult.error}</p>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2 font-bold">
+                      <span className="flex items-center gap-1">
+                        {verifyResult.integrityStatus === "VERIFIED_INTACT" ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                        )}
+                        {verifyResult.integrityStatus.replaceAll("_", " ")}
+                      </span>
+                      <span className="uppercase text-[10px]">{verifyResult.roleView.viewerLabel}</span>
+                    </div>
+                    <p>{verifyResult.summaryMessage}</p>
+                    <div className="pt-1 border-t border-current/15 space-y-1 text-[10px]">
+                      <div className="flex justify-between gap-2">
+                        <span>Visible Location ({verifyResult.rolePerspective}):</span>
+                        <span className="font-bold text-right">{verifyResult.roleView.workLocation}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span>PDF Seal Stored:</span>
+                        <span className="font-bold">{verifyResult.pdfStored ? "Yes" : "No"}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span>Active Dispute Hold:</span>
+                        <span className="font-bold">{verifyResult.roleView.hasActiveDispute ? "Yes" : "No"}</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

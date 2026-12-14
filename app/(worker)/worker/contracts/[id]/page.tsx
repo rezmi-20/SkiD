@@ -9,11 +9,15 @@ export const dynamic = "force-dynamic";
 
 export default async function WorkerContractDetailsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await auth();
   const { id } = await params;
+  const query = searchParams ? await searchParams : {};
+  const initialHashQuery = typeof query.hash === "string" ? query.hash : null;
   const isDemo = id === "demo";
 
   if (!session?.user?.id && !isDemo) {
@@ -40,5 +44,5 @@ export default async function WorkerContractDetailsPage({
 
   const finalContract = contract || DEMO_CONTRACT_DATA;
 
-  return <ContractDetails contract={finalContract} userId={userId} />;
+  return <ContractDetails contract={finalContract} userId={userId} initialHashQuery={initialHashQuery} />;
 }

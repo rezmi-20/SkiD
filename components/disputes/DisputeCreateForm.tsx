@@ -35,6 +35,68 @@ export default function DisputeCreateForm({
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [uploadedEvidence, setUploadedEvidence] = useState<{
+    url: string;
+    fileName: string;
+    mimeType: string;
+    fileSize: number;
+  } | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+
+  const handleQuickEvidenceUpload = async (file?: File) => {
+    if (!file) return;
+    setMessage(null);
+    setUploadingFile(true);
+    try {
+      let url = "";
+      const signRes = await fetch("/api/private-upload/sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mimeType: file.type, fileSize: file.size, fileName: file.name }),
+      });
+      if (signRes.ok) {
+        try {
+          const signed = await signRes.json();
+          const cloudForm = new FormData();
+          cloudForm.append("file", file);
+          for (const [k, v] of Object.entries(signed.params as Record<string, string | number>)) {
+            cloudForm.append(k, String(v));
+          }
+          cloudForm.append("api_key", signed.apiKey);
+          cloudForm.append("signature", signed.signature);
+          const directRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/${signed.resourceType}/upload`,
+            { method: "POST", body: cloudForm },
+          );
+          if (directRes.ok) {
+            const directJson = await directRes.json();
+            if (typeof directJson.secure_url === "string") url = directJson.secure_url;
+          }
+        } catch {
+          // fallback below
+        }
+      }
+      if (!url) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const upRes = await fetch("/api/private-upload", { method: "POST", body: fd });
+        const upJson = await upRes.json().catch(() => null);
+        if (!upRes.ok || !upJson?.url) {
+          setMessage(upJson?.error || "Could not upload evidence file.");
+          return;
+        }
+        url = upJson.url;
+      }
+      setUploadedEvidence({
+        url,
+        fileName: file.name,
+        mimeType: file.type || "application/octet-stream",
+        fileSize: file.size,
+      });
+    } finally {
+      setUploadingFile(false);
+    }
+  };
 
   const isDemo = jobs.length === 0;
   const activeJobs = isDemo ? DEMO_ELIGIBLE_JOBS : jobs;
@@ -52,7 +114,7 @@ export default function DisputeCreateForm({
       return;
     }
 
-    const evidenceUrl = String(formData.get("evidenceUrl") || "").trim();
+    const evidenceUrl = uploadedEvidence?.url || String(formData.get("evidenceUrl") || "").trim();
     startTransition(async () => {
       const result = await createDispute({
         jobId: selectedJob,
@@ -64,9 +126,9 @@ export default function DisputeCreateForm({
           ? [
               {
                 url: evidenceUrl,
-                fileName: String(formData.get("evidenceName") || "Evidence"),
-                mimeType: String(formData.get("evidenceMime") || "image/png"),
-                fileSize: Number(formData.get("evidenceSize") || 1),
+                fileName: uploadedEvidence?.fileName || String(formData.get("evidenceName") || "Evidence"),
+                mimeType: uploadedEvidence?.mimeType || String(formData.get("evidenceMime") || "image/png"),
+                fileSize: uploadedEvidence?.fileSize || Number(formData.get("evidenceSize") || 1),
               },
             ]
           : [],
@@ -208,11 +270,23 @@ export default function DisputeCreateForm({
 
         {/* Evidence Attachments */}
         <div className="space-y-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-5">
-          <div className="flex items-center gap-2">
-            <RiFolderUploadLine className="size-4 text-accent-600" />
-            <span className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
-              {t("disputes.form.initialEvidence")}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <RiFolderUploadLine className="size-4 text-accent-600" />
+              <span className="text-caption-1-semibold font-bold uppercase tracking-wider text-text-primary">
+                {t("disputes.form.initialEvidence")}
+              </span>
+            </div>
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-1.5 text-[11px] font-bold text-text-primary hover:bg-background-secondary-hover cursor-pointer transition">
+              <span>{uploadingFile ? "Uploading..." : uploadedEvidence ? `Attached: ${uploadedEvidence.fileName}` : "Upload Photo / Video / PDF"}</span>
+              <input
+                type="file"
+                accept="image/*,video/*,application/pdf"
+                disabled={uploadingFile}
+                onChange={(e) => handleQuickEvidenceUpload(e.target.files?.[0])}
+                className="sr-only"
+              />
+            </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">

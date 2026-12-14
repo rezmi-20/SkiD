@@ -18,6 +18,9 @@ import {
   Eye,
   MapPin,
   Calendar,
+  Fingerprint,
+  Loader2,
+  AlertTriangle,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import FadeContent from "@/components/ui/fade-content";
@@ -28,9 +31,15 @@ import { computeContractsSummary, filterContracts, triggerCsvDownload } from "@/
 import { ContractDetailDrawer, ContractDrawerItem } from "./contracts/ContractDetailDrawer";
 import { CopyBadge } from "./ui/CopyBadge";
 import { AdminUnauthorizedNoticeModal, UnauthorizedNoticeData } from "@/components/admin/modals/AdminUnauthorizedNoticeModal";
+import {
+  verifyContractIntegrity,
+  type IntegrityRolePerspective,
+  type IntegrityVerificationResult,
+} from "@/lib/actions/contract-integrity";
 
 export interface ContractData {
   id: string;
+  jobId?: string | null;
   jobTitle: string;
   clientName: string;
   workerName: string;
@@ -38,6 +47,7 @@ export interface ContractData {
   workerSignedAt: string | null;
   signedAt: string | null;
   pdfUrl: string | null;
+  documentHash?: string | null;
   amount?: number;
   status?: string | null;
   termsStatus?: string | null;
@@ -66,6 +76,30 @@ export function ContractsOversightClient({ initialContracts }: Props) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<UnauthorizedNoticeData | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [hashLookup, setHashLookup] = useState("");
+  const [submittedHashCheck, setSubmittedHashCheck] = useState("");
+  const [rolePerspective, setRolePerspective] = useState<IntegrityRolePerspective>("admin");
+  const [verifyingIntegrity, setVerifyingIntegrity] = useState(false);
+  const [integrityReport, setIntegrityReport] = useState<IntegrityVerificationResult | null>(null);
+
+  const runIntegrityCheck = async (
+    targetIdOrHash = hashLookup,
+    roleOverride: IntegrityRolePerspective = rolePerspective,
+  ) => {
+    if (!targetIdOrHash.trim()) return;
+    setRolePerspective(roleOverride);
+    setVerifyingIntegrity(true);
+    try {
+      const res = await verifyContractIntegrity({
+        contractIdOrHash: targetIdOrHash.trim(),
+        submittedHash: submittedHashCheck.trim() || undefined,
+        rolePerspective: roleOverride,
+      });
+      setIntegrityReport(res);
+    } finally {
+      setVerifyingIntegrity(false);
+    }
+  };
 
   const handleDownloadContract = async (contractId: string, jobTitle?: string) => {
     setDownloadingId(contractId);
@@ -282,6 +316,130 @@ export function ContractsOversightClient({ initialContracts }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── 2b. Cryptographic SHA-256 Hash Integrity & Role Verifier ── */}
+      <Card className="border-border bg-card shadow-xs">
+        <CardContent className="p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                <Fingerprint className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-foreground">Contract SHA-256 Hash & Role Verifier</h2>
+                <p className="text-xs text-muted-foreground">
+                  Paste a Contract UUID or SHA-256 seal hash and select an inspection role to verify cryptographic integrity.
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-xl bg-secondary p-1 border border-border self-start sm:self-auto">
+              {(["admin", "client", "worker"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => {
+                    setRolePerspective(r);
+                    if (hashLookup.trim()) runIntegrityCheck(hashLookup, r);
+                  }}
+                  className={cn(
+                    "px-3 py-1 rounded-lg text-xs font-bold capitalize transition cursor-pointer",
+                    rolePerspective === r
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2.5">
+            <input
+              type="text"
+              value={hashLookup}
+              onChange={(e) => setHashLookup(e.target.value)}
+              placeholder="Contract ID (UUID) or 64-char SHA-256 hash..."
+              className="h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
+            />
+            <input
+              type="text"
+              value={submittedHashCheck}
+              onChange={(e) => setSubmittedHashCheck(e.target.value)}
+              placeholder="Optional: expected SHA-256 hash to compare..."
+              className="h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
+            />
+            <button
+              type="button"
+              onClick={() => runIntegrityCheck()}
+              disabled={verifyingIntegrity || !hashLookup.trim()}
+              className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+            >
+              {verifyingIntegrity ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+              <span>{verifyingIntegrity ? "Verifying..." : "Verify Integrity"}</span>
+            </button>
+          </div>
+
+          {integrityReport && (
+            <div
+              className={cn(
+                "rounded-2xl border p-4 text-xs space-y-2.5",
+                !integrityReport.success || integrityReport.integrityStatus === "HASH_MISMATCH"
+                  ? "border-destructive/30 bg-destructive/10 text-destructive"
+                  : integrityReport.integrityStatus === "VERIFIED_INTACT"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+              )}
+            >
+              {!integrityReport.success ? (
+                <p className="font-semibold">{integrityReport.error}</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-bold">
+                      {integrityReport.integrityStatus === "VERIFIED_INTACT" ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>
+                        {integrityReport.jobTitle} · {integrityReport.integrityStatus.replaceAll("_", " ")}
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-card/80 border border-current/20">
+                      {integrityReport.roleView.viewerLabel}
+                    </span>
+                  </div>
+                  <p>{integrityReport.summaryMessage}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 text-[11px]">
+                    <div className="p-2 rounded-lg bg-card/70 border border-border">
+                      <span className="text-[10px] text-muted-foreground block">Stored Seal SHA-256</span>
+                      <span className="font-mono text-foreground break-all">{integrityReport.storedHash || "Not sealed"}</span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-card/70 border border-border">
+                      <span className="text-[10px] text-muted-foreground block">Visible Location ({integrityReport.rolePerspective})</span>
+                      <span className="font-semibold text-foreground">{integrityReport.roleView.workLocation}</span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-card/70 border border-border">
+                      <span className="text-[10px] text-muted-foreground block">Parties & Signatures</span>
+                      <span className="font-semibold text-foreground">
+                        {integrityReport.roleView.clientName} ↔ {integrityReport.roleView.workerName}
+                      </span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-card/70 border border-border">
+                      <span className="text-[10px] text-muted-foreground block">Amount & Standing</span>
+                      <span className="font-mono font-bold text-foreground">
+                        ETB {integrityReport.roleView.paymentAmount.toLocaleString()} ({integrityReport.contractStatus})
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* 3. Floating Search & Filter Toolbar (OUTSIDE cards/tables - strictly matching deals.tsx) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">

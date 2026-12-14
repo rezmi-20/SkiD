@@ -537,10 +537,17 @@ export default function AdminDisputeCaseTabs({
           {/* Immediate Escrow Hold / Financial Proposals */}
           {!isTerminal && canOperate && canResolve && (
             <div className="space-y-3 pt-1 border-t border-border">
-              <form action={holdPayment}>
+              <form action={holdPayment} className="space-y-2">
+                <input
+                  name="reason"
+                  required
+                  minLength={10}
+                  placeholder="Hold reason (min 10 chars, requires recorded evidence)"
+                  className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
+                />
                 <button
                   type="submit"
-                  className="w-full h-9 rounded-lg border border-warning/30 bg-warning/10 hover:bg-warning/20 text-warning text-xs font-semibold transition"
+                  className="w-full h-9 rounded-lg border border-warning/30 bg-warning/10 hover:bg-warning/20 text-warning text-xs font-semibold transition cursor-pointer"
                 >
                   {t("adminExtra.dispTabs.placeHoldBtn")}
                 </button>
@@ -595,17 +602,67 @@ export default function AdminDisputeCaseTabs({
                 {financialCase.actions.map((act: any) => (
                   <div
                     key={act.id}
-                    className="p-3 rounded-lg bg-secondary/20 border border-border text-xs space-y-1"
+                    className="p-3 rounded-lg bg-secondary/20 border border-border text-xs space-y-2"
                   >
-                    <div className="flex justify-between items-center">
+                    <div className="flex justify-between items-center gap-2">
                       <span className="font-semibold text-foreground uppercase text-[10px]">
                         {String(act.action).replaceAll("_", " ")}
                       </span>
-                      <span className="font-mono text-accent font-bold">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-secondary border border-border text-muted-foreground">
+                        {act.proposal_status || "recorded"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-muted-foreground italic truncate">"{act.reason}"</span>
+                      <span className="font-mono text-accent font-bold shrink-0">
                         {act.amount ? `ETB ${Number(act.amount).toLocaleString()}` : t("adminExtra.dispTabs.fullAmt")}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground italic">"{act.reason}"</p>
+
+                    {act.proposal_status === "proposed" && financialCase.canApproveHighRisk && (
+                      <div className="pt-2 border-t border-border/60 space-y-2">
+                        <form action={approveFinancial}>
+                          <input type="hidden" name="actionId" value={act.id} />
+                          <button
+                            type="submit"
+                            className="w-full h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition cursor-pointer"
+                          >
+                            Approve Financial Action
+                          </button>
+                        </form>
+                        <form action={rejectFinancial} className="flex gap-1.5">
+                          <input type="hidden" name="actionId" value={act.id} />
+                          <input
+                            name="reason"
+                            required
+                            minLength={10}
+                            placeholder="Rejection reason..."
+                            className="flex-1 min-w-0 rounded-lg border border-border bg-card px-2 py-1 text-[11px] text-foreground"
+                          />
+                          <button
+                            type="submit"
+                            className="h-8 px-2.5 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-[11px] font-semibold cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </form>
+                      </div>
+                    )}
+
+                    {act.proposal_status === "approved" &&
+                      act.action === "release_payment" &&
+                      canResolve &&
+                      isAssignedToCurrentAdmin && (
+                        <form action={executeRelease} className="pt-2 border-t border-border/60">
+                          <input type="hidden" name="actionId" value={act.id} />
+                          <button
+                            type="submit"
+                            className="w-full h-8 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 text-[11px] font-bold transition cursor-pointer"
+                          >
+                            Execute Approved Release
+                          </button>
+                        </form>
+                      )}
                   </div>
                 ))}
               </div>
@@ -696,6 +753,8 @@ export default function AdminDisputeCaseTabs({
                       <option value="client_no_payment_cancel">{t("adminExtra.dispTabs.wf.cancel")}</option>
                       <option value="redo_work">{t("adminExtra.dispTabs.wf.redo")}</option>
                       <option value="continue_work">{t("adminExtra.dispTabs.wf.continue")}</option>
+                      <option value="restore_previous_state">Restore Pre-Dispute Job State (Dismissal)</option>
+                      <option value="no_job_change">Keep Disputed Status (Escalation)</option>
                     </select>
                   </div>
 

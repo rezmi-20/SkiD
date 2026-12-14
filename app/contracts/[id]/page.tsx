@@ -7,8 +7,10 @@ import { getContractSetupStatus } from "@/lib/actions/contract-setup";
 
 export default async function ContractDetailsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await auth();
   if (!session?.user?.id) {
@@ -19,6 +21,8 @@ export default async function ContractDetailsPage({
   }
 
   const { id } = await params;
+  const query = searchParams ? await searchParams : {};
+  const initialHashQuery = typeof query.hash === "string" ? query.hash : null;
   const setup = await getContractSetupStatus(session.user.id, `/contracts/${id}`);
   if (!setup.completed) {
     redirect(setup.setupHref);
@@ -37,7 +41,7 @@ export default async function ContractDetailsPage({
       contractSetupComplete={setup.completed}
       contractSetupHref={setup.setupHref}
     >
-      <ContractDetails contract={contract} userId={session.user.id} />
+      <ContractDetails contract={contract} userId={session.user.id} initialHashQuery={initialHashQuery} />
     </AppShell>
   );
 }
