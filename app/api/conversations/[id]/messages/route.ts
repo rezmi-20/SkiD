@@ -386,17 +386,16 @@ export async function POST(
           const fingerprint = createHash("sha256").update(imageUrl).digest("hex");
           const evRows = await sql`
             INSERT INTO dispute_evidence (
-              dispute_id, uploaded_by_user_id, uploader_role, evidence_type, file_url, file_name, mime_type, file_size, storage_fingerprint
+              dispute_id, uploaded_by, uploader_role, file_url, file_name, mime_type, file_size, storage_fingerprint
             )
             VALUES (
               ${disputeId},
               ${userId},
               ${partyRole},
-              ${finalMediaType === "video" ? "video" : finalMediaType === "image" ? "image" : "document"},
               ${imageUrl},
-              ${attachmentName || "evidence-attachment"},
-              ${attachmentMimeType || (finalMediaType === "video" ? "video/mp4" : finalMediaType === "image" ? "image/jpeg" : "application/octet-stream")},
-              ${attachmentSize},
+              ${(attachmentName || "evidence-attachment").slice(0, 255)},
+              ${(attachmentMimeType || (finalMediaType === "video" ? "video/mp4" : finalMediaType === "audio" ? "audio/webm" : finalMediaType === "image" ? "image/jpeg" : "application/pdf")).slice(0, 120)},
+              ${Math.max(1, Number(attachmentSize || 1))},
               ${fingerprint}
             )
             RETURNING id
@@ -444,11 +443,12 @@ export async function POST(
           await sql`
             UPDATE dispute_responses
             SET response_text = ${body || "[Evidence uploaded via DireSkill Dispute Admin chat]"},
+                responded_by = ${userId},
                 status = 'submitted',
-                submitted_at = NOW()
+                responded_at = NOW()
             WHERE dispute_id = ${disputeId}
               AND requested_from = ${partyRole}
-              AND status IN ('pending', 'overdue')
+              AND status IN ('requested', 'pending', 'overdue')
           `;
           await sql`
             UPDATE disputes
