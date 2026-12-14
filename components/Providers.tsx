@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth/client";
 import { NeonAuthUIProvider } from "@neondatabase/auth/react";
 
-export default function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   useEffect(() => {
     const handleError = (event: ErrorEvent) => {
       // Capture and log without unmounting the application tree into a crash loop
@@ -43,7 +43,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange nonce={nonce}>
       <LanguageProvider>
         <LocationProvider>
           <MessagingProvider>

@@ -28,6 +28,7 @@ interface WorkerInfo {
   skills: string[];
   hourly_rate: number | null;
   avg_rating: string | number;
+  availability?: string;
 }
 
 const DEMO_WORKER: WorkerInfo = {
@@ -85,7 +86,7 @@ export default function NewContractPage() {
       return;
     }
     setLoadingWorker(true);
-    fetch(`/api/workers/${workerId}`)
+    fetch(`/api/workers/${workerId}`, { cache: "no-store" })
       .then((r) => {
         if (!r.ok) throw new Error("Worker not found");
         return r.json();
@@ -152,6 +153,7 @@ export default function NewContractPage() {
 
   const rating = worker ? Number(worker.avg_rating || 0) : 5.0;
   const primarySkill = worker?.skills && worker.skills.length > 0 ? worker.skills[0] : t("contract.new.ratePro");
+  const isWorkerOffline = String(worker?.availability || "available").toLowerCase() === "offline";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-24 text-text-primary px-2">
@@ -283,9 +285,9 @@ export default function NewContractPage() {
             </div>
 
             {/* Error Message */}
-            {error && (
+            {(error || isWorkerOffline) && (
               <div className="rounded-2xl border border-chart-5/30 bg-chart-5/10 p-4 text-caption-1-semibold text-chart-5">
-                {error}
+                {error || t("search.offlineBookingBlocked")}
               </div>
             )}
 
@@ -300,7 +302,7 @@ export default function NewContractPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={submitting || success}
+              disabled={submitting || success || isWorkerOffline}
               className="w-full rounded-full bg-accent-600 py-4 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-98 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {submitting ? (
@@ -313,6 +315,8 @@ export default function NewContractPage() {
                   <RiCheckDoubleLine className="size-5" />
                   <span>{t("contract.new.proposalDispatched")}</span>
                 </>
+              ) : isWorkerOffline ? (
+                <span>{t("search.currentlyOffline")}</span>
               ) : (
                 <>
                   <RiSendPlane2Fill className="size-5" />

@@ -14,6 +14,7 @@ export interface Worker {
   bio?: string;
   skills?: string[];
   hourlyRate?: string | number;
+  availability?: string;
 }
 
 export type ViewMode = "list" | "map";
@@ -25,6 +26,7 @@ export interface SearchFilters {
   maxDistance: number;
   sortBy: "Nearest" | "Highest Rated" | "Most Reviewed" | "";
   verifiedOnly?: boolean;
+  availableOnly?: boolean;
   neighborhood?: string;
 }
 

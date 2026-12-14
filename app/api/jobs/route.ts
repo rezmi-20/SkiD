@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
       }
 
       const workerRows = await sql`
-        SELECT u.id
+        SELECT u.id, COALESCE(wp.availability, 'available') AS availability
         FROM users u
         JOIN worker_profiles wp ON u.id = wp.user_id
         WHERE u.id = ${workerId}
@@ -81,6 +81,13 @@ export async function POST(req: NextRequest) {
 
       if (workerRows.length === 0) {
         return NextResponse.json({ error: "Worker not found or unavailable" }, { status: 404 });
+      }
+
+      if (String(workerRows[0].availability || "available").toLowerCase() === "offline") {
+        return NextResponse.json(
+          { error: "This artisan is currently offline and not accepting new job requests right now." },
+          { status: 409 },
+        );
       }
 
       const duplicateRows = await sql`

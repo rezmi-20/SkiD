@@ -46,6 +46,7 @@ export async function GET(
               AND accepted_job.status IN ('accepted', 'active', 'in_progress', 'completion_requested', 'completed', 'payment_pending', 'paid', 'closed')
           ) THEN wp.avatar_url ELSE NULL END) AS avatar_url,
           wp.is_verified,
+          COALESCE(wp.availability, 'available') AS availability,
           CASE
             WHEN COUNT(r.id) > 0 THEN AVG(r.score)
             WHEN EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) THEN 5.0
@@ -67,7 +68,7 @@ export async function GET(
           AND length(wp.fin_last4) = 4
           AND wp.fin_encrypted IS NOT NULL
           AND length(wp.fin_encrypted) > 0
-        GROUP BY u.id, wp.full_name, wp.bio, wp.skills, wp.latitude, wp.longitude, wp.hourly_rate, wp.is_verified
+        GROUP BY u.id, wp.full_name, wp.bio, wp.skills, wp.latitude, wp.longitude, wp.hourly_rate, wp.is_verified, wp.availability
         LIMIT 1`,
       sql`
         SELECT
@@ -94,7 +95,7 @@ export async function GET(
       { worker: rows[0], reviews },
       {
         headers: {
-          "Cache-Control": "private, max-age=15, stale-while-revalidate=60",
+          "Cache-Control": "no-store",
         },
       }
     );

@@ -76,6 +76,7 @@ export default function SearchFilters({
       maxDistance: 50,
       sortBy: "Nearest",
       verifiedOnly: false,
+      availableOnly: false,
     });
   };
 
@@ -85,6 +86,7 @@ export default function SearchFilters({
     Boolean(filters.minRating > 0),
     Boolean(filters.maxDistance && filters.maxDistance < 50),
     Boolean(filters.verifiedOnly),
+    Boolean(filters.availableOnly),
     Boolean(filters.query),
   ].filter(Boolean).length;
 
@@ -219,6 +221,31 @@ export default function SearchFilters({
           isSelected={Boolean(filters.verifiedOnly)}
           onChange={(checked) => setFilters(f => ({ ...f, verifiedOnly: checked }))}
           aria-label={t("search.verifiedOnlyTitle")}
+        />
+      </div>
+
+      {/* ── Online Now Only Toggle ── */}
+      <div className="flex items-center justify-between p-3 rounded-2xl border border-border-button-default bg-background-primary-default hover:border-[#45BA50]/40 transition-colors">
+        <div className="flex items-center gap-2.5 min-w-0 pr-2">
+          <div className={cx(
+            "h-8 w-8 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+            filters.availableOnly ? "bg-[#45BA50]/15 text-[#45BA50]" : "bg-background-tertiary-default text-text-tertiary"
+          )}>
+            <span className={cx(
+              "size-2.5 rounded-full",
+              filters.availableOnly ? "bg-[#45BA50]" : "bg-text-tertiary"
+            )} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-body-medium font-bold text-text-primary leading-tight">{t("search.onlineOnlyTitle")}</p>
+            <p className="text-caption-1-semibold text-text-tertiary truncate">{t("search.onlineOnlyDesc")}</p>
+          </div>
+        </div>
+
+        <Switch
+          isSelected={Boolean(filters.availableOnly)}
+          onChange={(checked) => setFilters(f => ({ ...f, availableOnly: checked }))}
+          aria-label={t("search.onlineOnlyTitle")}
         />
       </div>
 

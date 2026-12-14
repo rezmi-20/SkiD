@@ -36,21 +36,22 @@ const isValidCoord = (c: any): boolean => {
   return !isNaN(num) && isFinite(num) && num !== 0;
 };
 
-const createWorkerIcon = (rating: number, isSelected = false) => {
+const createWorkerIcon = (rating: number, isSelected = false, isOffline = false) => {
   const isTopRated = rating >= 4.5;
-  const bg = isSelected ? '#45BA50' : '#134e27';
-  const text = isSelected ? '#ffffff' : '#a4fe47';
-  const border = isSelected ? '#ffffff' : '#45BA50';
-  const star = isSelected ? '#ffffff' : isTopRated ? '#f59e0b' : '#a4fe47';
+  const bg = isSelected ? '#45BA50' : isOffline ? '#27272a' : '#134e27';
+  const text = isSelected ? '#ffffff' : isOffline ? '#a1a1aa' : '#a4fe47';
+  const border = isSelected ? '#ffffff' : isOffline ? '#52525b' : '#45BA50';
+  const star = isSelected ? '#ffffff' : isOffline ? '#71717a' : isTopRated ? '#f59e0b' : '#a4fe47';
   const shadow = isSelected ? '0 0 16px rgba(69,186,80,0.7)' : '0 4px 12px rgba(0,0,0,0.45)';
   const scale = isSelected ? 'scale(1.15)' : 'scale(1)';
 
   return L.divIcon({
     html: `
-      <div style="cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translate(-50%, -100%) ${scale}; transition: transform 0.2s ease;">
+      <div style="cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translate(-50%, -100%) ${scale}; transition: transform 0.2s ease; opacity: ${isOffline && !isSelected ? '0.78' : '1'};">
         <div style="background-color: ${bg}; color: ${text}; border: 1.5px solid ${border}; box-shadow: ${shadow}; padding: 4px 8px; border-radius: 9999px; font-weight: 900; font-size: 11px; display: inline-flex; align-items: center; gap: 3px; font-family: system-ui, -apple-system, sans-serif; white-space: nowrap;">
+          <span style="width: 6px; height: 6px; border-radius: 9999px; background-color: ${isOffline ? '#71717a' : '#45BA50'};"></span>
           <span style="color: ${star};">★</span>
-          <span>${rating > 0 ? rating.toFixed(1) : '5.0'}</span>
+          <span>${rating > 0 ? rating.toFixed(1) : '3.5'}</span>
         </div>
         <div style="width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid ${border}; margin-top: -1px;"></div>
       </div>
@@ -371,11 +372,12 @@ export default function MapComponent({
           {/* Workers Pins with Rating Bubbles - Clicking selects artisan in ride-hailing bottom sheet */}
           {displayWorkers.map((worker) => {
             const isSelected = selectedWorkerId === worker.id;
+            const isOffline = String(worker.availability || "available").toLowerCase() === "offline";
             return (
               <Marker
                 key={worker.id}
                 position={[worker.displayLat, worker.displayLng]}
-                icon={createWorkerIcon(worker.rating, isSelected)}
+                icon={createWorkerIcon(worker.rating, isSelected, isOffline)}
                 eventHandlers={{
                   click: () => {
                     onSelectWorker?.(worker);

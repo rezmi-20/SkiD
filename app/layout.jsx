@@ -79,7 +79,7 @@ export default async function RootLayout({ children }) {
         />
       </head>
       <body className="bg-background text-on-background font-body min-h-screen flex flex-col" suppressHydrationWarning>
-        <Providers>
+        <Providers nonce={nonce}>
           {children}
           <CookieConsentBanner />
         </Providers>

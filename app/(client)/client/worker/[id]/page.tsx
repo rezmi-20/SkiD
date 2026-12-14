@@ -70,7 +70,7 @@ export default function WorkerProfilePage() {
     if (!id) return;
     let isCurrent = true;
 
-    fetch(`/api/workers/${id}`)
+    fetch(`/api/workers/${id}`, { cache: "no-store" })
       .then((r) => { 
         if (!r.ok) throw new Error("Worker profile not found"); 
         return r.json(); 
@@ -165,6 +165,7 @@ export default function WorkerProfilePage() {
   const rawRating = Number(worker.avg_rating);
   const rating = Number.isFinite(rawRating) && rawRating > 0 ? rawRating : 3.5;
   const totalJobs = Number(worker.total_ratings) ? Number(worker.total_ratings) * 2 + 10 : 24;
+  const isOffline = String(worker.availability || "available").toLowerCase() === "offline";
 
   // System avatar fallback when user hasn't uploaded one
   const systemAvatar = "/images/worker_holding_card.png";
@@ -264,11 +265,20 @@ export default function WorkerProfilePage() {
             )}
           </div>
 
-          {/* Pill Badge (Reference Photo: ✧ sandow plus style) */}
-          <div className="mt-3">
+          {/* Pill Badge (Reference Photo: ✧ sandow plus style) + Online/Offline Pill */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="px-3.5 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 dark:bg-[#134e27]/35 dark:text-[#a4fe47] dark:border-[#45BA50]/40 inline-flex items-center gap-1.5 shadow-xs">
               <RiSparklingFill className="w-3.5 h-3.5 text-emerald-600 dark:text-[#a4fe47]" />
               <span>{t("worker.profile.proBadge", { skill: primarySkill })}</span>
+            </span>
+            <span className={cx(
+              "px-3 py-1 rounded-full text-xs font-black inline-flex items-center gap-1.5 border shadow-xs",
+              isOffline
+                ? "bg-zinc-100 text-zinc-600 border-zinc-300 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-700"
+                : "bg-emerald-500/15 text-[#45BA50] border-[#45BA50]/35"
+            )}>
+              <span className={cx("size-2 rounded-full", isOffline ? "bg-zinc-400" : "bg-[#45BA50] animate-pulse")} />
+              <span>{isOffline ? t("workerDash.offline") : t("workerDash.online")}</span>
             </span>
           </div>
 
@@ -309,16 +319,33 @@ export default function WorkerProfilePage() {
             </div>
           </div>
 
+          {isOffline && (
+            <div className="w-full max-w-md mx-auto mb-4 rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/90 px-4 py-3 text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-2 text-start">
+              <RiAlertLine className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>{t("search.offlineBookingBlocked")}</span>
+            </div>
+          )}
+
           {/* ── Primary Action Buttons Row (1:1 with Reference Photo) ── */}
           <div className="w-full max-w-md mx-auto flex items-center gap-3">
             {/* Primary Button: Book Artisan + */}
-            <Link
-              href={`/client/contract/new?workerId=${worker.id}`}
-              className="flex-1 h-12 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs sm:text-sm shadow-[0_4px_16px_rgba(69,186,80,0.35)] flex items-center justify-center gap-1.5 active:scale-98 transition-all"
-            >
-              <span>{t("search.bookArtisan")}</span>
-              <span className="text-base font-black">+</span>
-            </Link>
+            {isOffline ? (
+              <button
+                type="button"
+                disabled
+                className="flex-1 h-12 rounded-2xl bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-not-allowed"
+              >
+                <span>{t("search.currentlyOffline")}</span>
+              </button>
+            ) : (
+              <Link
+                href={`/client/contract/new?workerId=${worker.id}`}
+                className="flex-1 h-12 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs sm:text-sm shadow-[0_4px_16px_rgba(69,186,80,0.35)] flex items-center justify-center gap-1.5 active:scale-98 transition-all"
+              >
+                <span>{t("search.bookArtisan")}</span>
+                <span className="text-base font-black">+</span>
+              </Link>
+            )}
 
             {/* Secondary Button: Chat 💬 */}
             <button
@@ -538,13 +565,23 @@ export default function WorkerProfilePage() {
             <span>{t("worker.profile.chatBtn")}</span>
           </button>
 
-          <Link
-            href={`/client/contract/new?workerId=${worker.id}`}
-            className="flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
-          >
-            <span>{t("search.bookArtisan")}</span>
-            <span className="font-black">+</span>
-          </Link>
+          {isOffline ? (
+            <button
+              type="button"
+              disabled
+              className="flex-1 h-11 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"
+            >
+              <span>{t("search.currentlyOffline")}</span>
+            </button>
+          ) : (
+            <Link
+              href={`/client/contract/new?workerId=${worker.id}`}
+              className="flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
+            >
+              <span>{t("search.bookArtisan")}</span>
+              <span className="font-black">+</span>
+            </Link>
+          )}
         </div>
       </div>
 

@@ -66,12 +66,13 @@ export default function WorkerCard({
         is_verified: worker.isVerified,
         avg_rating: worker.rating,
         total_ratings: worker.reviews,
-        availability: "available",
+        availability: worker.availability || "available",
       },
       reviews: [],
     });
   };
 
+  const isOffline = String(worker.availability || "available").toLowerCase() === "offline";
   const tradeMeta = getTradeMeta(worker.skill, t);
   const TradeIcon = tradeMeta.icon;
 
@@ -125,9 +126,23 @@ export default function WorkerCard({
               src={displayPhoto}
               alt={worker.name}
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className={cx(
+                "w-full h-full object-cover group-hover:scale-105 transition-transform duration-500",
+                isOffline && "grayscale-[35%] opacity-80"
+              )}
               loading="lazy"
             />
+            {/* Availability Status Pill (Top Left) */}
+            <div className={cx(
+              "absolute top-2.5 start-2.5 px-2.5 py-1 rounded-full backdrop-blur-md border text-[10px] font-black flex items-center gap-1.5 shadow-xs",
+              isOffline
+                ? "bg-zinc-950/85 border-white/15 text-zinc-300"
+                : "bg-[#134e27]/90 border-[#45BA50]/50 text-[#a4fe47]"
+            )}>
+              <span className={cx("size-1.5 rounded-full", isOffline ? "bg-zinc-400" : "bg-[#a4fe47] animate-pulse")} />
+              <span>{isOffline ? t("workerDash.offline") : t("workerDash.online")}</span>
+            </div>
+
             {/* Trade Badge Overlay */}
             <div className="absolute top-2.5 end-2.5 px-2.5 py-1 rounded-full bg-[#09090b]/80 backdrop-blur-md border border-white/20 text-white text-[10px] sm:text-xs font-bold flex items-center gap-1.5 shadow-xs">
               <TradeIcon className={cx("w-3 h-3", tradeMeta.color)} />
@@ -187,7 +202,13 @@ export default function WorkerCard({
                 <span>{worker.district || t("search.direDawaCity")}</span>
               </span>
               <span>•</span>
-              <span>{worker.distance !== "N/A" ? t("search.kmAway", { dist: worker.distance }) : t("search.availableNow")}</span>
+              <span className={isOffline ? "text-zinc-400 font-semibold" : "text-[#45BA50] font-semibold"}>
+                {isOffline
+                  ? t("workerDash.offline")
+                  : worker.distance !== "N/A"
+                    ? t("search.kmAway", { dist: worker.distance })
+                    : t("search.availableNow")}
+              </span>
             </div>
           </div>
         </div>
@@ -218,10 +239,15 @@ export default function WorkerCard({
                 onSelect?.(worker);
               }
             }}
-            className="flex-1 rounded-xl bg-[#45BA50] hover:bg-[#3ea847] text-white text-xs font-bold py-2 shadow-xs transition-all active:scale-95 cursor-pointer text-center"
-            title={t("search.hireMessageTitle")}
+            className={cx(
+              "flex-1 rounded-xl text-xs font-bold py-2 shadow-xs transition-all active:scale-95 cursor-pointer text-center",
+              isOffline
+                ? "border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700"
+                : "bg-[#45BA50] hover:bg-[#3ea847] text-white"
+            )}
+            title={isOffline ? t("search.offlineBookingBlocked") : t("search.hireMessageTitle")}
           >
-            {t("search.hireMessageBtn")}
+            {isOffline ? t("search.messageBtn") : t("search.hireMessageBtn")}
           </button>
         </div>
       </motion.div>
@@ -277,6 +303,14 @@ export default function WorkerCard({
               <RiCheckboxCircleFill className="w-3.5 h-3.5 fill-[#45BA50]" />
             </span>
           )}
+          <span className={cx(
+            "shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase",
+            isOffline
+              ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              : "bg-emerald-500/15 text-[#45BA50]"
+          )}>
+            {isOffline ? t("workerDash.offline") : t("workerDash.online")}
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">

@@ -78,7 +78,7 @@ export async function createJob(data: CreateJobInput) {
   try {
     if (data.workerId) {
       const workerRows = await sql`
-        SELECT u.id
+        SELECT u.id, COALESCE(wp.availability, 'available') AS availability
         FROM users u
         JOIN worker_profiles wp ON u.id = wp.user_id
         WHERE u.id = ${data.workerId}
@@ -97,6 +97,14 @@ export async function createJob(data: CreateJobInput) {
 
       if (workerRows.length === 0) {
         return { success: false, error: "Worker not found or unavailable", code: "NOT_FOUND" };
+      }
+
+      if (String(workerRows[0].availability || "available").toLowerCase() === "offline") {
+        return {
+          success: false,
+          error: "This artisan is currently offline and not accepting new job requests right now.",
+          code: "INVALID_STATE",
+        };
       }
 
       const duplicateRows = await sql`

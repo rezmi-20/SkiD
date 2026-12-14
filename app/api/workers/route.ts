@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     const userLng = parseFloat(searchParams.get("lng") || "");
     const maxDist = parseFloat(searchParams.get("maxDistance") || "100");
     const minRating = parseFloat(searchParams.get("minRating") || "0");
+    const availableOnly = searchParams.get("availableOnly") === "true" || searchParams.get("availableOnly") === "1";
 
     const hasCoords = !isNaN(userLat) && !isNaN(userLng);
     const params: (string | number | null)[] = [];
@@ -143,6 +144,10 @@ export async function GET(req: NextRequest) {
       ) >= $${params.length}`;
     }
 
+    if (availableOnly) {
+      query += ` AND COALESCE(wp.availability, 'available') <> 'offline'`;
+    }
+
     const viewerIdParam = params.push(session?.user?.id ?? null);
     query = query.replaceAll("$VIEWER_ID$", `$${viewerIdParam}`);
     query = query.replace(
@@ -155,18 +160,19 @@ export async function GET(req: NextRequest) {
       ) THEN wp.avatar_url ELSE NULL END AS avatar_url`,
     );
 
-    // Sorting
+    // Sorting: online artisans first, then distance/rating
+    const availabilityRank = `CASE WHEN COALESCE(wp.availability, 'available') = 'offline' THEN 1 ELSE 0 END ASC`;
     if (hasCoords) {
-      query += ` ORDER BY distance ASC NULLS LAST, avg_rating DESC LIMIT 50`;
+      query += ` ORDER BY ${availabilityRank}, distance ASC NULLS LAST, avg_rating DESC LIMIT 50`;
     } else {
-      query += ` ORDER BY avg_rating DESC LIMIT 50`;
+      query += ` ORDER BY ${availabilityRank}, avg_rating DESC LIMIT 50`;
     }
 
     const workers = typeof sql.query === "function" 
       ? await sql.query(query, params) 
       : await sql(query, params);
 
-    return NextResponse.json({ workers });
+    return NextResponse.json({ workers }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     console.error("[WORKERS_GET_CRITICAL_ERROR]", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Unable to load workers." }, { status: 500 });

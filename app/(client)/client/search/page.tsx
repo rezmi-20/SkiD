@@ -145,6 +145,7 @@ function SearchPageContent() {
     maxDistance: 50,
     sortBy: "Nearest",
     verifiedOnly: false,
+    availableOnly: false,
   });
 
   const [debouncedQuery, setDebouncedQuery] = useState(filters.query);
@@ -162,6 +163,7 @@ function SearchPageContent() {
       Boolean(filters.minRating > 0),
       Boolean(filters.maxDistance && filters.maxDistance < 50),
       Boolean(filters.verifiedOnly),
+      Boolean(filters.availableOnly),
       Boolean(filters.query),
     ].filter(Boolean).length;
   }, [filters]);
@@ -179,6 +181,7 @@ function SearchPageContent() {
         r: filters.minRating,
         d: filters.maxDistance,
         v: filters.verifiedOnly,
+        a: filters.availableOnly,
       });
       const filtersChanged = lastFilterSignatureRef.current !== filterSignature;
       lastFilterSignatureRef.current = filterSignature;
@@ -194,6 +197,7 @@ function SearchPageContent() {
           category: filters.category === "All" ? "" : (filters.category || ""),
           minRating: filters.minRating.toString(),
           maxDistance: filters.maxDistance.toString(),
+          availableOnly: filters.availableOnly ? "true" : "false",
         });
 
         if (location && location.lat && location.lng) {
@@ -201,7 +205,7 @@ function SearchPageContent() {
           params.append("lng", location.lng.toString());
         }
 
-        const res = await fetch(`/api/workers?${params.toString()}`);
+        const res = await fetch(`/api/workers?${params.toString()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("Could not retrieve artisans");
         const data = await res.json();
         
@@ -257,6 +261,7 @@ function SearchPageContent() {
               skills: w.skills,
               bio: w.bio,
               hourlyRate: w.hourly_rate || "450",
+              availability: w.availability || "available",
             };
           });
 
@@ -264,12 +269,24 @@ function SearchPageContent() {
             mapped = mapped.filter(w => w.isVerified);
           }
 
+          if (filters.availableOnly) {
+            mapped = mapped.filter(w => String(w.availability || "available").toLowerCase() !== "offline");
+          }
+
+          const sortRank = (a: Worker, b: Worker) => {
+            const aOff = String(a.availability || "available").toLowerCase() === "offline" ? 1 : 0;
+            const bOff = String(b.availability || "available").toLowerCase() === "offline" ? 1 : 0;
+            return aOff - bOff;
+          };
+
           if (filters.sortBy === "Highest Rated") {
-            mapped.sort((a, b) => b.rating - a.rating);
+            mapped.sort((a, b) => sortRank(a, b) || b.rating - a.rating);
           } else if (filters.sortBy === "Most Reviewed") {
-            mapped.sort((a, b) => b.reviews - a.reviews);
+            mapped.sort((a, b) => sortRank(a, b) || b.reviews - a.reviews);
           } else if (filters.sortBy === "Nearest") {
             mapped.sort((a, b) => {
+              const rank = sortRank(a, b);
+              if (rank !== 0) return rank;
               const da = a.distance !== "N/A" && a.distance != null ? parseFloat(String(a.distance)) : 999999;
               const db = b.distance !== "N/A" && b.distance != null ? parseFloat(String(b.distance)) : 999999;
               return da - db;
@@ -299,7 +316,7 @@ function SearchPageContent() {
     return () => {
       isCancelled = true;
     };
-  }, [debouncedQuery, filters.category, filters.neighborhood, filters.minRating, filters.maxDistance, filters.sortBy, filters.verifiedOnly, location]);
+  }, [debouncedQuery, filters.category, filters.neighborhood, filters.minRating, filters.maxDistance, filters.sortBy, filters.verifiedOnly, filters.availableOnly, location]);
 
   return (
     <div className="w-full h-full flex flex-col flex-1 min-h-0 bg-[#f8fafc] dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 transition-colors">
@@ -614,13 +631,23 @@ function SearchPageContent() {
                                 <span>{t("search.messageBtn")}</span>
                               </button>
 
-                              <Link
-                                href={`/client/contract/new?workerId=${selectedWorker.id}`}
-                                className="flex-1 h-10 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-[0_2px_10px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
-                              >
-                                <span>{t("search.bookArtisan")}</span>
-                                <RiArrowRightLine className="w-3.5 h-3.5" />
-                              </Link>
+                              {String(selectedWorker.availability || "available").toLowerCase() === "offline" ? (
+                                <button
+                                  type="button"
+                                  disabled
+                                  className="flex-1 h-10 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                                >
+                                  <span>{t("search.currentlyOffline")}</span>
+                                </button>
+                              ) : (
+                                <Link
+                                  href={`/client/contract/new?workerId=${selectedWorker.id}`}
+                                  className="flex-1 h-10 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-[0_2px_10px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
+                                >
+                                  <span>{t("search.bookArtisan")}</span>
+                                  <RiArrowRightLine className="w-3.5 h-3.5" />
+                                </Link>
+                              )}
                             </div>
                           </div>
                         </motion.div>
@@ -658,7 +685,7 @@ function SearchPageContent() {
                           <p className="text-sm font-bold text-slate-900 dark:text-white">{t("search.noMatchingTitle")}</p>
                           <p className="text-xs text-slate-500 dark:text-zinc-400">{t("search.noMatchingMap")}</p>
                           <button
-                            onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false })}
+                            onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false, availableOnly: false })}
                             className="px-4 py-2 rounded-full text-xs font-bold bg-[#45BA50] text-white cursor-pointer"
                           >
                             {t("search.resetAllFilters")}
@@ -742,7 +769,7 @@ function SearchPageContent() {
                         <p className="text-sm font-bold text-slate-900 dark:text-white">{t("search.noMatchingTitle")}</p>
                         <p className="text-xs text-slate-500 dark:text-zinc-400">{t("search.noMatchingList")}</p>
                         <button
-                          onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false })}
+                          onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false, availableOnly: false })}
                           className="px-4 py-2 rounded-full text-xs font-bold bg-[#45BA50] text-white cursor-pointer"
                         >
                           {t("search.resetAllFilters")}
@@ -868,7 +895,7 @@ function SearchPageContent() {
                       />
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                           {previewWorker.name}
                         </h2>
@@ -877,6 +904,16 @@ function SearchPageContent() {
                             <RiShieldCheckFill className="w-5 h-5 text-[#45BA50]" />
                           </span>
                         )}
+                        <span className={cx(
+                          "px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider",
+                          String(previewWorker.availability || "available").toLowerCase() === "offline"
+                            ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                            : "bg-emerald-500/15 text-[#45BA50]"
+                        )}>
+                          {String(previewWorker.availability || "available").toLowerCase() === "offline"
+                            ? t("workerDash.offline")
+                            : t("workerDash.online")}
+                        </span>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 flex items-center gap-1">
                         <RiMapPinLine className="w-3.5 h-3.5 text-[#45BA50]" />
@@ -951,14 +988,25 @@ function SearchPageContent() {
                   <span>{t("search.messagePro")}</span>
                 </button>
 
-                <Link
-                  href={`/client/contract/new?workerId=${previewWorker.id}`}
-                  onClick={() => setPreviewWorker(null)}
-                  className="w-full sm:flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-[0_2px_12px_rgba(69,186,80,0.35)] transition-all cursor-pointer active:scale-95"
-                >
-                  <span>{t("search.bookArtisan")}</span>
-                  <RiArrowRightLine className="w-4 h-4" />
-                </Link>
+                {String(previewWorker.availability || "available").toLowerCase() === "offline" ? (
+                  <button
+                    type="button"
+                    disabled
+                    title={t("search.offlineBookingBlocked")}
+                    className="w-full sm:flex-1 h-11 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-not-allowed"
+                  >
+                    <span>{t("search.currentlyOffline")}</span>
+                  </button>
+                ) : (
+                  <Link
+                    href={`/client/contract/new?workerId=${previewWorker.id}`}
+                    onClick={() => setPreviewWorker(null)}
+                    className="w-full sm:flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-[0_2px_12px_rgba(69,186,80,0.35)] transition-all cursor-pointer active:scale-95"
+                  >
+                    <span>{t("search.bookArtisan")}</span>
+                    <RiArrowRightLine className="w-4 h-4" />
+                  </Link>
+                )}
 
                 <Link
                   href={`/client/worker/${previewWorker.id}`}

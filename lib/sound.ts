@@ -5,9 +5,11 @@
  */
 
 let sharedAudioContext: AudioContext | null = null;
+let userGestureUnlocked = false;
 
-function getAudioContext(): AudioContext | null {
+function getAudioContext(fromGesture = false): AudioContext | null {
   if (typeof window === "undefined") return null;
+  if (!userGestureUnlocked && !fromGesture) return null;
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return null;
@@ -23,25 +25,28 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-// Unlock audio on first user gesture (satisfies browser autoplay policies)
+// Unlock audio strictly inside a real user gesture (satisfies browser autoplay policies)
 if (typeof window !== "undefined") {
   const unlock = () => {
-    const ctx = getAudioContext();
+    userGestureUnlocked = true;
+    const ctx = getAudioContext(true);
     if (ctx && ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
+    window.removeEventListener("pointerdown", unlock);
     window.removeEventListener("click", unlock);
     window.removeEventListener("keydown", unlock);
     window.removeEventListener("touchstart", unlock);
   };
+  window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("click", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
   window.addEventListener("touchstart", unlock, { passive: true });
 }
 
 export function playNotificationSound() {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+  const ctx = getAudioContext(false);
+  if (!ctx || ctx.state !== "running") return;
 
   try {
     const now = ctx.currentTime;

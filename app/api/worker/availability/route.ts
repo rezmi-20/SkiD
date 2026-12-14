@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { z } from "zod";
@@ -24,11 +25,14 @@ export async function GET(req: NextRequest) {
       LIMIT 1
     `;
 
-    return NextResponse.json({
-      availability: rows[0]?.availability || "available",
-      latitude: rows[0]?.latitude,
-      longitude: rows[0]?.longitude,
-    });
+    return NextResponse.json(
+      {
+        availability: rows[0]?.availability || "available",
+        latitude: rows[0]?.latitude,
+        longitude: rows[0]?.longitude,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (err: any) {
     console.error("[AVAILABILITY_GET_ERROR]", err instanceof Error ? err.name : "UnknownError");
     return NextResponse.json({ error: "Unable to load availability." }, { status: 500 });
@@ -75,11 +79,32 @@ export async function POST(req: NextRequest) {
       // If table does not exist yet, we don't block the availability toggle
     }
 
-    return NextResponse.json({
-      success: true,
-      availability: newStatus,
-      worker: updateResult[0],
-    });
+    await sql`
+      INSERT INTO audit_logs (user_id, action, details)
+      VALUES (
+        ${session.user.id},
+        'worker_availability_changed',
+        ${JSON.stringify({
+          workerId: updateResult[0]?.id ?? null,
+          availability: newStatus,
+          reason: reason || (newStatus === "offline" ? "Manual break / emergency" : "Back online"),
+          timestamp: new Date().toISOString(),
+        })}
+      )
+    `.catch(() => undefined);
+
+    revalidatePath("/worker/dashboard");
+    revalidatePath("/client/search");
+    revalidatePath(`/client/worker/${session.user.id}`);
+
+    return NextResponse.json(
+      {
+        success: true,
+        availability: newStatus,
+        worker: updateResult[0],
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (err: any) {
     console.error("[AVAILABILITY_UPDATE_ERROR]", err instanceof Error ? err.name : "UnknownError");
     return NextResponse.json({ error: "Unable to update availability." }, { status: 500 });
