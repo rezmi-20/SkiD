@@ -7,9 +7,9 @@ import { isAuthenticatedCloudinaryUrl } from "@/lib/cloudinary-private";
 import { z } from "zod";
 
 const messageSchema = z.object({
-  body: z.string().max(5000).optional(),
-  imageUrl: z.string().max(2048).optional(),
-  mediaType: z.enum(["image", "video", "audio", "file"]).optional(),
+  body: z.string().max(5000).nullish(),
+  imageUrl: z.string().max(2048).nullish(),
+  mediaType: z.enum(["image", "video", "audio", "file"]).nullish(),
 }).strict();
 
 // GET /api/conversations/[id]/messages
@@ -26,10 +26,11 @@ export async function GET(
 
     // Verify user is part of this conversation
     const conv = await sql`
-      SELECT id FROM conversations
+      SELECT id, client_id, worker_id FROM conversations
       WHERE id = ${id} AND (client_id = ${userId} OR worker_id = ${userId})
     `;
     if (conv.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const convRow = conv[0];
 
     // Mark incoming messages as read for this user
     await sql`
@@ -97,7 +98,58 @@ export async function GET(
         ? `/api/conversations/${id}/messages/${message.id}/attachment`
         : message.image_url,
     }));
-    return NextResponse.json({ messages: messagesForViewer }, { headers: { "Cache-Control": "private, no-store" } });
+
+    const latestJobs = await sql`
+      SELECT
+        j.id,
+        j.title,
+        j.status,
+        j.budget,
+        j.location,
+        j.location_shared_before_signing,
+        j.shared_latitude,
+        j.shared_longitude,
+        j.shared_location_label,
+        j.location_shared_at,
+        c.id AS contract_id,
+        c.status AS contract_status
+      FROM jobs j
+      LEFT JOIN contracts c ON c.job_id = j.id
+      WHERE j.client_id = ${convRow.client_id}
+        AND j.worker_id = ${convRow.worker_id}
+      ORDER BY
+        CASE
+          WHEN j.status IN ('accepted', 'active', 'in_progress', 'completion_requested') THEN 0
+          WHEN j.status = 'pending' THEN 1
+          ELSE 2
+        END ASC,
+        j.created_at DESC
+      LIMIT 1
+    `;
+    const activeJob = latestJobs[0] ?? null;
+    const isJobEnded = activeJob
+      ? ["completed", "payment_pending", "paid", "closed", "cancelled", "rejected"].includes(String(activeJob.status || "").toLowerCase())
+      : false;
+    const jobContext = activeJob
+      ? {
+          id: activeJob.id,
+          title: activeJob.title,
+          status: activeJob.status,
+          budget: activeJob.budget,
+          contractId: activeJob.contract_id,
+          contractStatus: activeJob.contract_status,
+          canShareLocation: ["accepted", "active", "in_progress"].includes(String(activeJob.status || "").toLowerCase()),
+          locationShared: Boolean(activeJob.location_shared_before_signing) && !isJobEnded,
+          sharedLatitude: Boolean(activeJob.location_shared_before_signing) && !isJobEnded ? activeJob.shared_latitude : null,
+          sharedLongitude: Boolean(activeJob.location_shared_before_signing) && !isJobEnded ? activeJob.shared_longitude : null,
+          sharedLocationLabel:
+            Boolean(activeJob.location_shared_before_signing) && !isJobEnded
+              ? activeJob.shared_location_label || activeJob.location
+              : null,
+        }
+      : null;
+
+    return NextResponse.json({ messages: messagesForViewer, jobContext }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error("[MESSAGES_GET]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -123,9 +175,15 @@ export async function POST(
     `;
     if (conv.length === 0) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const parsed = messageSchema.safeParse(await req.json());
+    const rawBody = await req.json().catch(() => null);
+    if (!rawBody || typeof rawBody !== "object") {
+      return NextResponse.json({ error: "Invalid message details." }, { status: 400 });
+    }
+    const parsed = messageSchema.safeParse(rawBody);
     if (!parsed.success) return NextResponse.json({ error: "Invalid message details." }, { status: 400 });
-    const { body, imageUrl, mediaType } = parsed.data;
+    const body = parsed.data.body ?? undefined;
+    const imageUrl = parsed.data.imageUrl ?? undefined;
+    const mediaType = parsed.data.mediaType ?? undefined;
 
     if ((!body || !body.trim()) && !imageUrl) {
       return NextResponse.json({ error: "Message cannot be empty" }, { status: 400 });

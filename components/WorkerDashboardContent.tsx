@@ -416,6 +416,23 @@ export default function WorkerDashboardContent({
 
       </div>
 
+      {!isOnline && (
+        <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5 text-zinc-700 dark:text-zinc-300">
+            <span className="size-2.5 rounded-full bg-zinc-400 shrink-0" />
+            <span className="font-semibold">{t("workerDash.toastOffline")}</span>
+          </div>
+          <button
+            type="button"
+            disabled={updatingAvailability}
+            onClick={() => handleToggleAvailability(true)}
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer disabled:opacity-60"
+          >
+            {t("workerDash.online")}
+          </button>
+        </div>
+      )}
+
       {/* ───────────────────────────────────────────────────────────────────
           2. NEW GIG OFFERS SECTION (Matching the interactive reference rows)
           ─────────────────────────────────────────────────────────────────── */}

@@ -27,9 +27,13 @@ import {
   RiExternalLinkLine,
   RiAlertLine,
   RiScales3Line,
+  RiMapPin2Line,
+  RiBriefcaseLine,
+  RiStarFill,
 } from "@remixicon/react";
 import { playNotificationSound } from "@/lib/sound";
 import { filterContactInfo } from "@/lib/filterContactInfo";
+import { shareJobMeetingLocation, revokeJobMeetingLocation } from "@/lib/actions/jobs";
 
 interface Conversation {
   id: string;
@@ -88,6 +92,22 @@ interface WorkerProfile {
   is_verified: boolean;
   avg_rating: string | number;
   total_ratings: string | number;
+  district?: string;
+  availability?: string;
+}
+
+interface ChatJobContext {
+  id: string;
+  title: string;
+  status: string;
+  budget?: number | string | null;
+  contractId?: string | null;
+  contractStatus?: string | null;
+  canShareLocation: boolean;
+  locationShared: boolean;
+  sharedLatitude?: number | null;
+  sharedLongitude?: number | null;
+  sharedLocationLabel?: string | null;
 }
 
 interface UnifiedChatWorkspaceProps {
@@ -127,6 +147,9 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
   // Participant profile states for Pane 3
   const [otherWorkerProfile, setOtherWorkerProfile] = useState<WorkerProfile | null>(null);
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
+  const [jobContext, setJobContext] = useState<ChatJobContext | null>(null);
+  const [sharingLocation, setSharingLocation] = useState(false);
+  const [locationFeedback, setLocationFeedback] = useState<string | null>(null);
 
   // Message input state
   const [text, setText] = useState("");
@@ -216,6 +239,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       if (!res.ok) return;
       const data = await res.json();
       const newMessages: Message[] = data.messages || [];
+      setJobContext(data.jobContext ?? null);
 
       setMessages((prev) => {
         const prevIds = new Set(prev.map((m) => m.id));
@@ -264,6 +288,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       setMessages([]);
       setCurrentConv(null);
       setOtherWorkerProfile(null);
+      setJobContext(null);
       initialMountRef.current = false;
     }
 
@@ -280,7 +305,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     }
     if (role === "client" && currentConv.other_user_id) {
       setLoadingOtherProfile(true);
-      fetch(`/api/workers/${currentConv.other_user_id}`)
+      fetch(`/api/workers/${currentConv.other_user_id}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data && data.worker) {
@@ -539,14 +564,23 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
         setUploading(false);
       }
 
+      const payload: {
+        body?: string;
+        imageUrl?: string;
+        mediaType?: "image" | "video" | "audio" | "file";
+      } = {};
+      if (finalBody) {
+        payload.body = finalBody;
+      }
+      if (uploadedUrl) {
+        payload.imageUrl = uploadedUrl;
+        payload.mediaType = finalMediaType;
+      }
+
       const res = await fetch(`/api/conversations/${conversationId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          body: finalBody || null,
-          imageUrl: uploadedUrl,
-          mediaType: finalMediaType,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
@@ -569,6 +603,52 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       setText(pendingBody);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleShareLocation = async () => {
+    if (!jobContext?.id || sharingLocation) return;
+    setSharingLocation(true);
+    setLocationFeedback(null);
+    setError(null);
+    try {
+      let coords: { latitude?: number; longitude?: number } = {};
+      if (typeof navigator !== "undefined" && navigator.geolocation) {
+        coords = await new Promise((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+            () => resolve({}),
+            { enableHighAccuracy: true, timeout: 6000 },
+          );
+        });
+      }
+      const res = await shareJobMeetingLocation(jobContext.id, coords);
+      if (res.success) {
+        setLocationFeedback("Location shared");
+        await fetchMessages();
+      } else {
+        setError(res.error || "Could not share meeting location.");
+      }
+    } finally {
+      setSharingLocation(false);
+    }
+  };
+
+  const handleRevokeLocation = async () => {
+    if (!jobContext?.id || sharingLocation) return;
+    setSharingLocation(true);
+    setLocationFeedback(null);
+    setError(null);
+    try {
+      const res = await revokeJobMeetingLocation(jobContext.id);
+      if (res.success) {
+        setLocationFeedback("Location hidden");
+        await fetchMessages();
+      } else {
+        setError(res.error || "Could not hide meeting location.");
+      }
+    } finally {
+      setSharingLocation(false);
     }
   };
 
@@ -699,7 +779,13 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         {initials}
                       </div>
                     )}
-                    <span className="absolute bottom-0.5 right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-background-primary-default" />
+                    <span
+                      className={`absolute bottom-0.5 right-0.5 w-3 h-3 rounded-full ring-2 ring-background-primary-default ${
+                        c.other_role === "worker" && String(c.other_availability || "available").toLowerCase() === "offline"
+                          ? "bg-zinc-400"
+                          : "bg-emerald-500"
+                      }`}
+                    />
                   </div>
                   <span className="text-[11px] font-bold text-text-secondary group-hover:text-text-primary truncate max-w-[56px]">
                     {firstName}
@@ -769,7 +855,13 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         </div>
                       )}
                     </div>
-                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-background-full" />
+                    <span
+                      className={`absolute bottom-0 right-0 w-3 h-3 rounded-full ring-2 ring-background-full ${
+                        conv.other_role === "worker" && String(conv.other_availability || "available").toLowerCase() === "offline"
+                          ? "bg-zinc-400"
+                          : "bg-emerald-500"
+                      }`}
+                    />
                   </div>
 
                   {/* Contact Info & Snippet */}
@@ -850,21 +942,38 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         </div>
                       )}
                     </div>
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-background-secondary-default" />
+                    <span
+                      className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-background-secondary-default ${
+                        currentConv?.other_role === "worker" &&
+                        String(otherWorkerProfile?.availability || currentConv?.other_availability || "available").toLowerCase() === "offline"
+                          ? "bg-zinc-400"
+                          : "bg-emerald-500"
+                      }`}
+                    />
                   </div>
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
                       <span className="text-sm font-black text-text-primary group-hover:text-emerald-600 transition-colors truncate">
-                        {currentConv?.other_name || "Artisan Chat"}
+                        {currentConv?.other_name || (role === "worker" ? "Client Chat" : "Artisan Chat")}
                       </span>
                       {currentConv?.is_verified && (
                         <RiShieldCheckFill className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                       )}
                     </div>
                     <p className="text-[11px] font-medium text-text-secondary flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                      <span>{t("chat.online")}</span>
+                      {currentConv?.other_role === "worker" &&
+                      String(otherWorkerProfile?.availability || currentConv?.other_availability || "available").toLowerCase() === "offline" ? (
+                        <>
+                          <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 inline-block" />
+                          <span>{t("workerDash.offline")}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                          <span>{t("chat.online")}</span>
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -886,6 +995,90 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 </button>
               </div>
             </div>
+
+            {/* ── Compact Active Job Context & Pre-Signing Location Sharing Bar ── */}
+            {jobContext && (
+              <div className="border-b border-separator-border bg-background-primary-default/90 px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <RiBriefcaseLine className="w-4 h-4 text-accent-600 dark:text-accent-400 shrink-0" />
+                  <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-text-primary truncate max-w-[180px] sm:max-w-[260px]">
+                      {jobContext.title}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-background-secondary-default border border-border-button-default text-text-secondary">
+                      {jobContext.status === "pending"
+                        ? "Pending Request"
+                        : jobContext.status === "rejected"
+                        ? "Declined"
+                        : jobContext.status === "accepted"
+                        ? "Accepted"
+                        : jobContext.status.replace(/_/g, " ")}
+                    </span>
+                    {locationFeedback && (
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        {locationFeedback}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  {jobContext.canShareLocation && (
+                    jobContext.locationShared ? (
+                      <>
+                        {jobContext.sharedLatitude != null && jobContext.sharedLongitude != null && (
+                          <a
+                            href={`https://www.google.com/maps/dir/?api=1&destination=${jobContext.sharedLatitude},${jobContext.sharedLongitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/20 transition"
+                          >
+                            <RiMapPin2Line className="w-3.5 h-3.5" />
+                            <span>Open Maps</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleRevokeLocation}
+                          disabled={sharingLocation}
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-background-secondary-default border border-border-button-default text-text-secondary hover:text-text-primary text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                        >
+                          {sharingLocation ? "Updating..." : "Hide Location"}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleShareLocation}
+                        disabled={sharingLocation}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-accent-600 hover:bg-accent-700 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                      >
+                        <RiMapPin2Line className="w-3.5 h-3.5" />
+                        <span>{sharingLocation ? "Sharing..." : "Share Meeting Location"}</span>
+                      </button>
+                    )
+                  )}
+
+                  {jobContext.contractId ? (
+                    <Link
+                      href={`/${role}/contracts/${jobContext.contractId}`}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-[11px] font-bold transition"
+                    >
+                      <span>{t("chat.viewContract")}</span>
+                      <RiExternalLinkLine className="w-3 h-3" />
+                    </Link>
+                  ) : role === "worker" && jobContext.status === "pending" ? (
+                    <Link
+                      href="/worker/jobs"
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-[11px] font-bold transition"
+                    >
+                      <span>Review Request</span>
+                      <RiExternalLinkLine className="w-3 h-3" />
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            )}
 
             {/* ── Message Area ── */}
             <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-3.5 bg-background-full">
@@ -929,15 +1122,28 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                           </div>
                           <h4 className="text-sm font-bold text-text-primary mb-1">{eventTitle}</h4>
                           <p className="text-xs text-text-secondary leading-relaxed mb-3.5">{eventDesc}</p>
-                          {actionUrl && (
-                            <Link
-                              href={actionUrl}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-xs font-bold shadow-xs active:scale-95 transition"
-                            >
-                              <span>{t("chat.viewContract")}</span>
-                              <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
-                            </Link>
-                          )}
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            {meta.latitude != null && meta.longitude != null && (
+                              <a
+                                href={`https://www.google.com/maps/dir/?api=1&destination=${meta.latitude},${meta.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs active:scale-95 transition"
+                              >
+                                <RiMapPin2Line className="w-3.5 h-3.5" />
+                                <span>Open in Google Maps</span>
+                              </a>
+                            )}
+                            {actionUrl && (
+                              <Link
+                                href={actionUrl}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default text-text-primary text-xs font-bold shadow-xs active:scale-95 transition"
+                              >
+                                <span>{t("chat.viewContract")}</span>
+                                <RiExternalLinkLine className="w-3.5 h-3.5 text-text-tertiary" />
+                              </Link>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -1396,30 +1602,155 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 <h4 className="text-base font-black text-text-primary">{currentConv.other_name}</h4>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-500">
                   <RiShieldCheckFill className="w-4 h-4" />
-                  {t("chat.direSkillVerified")}
+                  {role === "worker" ? "Verified Client" : t("chat.direSkillVerified")}
                 </span>
+                {role === "client" && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      String(otherWorkerProfile?.availability || currentConv.other_availability || "available").toLowerCase() === "offline"
+                        ? "border-border-button-default bg-background-primary-default text-text-secondary"
+                        : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        String(otherWorkerProfile?.availability || currentConv.other_availability || "available").toLowerCase() === "offline"
+                          ? "bg-zinc-400"
+                          : "bg-emerald-500"
+                      }`}
+                    />
+                    {String(otherWorkerProfile?.availability || currentConv.other_availability || "available").toLowerCase() === "offline"
+                      ? t("workerDash.offline")
+                      : t("chat.online")}
+                  </span>
+                )}
               </div>
 
-              <div className="p-4 rounded-2xl bg-background-secondary-default border border-border-button-default space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-text-secondary">{t("chat.locationLabel")}</span>
-                  <span className="font-bold text-text-primary">Dire Dawa, ET</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-text-secondary">{t("chat.contractStatusLabel")}</span>
-                  <span className="font-bold text-emerald-500">{t("chat.milestoneProtected")}</span>
-                </div>
-              </div>
+              {role === "client" ? (
+                <>
+                  {loadingOtherProfile && !otherWorkerProfile ? (
+                    <div className="p-4 rounded-2xl bg-background-primary-default border border-border-button-default space-y-2 animate-pulse">
+                      <div className="h-3 w-2/3 bg-background-secondary-default rounded" />
+                      <div className="h-3 w-full bg-background-secondary-default rounded" />
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-2xl bg-background-primary-default border border-border-button-default space-y-2.5 text-xs">
+                      {(otherWorkerProfile?.bio || currentConv.other_bio) && (
+                        <p className="text-text-secondary leading-relaxed line-clamp-4">
+                          {otherWorkerProfile?.bio || currentConv.other_bio}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-text-secondary">{t("chat.locationLabel")}</span>
+                        <span className="font-bold text-text-primary">
+                          {otherWorkerProfile?.district || currentConv.other_district || "Dire Dawa, ET"}
+                        </span>
+                      </div>
+                      {(otherWorkerProfile?.hourly_rate || currentConv.other_hourly_rate) && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-text-secondary">Rate</span>
+                          <span className="font-bold text-text-primary">
+                            ETB {Number(otherWorkerProfile?.hourly_rate || currentConv.other_hourly_rate).toLocaleString()}/hr
+                          </span>
+                        </div>
+                      )}
+                      {otherWorkerProfile && Number(otherWorkerProfile.total_ratings) > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-text-secondary">Rating</span>
+                          <span className="font-bold text-text-primary inline-flex items-center gap-1">
+                            <RiStarFill className="w-3.5 h-3.5 text-amber-500" />
+                            {Number(otherWorkerProfile.avg_rating).toFixed(1)} ({otherWorkerProfile.total_ratings})
+                          </span>
+                        </div>
+                      )}
+                      {(otherWorkerProfile?.skills?.length || currentConv.other_skills?.length) ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {(otherWorkerProfile?.skills || currentConv.other_skills || []).slice(0, 5).map((s) => (
+                            <span
+                              key={s}
+                              className="px-2 py-0.5 rounded-full bg-background-secondary-default border border-border-button-default text-[11px] font-semibold text-text-secondary"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
 
-              <div className="pt-2">
-                <Link
-                  href={role === "worker" ? "/worker/gigs" : "/client/contracts"}
-                  className="w-full py-3 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm active:scale-95 transition"
-                >
-                  <span>{t("chat.viewMilestoneContract")}</span>
-                  <RiExternalLinkLine className="w-4 h-4" />
-                </Link>
-              </div>
+                  <div className="space-y-2 pt-1">
+                    <Link
+                      href={`/client/worker/${currentConv.other_user_id}`}
+                      className="w-full py-2.5 rounded-full bg-background-primary-default hover:bg-background-primary-hover border border-border-button-default text-text-primary text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <span>View Full Artisan Profile</span>
+                      <RiExternalLinkLine className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href={`/client/jobs/new?workerId=${currentConv.other_user_id}`}
+                      className="w-full py-2.5 rounded-full bg-accent-600 hover:bg-accent-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <span>Send Job Request</span>
+                      <RiBriefcaseLine className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href="/client/contracts"
+                      className="w-full py-3 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm active:scale-95 transition"
+                    >
+                      <span>{t("chat.viewMilestoneContract")}</span>
+                      <RiExternalLinkLine className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="p-4 rounded-2xl bg-background-primary-default border border-border-button-default space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-text-secondary">Account Type</span>
+                      <span className="font-bold text-text-primary">Client</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-text-secondary">{t("chat.locationLabel")}</span>
+                      <span className="font-bold text-text-primary">
+                        {jobContext?.sharedLocationLabel || "Dire Dawa, ET"}
+                      </span>
+                    </div>
+                    {jobContext && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-text-secondary">Latest Job</span>
+                        <span className="font-bold text-text-primary truncate max-w-[160px]">
+                          {jobContext.title}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between">
+                      <span className="text-text-secondary">{t("chat.contractStatusLabel")}</span>
+                      <span className="font-bold text-emerald-500">
+                        {jobContext?.contractStatus
+                          ? jobContext.contractStatus.replace(/_/g, " ")
+                          : t("chat.milestoneProtected")}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <Link
+                      href="/worker/jobs"
+                      className="w-full py-2.5 rounded-full bg-background-primary-default hover:bg-background-primary-hover border border-border-button-default text-text-primary text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <span>View Job Requests</span>
+                      <RiBriefcaseLine className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href="/worker/gigs"
+                      className="w-full py-3 rounded-full bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm active:scale-95 transition"
+                    >
+                      <span>{t("chat.viewMilestoneContract")}</span>
+                      <RiExternalLinkLine className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </>
+              )}
             </motion.div>
           </>
         )}

@@ -40,6 +40,8 @@ interface ProfileContentProps {
     verificationStatus?: string;
     maskedFin?: string | null;
     bio?: string | null;
+    hourlyRate?: number | string | null;
+    availability?: string | null;
   };
   stats?: {
     label: string;
@@ -93,7 +95,56 @@ export default function ProfileContent({ user, stats = [], skills = [] }: Profil
       </div>
 
       <div className="space-y-6 px-3.5 sm:px-0">
-          
+          {isWorker && (user.bio || skills.length > 0 || user.district || user.hourlyRate) && (
+            <div className="rounded-[2rem] border border-slate-200/80 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900/80 p-5 space-y-3 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                    {t("settings.professionalBio") || "Artisan Overview"}
+                  </span>
+                  {user.availability && (
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                      String(user.availability).toLowerCase() === "offline"
+                        ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+                        : "bg-emerald-500/15 text-[#45BA50]"
+                    }`}>
+                      {String(user.availability).toLowerCase() === "offline" ? t("workerDash.offline") : t("workerDash.online")}
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href={settingsHref}
+                  className="text-xs font-bold text-[#45BA50] hover:underline"
+                >
+                  {t("profile.menu.editProfile")}
+                </Link>
+              </div>
+              {user.bio && (
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{user.bio}</p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                {user.district && (
+                  <span className="px-3 py-1 rounded-full bg-background border border-border font-semibold text-foreground">
+                    {user.district}
+                  </span>
+                )}
+                {Number(user.hourlyRate || 0) > 0 && (
+                  <span className="px-3 py-1 rounded-full bg-background border border-border font-bold text-[#45BA50]">
+                    ETB {Number(user.hourlyRate).toLocaleString()} {t("search.perHourShort")}
+                  </span>
+                )}
+                {skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="px-2.5 py-1 rounded-full bg-[#134e27]/15 text-[#45BA50] border border-[#45BA50]/30 font-semibold"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* 1. "Work & Contracts" Domain Capsule */}
           <div>
             <h3 className="text-sm font-black text-foreground tracking-tight mb-2.5">
@@ -128,9 +179,11 @@ export default function ProfileContent({ user, stats = [], skills = [] }: Profil
               >
                 <div className="relative">
                   <Wrench className="h-6 w-6 text-white stroke-[1.75]" />
-                  <span className="absolute -top-1.5 -right-2 bg-[#ef4444] text-white text-[9px] font-black h-4 w-4 rounded-full flex items-center justify-center shadow-sm">
-                    {stats[1]?.value ? "1" : "1"}
-                  </span>
+                  {Number(stats[1]?.value || 0) > 0 && (
+                    <span className="absolute -top-1.5 -right-2 bg-[#ef4444] text-white text-[9px] font-black h-4 min-w-4 px-1 rounded-full flex items-center justify-center shadow-sm">
+                      {stats[1]?.value}
+                    </span>
+                  )}
                 </div>
                 <span className="text-xs font-bold text-white/90 mt-2 text-center">
                   {t("profile.hub.inProgress")}

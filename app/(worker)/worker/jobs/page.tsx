@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getWorkerJobs, acceptJob, rejectJob } from "@/lib/actions/jobs";
 import JobCard from "@/components/worker/JobCard";
 import { useLanguage } from "@/context/LanguageContext";
+import { useFeedback } from "@/components/ui/feedback";
 import {
   RiBriefcaseLine,
   RiTimeLine,
@@ -44,10 +45,13 @@ function TopographicContourSvg({ className = "absolute inset-0 w-full h-full poi
 
 export default function WorkerJobsPage() {
   const { t } = useLanguage();
+  const { toast } = useFeedback();
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterTab, setFilterTab] = useState<"all" | "pending" | "active" | "accepted" | "done">("all");
+  const [isOnline, setIsOnline] = useState(true);
+  const [togglingAvailability, setTogglingAvailability] = useState(false);
 
   const fetchJobs = useCallback(async () => {
     try {
@@ -62,7 +66,45 @@ export default function WorkerJobsPage() {
 
   useEffect(() => {
     fetchJobs();
+    fetch("/api/worker/availability", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.availability) {
+          setIsOnline(String(data.availability).toLowerCase() !== "offline");
+        }
+      })
+      .catch(() => undefined);
   }, [fetchJobs]);
+
+  const handleToggleAvailability = async () => {
+    if (togglingAvailability) return;
+    const nextOnline = !isOnline;
+    const prev = isOnline;
+    setIsOnline(nextOnline);
+    setTogglingAvailability(true);
+    try {
+      const res = await fetch("/api/worker/availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          availability: nextOnline ? "available" : "offline",
+          reason: nextOnline ? "Switched online from jobs page" : "Switched offline from jobs page",
+        }),
+      });
+      if (!res.ok) {
+        setIsOnline(prev);
+        toast.error(t("workerDash.toastAvailErr"));
+        return;
+      }
+      toast.success(nextOnline ? t("workerDash.toastOnline") : t("workerDash.toastOffline"));
+      router.refresh();
+    } catch {
+      setIsOnline(prev);
+      toast.error(t("workerDash.toastNetErr"));
+    } finally {
+      setTogglingAvailability(false);
+    }
+  };
 
   const handleAccept = async (jobId: string) => {
     const result = await acceptJob(jobId);
@@ -118,6 +160,21 @@ export default function WorkerJobsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isOnline}
+              disabled={togglingAvailability}
+              onClick={handleToggleAvailability}
+              className={`inline-flex items-center gap-2 h-11 px-4 rounded-full border text-xs font-semibold transition cursor-pointer disabled:opacity-60 ${
+                isOnline
+                  ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/20"
+                  : "border-white/15 bg-white/8 text-zinc-300 hover:bg-white/12"
+              }`}
+            >
+              <span className={`size-2 rounded-full ${isOnline ? "bg-emerald-400" : "bg-zinc-500"}`} />
+              <span>{togglingAvailability ? t("workerDash.saving") : isOnline ? t("workerDash.online") : t("workerDash.offline")}</span>
+            </button>
             {pendingJobs.length > 0 && (
               <div className="relative z-10 flex items-center gap-2 bg-emerald-500/20 border border-emerald-500/30 px-4 py-2 rounded-full text-emerald-300 text-xs font-bold shrink-0">
                 <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />

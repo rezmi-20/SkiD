@@ -685,6 +685,11 @@ export async function getContractForSigning(contractId: string) {
         cp.is_verified as client_verified,
         cp.fin_last4 as client_fin_last4,
         COALESCE(c.work_location, j.location) as work_location,
+        COALESCE(j.location_shared_before_signing, false) as location_shared_before_signing,
+        j.shared_latitude,
+        j.shared_longitude,
+        j.shared_location_label,
+        j.location_shared_at,
         cp.latitude as client_latitude,
         cp.longitude as client_longitude,
         wp.latitude as worker_latitude,
@@ -719,7 +724,8 @@ export async function getContractForSigning(contractId: string) {
     const isJobEnded = ["completed", "payment_pending", "paid", "closed", "cancelled"].includes(
       String(contract.job_status || "").toLowerCase(),
     );
-    const allowDirectSiteAccess = contractStatus === "ACTIVE" && !isJobEnded;
+    const allowDirectSiteAccess =
+      (contractStatus === "ACTIVE" || Boolean(contract.location_shared_before_signing)) && !isJobEnded;
 
     const sanitizedSnapshot =
       isJobEnded && isWorker && contract.finalized_snapshot && typeof contract.finalized_snapshot === "object"
@@ -730,12 +736,14 @@ export async function getContractForSigning(contractId: string) {
       ...contract,
       final_pdf_base64: undefined,
       finalized_snapshot: sanitizedSnapshot,
-      client_phone: allowDirectSiteAccess ? contract.client_phone : null,
-      worker_phone: allowDirectSiteAccess ? contract.worker_phone : null,
-      client_latitude: allowDirectSiteAccess ? contract.client_latitude : null,
-      client_longitude: allowDirectSiteAccess ? contract.client_longitude : null,
+      client_phone: contractStatus === "ACTIVE" && !isJobEnded ? contract.client_phone : null,
+      worker_phone: contractStatus === "ACTIVE" && !isJobEnded ? contract.worker_phone : null,
+      client_latitude: allowDirectSiteAccess ? (contract.shared_latitude ?? contract.client_latitude) : null,
+      client_longitude: allowDirectSiteAccess ? (contract.shared_longitude ?? contract.client_longitude) : null,
       worker_latitude: allowDirectSiteAccess ? contract.worker_latitude : null,
       worker_longitude: allowDirectSiteAccess ? contract.worker_longitude : null,
+      location_shared_before_signing: Boolean(contract.location_shared_before_signing) && !isJobEnded,
+      shared_location_label: allowDirectSiteAccess ? (contract.shared_location_label || contract.work_location) : null,
       work_location: isJobEnded && isWorker ? "Protected after job completion" : contract.work_location,
       is_job_ended: isJobEnded,
       client_fin_last4: undefined,

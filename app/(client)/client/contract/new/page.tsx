@@ -61,8 +61,12 @@ export default function NewContractPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // Setup verification check (bypassed in preview demo mode)
+  // Redirect real worker requests to the dedicated Job Request step first
   useEffect(() => {
+    if (!isDemo && workerId && workerId !== "demo-worker") {
+      router.replace(`/client/jobs/new?workerId=${encodeURIComponent(workerId)}`);
+      return;
+    }
     if (isDemo) {
       setCheckingSetup(false);
       return;

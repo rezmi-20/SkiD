@@ -18,6 +18,7 @@ export interface ChatMilestoneParams {
     | "escrow_funded"
     | "completion_requested"
     | "job_completed"
+    | "location_shared"
     | "dispute_opened";
   title: string;
   description: string;

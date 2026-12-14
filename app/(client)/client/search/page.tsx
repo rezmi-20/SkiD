@@ -313,8 +313,18 @@ function SearchPageContent() {
 
     fetchWorkers();
 
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        fetchWorkers();
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
     return () => {
       isCancelled = true;
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
   }, [debouncedQuery, filters.category, filters.neighborhood, filters.minRating, filters.maxDistance, filters.sortBy, filters.verifiedOnly, filters.availableOnly, location]);
 
@@ -641,7 +651,7 @@ function SearchPageContent() {
                                 </button>
                               ) : (
                                 <Link
-                                  href={`/client/contract/new?workerId=${selectedWorker.id}`}
+                                  href={`/client/jobs/new?workerId=${selectedWorker.id}`}
                                   className="flex-1 h-10 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-[0_2px_10px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
                                 >
                                   <span>{t("search.bookArtisan")}</span>
@@ -999,7 +1009,7 @@ function SearchPageContent() {
                   </button>
                 ) : (
                   <Link
-                    href={`/client/contract/new?workerId=${previewWorker.id}`}
+                    href={`/client/jobs/new?workerId=${previewWorker.id}`}
                     onClick={() => setPreviewWorker(null)}
                     className="w-full sm:flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-black inline-flex items-center justify-center gap-2 shadow-[0_2px_12px_rgba(69,186,80,0.35)] transition-all cursor-pointer active:scale-95"
                   >

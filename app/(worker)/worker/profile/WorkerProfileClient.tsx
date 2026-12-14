@@ -5,7 +5,22 @@ import { useLocation } from "@/context/LocationContext";
 import { useLanguage } from "@/context/LanguageContext";
 import ProfileContent from "@/components/ProfileContent";
 
-export default function WorkerProfileClient({ profile }: { profile: any }) {
+interface WorkerLiveStats {
+  activeContracts: number;
+  inProgressJobs: number;
+  completedJobs: number;
+  totalEarned: number;
+  avgRating: number;
+  reviewCount: number;
+}
+
+export default function WorkerProfileClient({
+  profile,
+  liveStats,
+}: {
+  profile: any;
+  liveStats?: WorkerLiveStats;
+}) {
   const { refreshLocation, loading: locLoading } = useLocation();
   const { t } = useLanguage();
   const [justUpdated, setJustUpdated] = useState(false);
@@ -21,9 +36,13 @@ export default function WorkerProfileClient({ profile }: { profile: any }) {
   };
 
   const stats = [
-    { label: t("profile.stats.gigs"), value: "0" },
-    { label: t("profile.stats.earnedEtb"), value: "0" },
-    { label: t("profile.stats.rating"), value: "★ —" },
+    { label: t("profile.stats.gigs"), value: String(liveStats?.activeContracts ?? 0) },
+    { label: t("clientDash.inProgress"), value: String(liveStats?.inProgressJobs ?? 0) },
+    {
+      label: t("profile.stats.rating"),
+      value: liveStats && liveStats.reviewCount > 0 ? `★ ${liveStats.avgRating.toFixed(1)}` : "★ —",
+    },
+    { label: t("profile.stats.earnedEtb"), value: Number(liveStats?.totalEarned ?? 0).toLocaleString() },
   ];
 
   const menuGroups = [
@@ -48,7 +67,7 @@ export default function WorkerProfileClient({ profile }: { profile: any }) {
     },
   ];
 
-  const skills = profile?.skills || ["Pipe Installation", "Leak Repair", "Solar Water Heaters", "Drain Unclogging"];
+  const skills = Array.isArray(profile?.skills) ? profile.skills : [];
 
   return (
     <ProfileContent 
@@ -66,6 +85,8 @@ export default function WorkerProfileClient({ profile }: { profile: any }) {
         verificationStatus: profile?.verification_status || "incomplete",
         maskedFin: profile?.masked_fin || null,
         bio: profile?.bio || null,
+        hourlyRate: profile?.hourly_rate ?? null,
+        availability: profile?.availability || "available",
       }}
       stats={stats}
       menuGroups={menuGroups}

@@ -11,7 +11,7 @@ import {
   signContract,
   type CounterTermsInput,
 } from "@/lib/actions/contracts";
-import { confirmJobCompletion, rejectJobCompletion } from "@/lib/actions/jobs";
+import { confirmJobCompletion, rejectJobCompletion, shareJobMeetingLocation, revokeJobMeetingLocation } from "@/lib/actions/jobs";
 import PinVerificationModal from "@/components/shell/PinVerificationModal";
 import StatusBadge from "@/components/shell/StatusBadge";
 import {
@@ -460,6 +460,71 @@ export default function ContractDetails({ contract, userId }: Props) {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [showRejectForm, setShowRejectForm] = useState(false);
+  const [isSharingLocation, setIsSharingLocation] = useState(false);
+  const [meetingLocationLabel, setMeetingLocationLabel] = useState("");
+  const [preSignLocationState, setPreSignLocationState] = useState<{
+    shared: boolean;
+    latitude?: number | null;
+    longitude?: number | null;
+    label?: string | null;
+  }>(() => ({
+    shared: Boolean((contract as Record<string, unknown>).location_shared_before_signing),
+    latitude: contract.client_latitude ?? ((contract as Record<string, unknown>).shared_latitude as number | null | undefined) ?? null,
+    longitude: contract.client_longitude ?? ((contract as Record<string, unknown>).shared_longitude as number | null | undefined) ?? null,
+    label: ((contract as Record<string, unknown>).shared_location_label as string | null | undefined) ?? contract.work_location ?? null,
+  }));
+
+  const handleShareMeetingLocation = async () => {
+    if (!contract.job_id || isSharingLocation) return;
+    setIsSharingLocation(true);
+    try {
+      let coords: { latitude?: number; longitude?: number } = {};
+      if (typeof navigator !== "undefined" && navigator.geolocation) {
+        coords = await new Promise((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+            () => resolve({}),
+            { enableHighAccuracy: true, timeout: 6000 },
+          );
+        });
+      }
+      const res = await shareJobMeetingLocation(contract.job_id, {
+        ...coords,
+        label: meetingLocationLabel.trim() || undefined,
+      });
+      if (res.success) {
+        setPreSignLocationState({
+          shared: true,
+          latitude: res.latitude ?? coords.latitude ?? preSignLocationState.latitude,
+          longitude: res.longitude ?? coords.longitude ?? preSignLocationState.longitude,
+          label: res.label ?? (meetingLocationLabel.trim() || preSignLocationState.label),
+        });
+        toast.success("Meeting location shared in chat and contract.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not share meeting location.");
+      }
+    } finally {
+      setIsSharingLocation(false);
+    }
+  };
+
+  const handleRevokeMeetingLocation = async () => {
+    if (!contract.job_id || isSharingLocation) return;
+    setIsSharingLocation(true);
+    try {
+      const res = await revokeJobMeetingLocation(contract.job_id);
+      if (res.success) {
+        setPreSignLocationState((prev) => ({ ...prev, shared: false }));
+        toast.success("Pre-contract meeting location hidden.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not hide meeting location.");
+      }
+    } finally {
+      setIsSharingLocation(false);
+    }
+  };
   const [termsRejectReason, setTermsRejectReason] = useState("");
   const [counterBudget, setCounterBudget] = useState("");
   const [counterDate, setCounterDate] = useState("");
@@ -928,6 +993,79 @@ export default function ContractDetails({ contract, userId }: Props) {
 
         </section>
 
+        {/* ── Optional Pre-Contract Meeting Location (Accepted Jobs before signing) ── */}
+        {contractStatus !== "ACTIVE" && !isJobEnded && contract.job_id && (
+          <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-accent-50 dark:bg-accent-950/40 text-accent-700 dark:text-accent-300 flex items-center justify-center shrink-0 border border-accent-200 dark:border-accent-800">
+                  <RiMapPin2Line className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-caption-1-semibold uppercase tracking-wider text-text-tertiary">
+                    Optional Pre-Contract Meetup
+                  </span>
+                  <h3 className="text-body-medium font-bold text-text-primary">
+                    {preSignLocationState.shared
+                      ? "Meeting / Site Location Shared"
+                      : "Share Meeting Location Before Signing (Optional)"}
+                  </h3>
+                  <p className="text-body-2-regular text-text-secondary">
+                    {preSignLocationState.shared
+                      ? `Visible to both parties for on-site inspection (${preSignLocationState.label || contract.work_location}).`
+                      : "Need to inspect the job site or meet before signing the contract? Either party can optionally share coordinates now."}
+                  </p>
+                </div>
+              </div>
+
+              {preSignLocationState.shared ? (
+                <button
+                  type="button"
+                  onClick={handleRevokeMeetingLocation}
+                  disabled={isSharingLocation}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-full text-xs font-semibold border border-border-button-default hover:border-border-button-hover bg-background-secondary-default text-text-primary transition cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {isSharingLocation ? "Updating..." : "Hide Location"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleShareMeetingLocation}
+                  disabled={isSharingLocation}
+                  className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-full text-xs font-bold bg-accent-600 hover:bg-accent-700 text-white transition cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <RiMapPin2Line className="w-4 h-4" />
+                  <span>{isSharingLocation ? "Sharing..." : "Share Meeting Location"}</span>
+                </button>
+              )}
+            </div>
+
+            {!preSignLocationState.shared && (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={meetingLocationLabel}
+                  onChange={(e) => setMeetingLocationLabel(e.target.value)}
+                  placeholder={`Optional landmark or meetup note (default: ${contract.work_location})`}
+                  className="flex-1 h-10 px-3 rounded-xl border border-border-button-default bg-background-secondary-default text-body-2-regular text-text-primary placeholder:text-text-placeholder outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                />
+              </div>
+            )}
+
+            {preSignLocationState.shared && (
+              <div className="rounded-2xl overflow-hidden border border-border-button-default">
+                <JobSiteMap
+                  workLocation={preSignLocationState.label || contract.work_location}
+                  latitude={preSignLocationState.latitude ?? contract.client_latitude}
+                  longitude={preSignLocationState.longitude ?? contract.client_longitude}
+                  jobTitle={contract.job_title}
+                  clientName={contract.client_name}
+                />
+              </div>
+            )}
+          </section>
+        )}
+
         {/* ── Active On-Site Location & Direct Call Banner ────────────────── */}
         {contractStatus === "ACTIVE" && !isJobEnded && (
           <section className="rounded-3xl border border-[#45BA50]/30 bg-emerald-500/[0.06] dark:bg-[#45BA50]/10 p-5 shadow-xs space-y-4">
@@ -959,7 +1097,7 @@ export default function ContractDetails({ contract, userId }: Props) {
 
             <div className="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-zinc-800">
               <JobSiteMap
-                workLocation={contract.work_location}
+                workLocation={preSignLocationState.label || contract.work_location}
                 latitude={contract.client_latitude}
                 longitude={contract.client_longitude}
                 jobTitle={contract.job_title}

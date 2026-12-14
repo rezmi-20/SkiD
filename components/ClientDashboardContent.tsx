@@ -797,9 +797,27 @@ export default function ClientDashboardContent({
                   </div>
                   <Chip
                     variant="caption"
-                    color={job.status === "completed" || job.status === "paid" || job.status === "closed" ? "lime" : "blue"}
+                    color={
+                      job.status === "completed" || job.status === "paid" || job.status === "closed"
+                        ? "lime"
+                        : job.status === "pending"
+                        ? "yellow"
+                        : job.status === "rejected" || job.status === "cancelled"
+                        ? "rose"
+                        : "blue"
+                    }
                   >
-                    {job.status === "completed" || job.status === "paid" || job.status === "closed" ? t("clientDash.completed") : t("clientDash.inProgress")}
+                    {job.status === "completed" || job.status === "paid" || job.status === "closed"
+                      ? t("clientDash.completed")
+                      : job.status === "pending"
+                      ? "Pending"
+                      : job.status === "accepted"
+                      ? "Accepted"
+                      : job.status === "rejected"
+                      ? "Declined"
+                      : job.status === "cancelled"
+                      ? "Cancelled"
+                      : t("clientDash.inProgress")}
                   </Chip>
                 </div>
               ))}
@@ -918,9 +936,27 @@ export default function ClientDashboardContent({
                       <div className="flex items-center gap-3 shrink-0">
                         <Chip
                           variant="caption"
-                          color={job.status === "completed" || job.status === "paid" || job.status === "closed" ? "lime" : "blue"}
+                          color={
+                            job.status === "completed" || job.status === "paid" || job.status === "closed"
+                              ? "lime"
+                              : job.status === "pending"
+                              ? "yellow"
+                              : job.status === "rejected" || job.status === "cancelled"
+                              ? "rose"
+                              : "blue"
+                          }
                         >
-                          {job.status === "completed" || job.status === "paid" || job.status === "closed" ? t("clientDash.completed") : t("clientDash.inProgress")}
+                          {job.status === "completed" || job.status === "paid" || job.status === "closed"
+                            ? t("clientDash.completed")
+                            : job.status === "pending"
+                            ? "Pending"
+                            : job.status === "accepted"
+                            ? "Accepted"
+                            : job.status === "rejected"
+                            ? "Declined"
+                            : job.status === "cancelled"
+                            ? "Cancelled"
+                            : t("clientDash.inProgress")}
                         </Chip>
                         <Link
                           href="/client/history"

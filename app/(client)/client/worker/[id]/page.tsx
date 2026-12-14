@@ -339,7 +339,7 @@ export default function WorkerProfilePage() {
               </button>
             ) : (
               <Link
-                href={`/client/contract/new?workerId=${worker.id}`}
+                href={`/client/jobs/new?workerId=${worker.id}`}
                 className="flex-1 h-12 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs sm:text-sm shadow-[0_4px_16px_rgba(69,186,80,0.35)] flex items-center justify-center gap-1.5 active:scale-98 transition-all"
               >
                 <span>{t("search.bookArtisan")}</span>
@@ -575,7 +575,7 @@ export default function WorkerProfilePage() {
             </button>
           ) : (
             <Link
-              href={`/client/contract/new?workerId=${worker.id}`}
+              href={`/client/jobs/new?workerId=${worker.id}`}
               className="flex-1 h-11 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
             >
               <span>{t("search.bookArtisan")}</span>

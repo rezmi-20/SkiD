@@ -65,7 +65,10 @@ export async function createJob(data: CreateJobInput) {
     return { success: false, error: "Only clients can create hiring requests", code: "FORBIDDEN" };
   }
 
-  const setup = await ensureContractSetupComplete("/client/contract/new");
+  const returnHref = data.workerId
+    ? `/client/jobs/new?workerId=${encodeURIComponent(data.workerId)}`
+    : "/client/jobs/new";
+  const setup = await ensureContractSetupComplete(returnHref);
   if (!setup.completed) {
     return {
       success: false,
@@ -470,6 +473,193 @@ export async function rejectJob(jobId: string, reason?: string) {
   } catch (error) {
     console.error("[REJECT_JOB_ERROR]", error);
     return { success: false, error: "Failed to reject job" };
+  }
+}
+
+export async function shareJobMeetingLocation(
+  jobId: string,
+  input?: { latitude?: number | null; longitude?: number | null; label?: string | null },
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  try {
+    const jobRows = await sql`
+      SELECT
+        j.id,
+        j.client_id,
+        j.worker_id,
+        j.title,
+        j.status,
+        j.location,
+        c.id AS contract_id,
+        c.status AS contract_status,
+        cp.latitude AS client_lat,
+        cp.longitude AS client_lng,
+        wp.latitude AS worker_lat,
+        wp.longitude AS worker_lng,
+        wp.district AS worker_district
+      FROM jobs j
+      LEFT JOIN contracts c ON c.job_id = j.id
+      LEFT JOIN client_profiles cp ON cp.user_id = j.client_id
+      LEFT JOIN worker_profiles wp ON wp.user_id = j.worker_id
+      WHERE j.id = ${jobId}
+      LIMIT 1
+    `;
+    const job = jobRows[0];
+    if (!job) {
+      return { success: false, error: "Job not found" };
+    }
+
+    const isClient = job.client_id === session.user.id;
+    const isWorker = job.worker_id === session.user.id;
+    if (!isClient && !isWorker) {
+      return { success: false, error: "Forbidden" };
+    }
+
+    if (!["accepted", "active", "in_progress"].includes(String(job.status || "").toLowerCase())) {
+      return {
+        success: false,
+        error: "Location can only be shared after the job request is accepted and before the job ends.",
+      };
+    }
+
+    const rawLat = typeof input?.latitude === "number" && Number.isFinite(input.latitude) ? input.latitude : null;
+    const rawLng = typeof input?.longitude === "number" && Number.isFinite(input.longitude) ? input.longitude : null;
+    const fallbackLat = isClient
+      ? Number(job.client_lat ?? 9.5915)
+      : Number(job.worker_lat ?? job.client_lat ?? 9.5915);
+    const fallbackLng = isClient
+      ? Number(job.client_lng ?? 41.8661)
+      : Number(job.worker_lng ?? job.client_lng ?? 41.8661);
+    const finalLat = rawLat !== null && rawLat >= -90 && rawLat <= 90 ? rawLat : fallbackLat;
+    const finalLng = rawLng !== null && rawLng >= -180 && rawLng <= 180 ? rawLng : fallbackLng;
+    const label =
+      (typeof input?.label === "string" ? input.label.trim().slice(0, 240) : "") ||
+      job.location ||
+      job.worker_district ||
+      "Dire Dawa Meeting Point";
+
+    await sql`
+      UPDATE jobs
+      SET
+        location_shared_before_signing = true,
+        shared_latitude = ${finalLat},
+        shared_longitude = ${finalLng},
+        shared_location_label = ${label},
+        location_shared_by = ${session.user.id},
+        location_shared_at = NOW(),
+        updated_at = NOW()
+      WHERE id = ${jobId}
+    `;
+
+    const otherUserId = isClient ? job.worker_id : job.client_id;
+    if (otherUserId) {
+      await createNotification({
+        userId: otherUserId,
+        type: "job_status_update",
+        title: "Meeting Location Shared",
+        body: `Location shared for "${job.title}" (${label}) so you can meet or inspect before signing.`,
+        linkHref: job.contract_id ? `/contracts/${job.contract_id}` : isClient ? "/worker/messages" : "/client/messages",
+      });
+
+      if (job.client_id && job.worker_id) {
+        await recordChatMilestone({
+          clientId: job.client_id,
+          workerId: job.worker_id,
+          actorId: session.user.id,
+          eventType: "location_shared",
+          title: "Meeting / Site Location Shared",
+          description: `Shared meeting point for "${job.title}": ${label}. Open map directions or review the contract draft when ready.`,
+          actionUrl: job.contract_id ? `/contracts/${job.contract_id}` : undefined,
+          metadata: {
+            jobId: job.id,
+            contractId: job.contract_id ?? null,
+            latitude: finalLat,
+            longitude: finalLng,
+            label,
+          },
+        });
+      }
+    }
+
+    await logAuditAction(session.user.id, "job_meeting_location_shared", {
+      jobId,
+      contractId: job.contract_id ?? null,
+      label,
+    });
+
+    if (job.contract_id) {
+      revalidatePath(`/contracts/${job.contract_id}`);
+    }
+    revalidatePath("/worker/jobs");
+    revalidatePath("/worker/gigs");
+    revalidatePath("/client/contracts");
+    revalidatePath("/worker/contracts");
+    revalidatePath("/client/messages");
+    revalidatePath("/worker/messages");
+
+    return {
+      success: true,
+      latitude: finalLat,
+      longitude: finalLng,
+      label,
+    };
+  } catch (error) {
+    console.error("[SHARE_JOB_LOCATION_ERROR]", error);
+    return { success: false, error: "Unable to share location right now." };
+  }
+}
+
+export async function revokeJobMeetingLocation(jobId: string) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  try {
+    const jobRows = await sql`
+      SELECT j.id, j.client_id, j.worker_id, c.id AS contract_id, c.status AS contract_status
+      FROM jobs j
+      LEFT JOIN contracts c ON c.job_id = j.id
+      WHERE j.id = ${jobId}
+      LIMIT 1
+    `;
+    const job = jobRows[0];
+    if (!job) {
+      return { success: false, error: "Job not found" };
+    }
+    if (job.client_id !== session.user.id && job.worker_id !== session.user.id) {
+      return { success: false, error: "Forbidden" };
+    }
+    if (job.contract_status === "ACTIVE") {
+      return { success: false, error: "Active contracts retain agreed worksite access until job completion." };
+    }
+
+    await sql`
+      UPDATE jobs
+      SET
+        location_shared_before_signing = false,
+        shared_latitude = NULL,
+        shared_longitude = NULL,
+        shared_location_label = NULL,
+        location_shared_by = NULL,
+        location_shared_at = NULL,
+        updated_at = NOW()
+      WHERE id = ${jobId}
+    `;
+
+    if (job.contract_id) {
+      revalidatePath(`/contracts/${job.contract_id}`);
+    }
+    revalidatePath("/client/messages");
+    revalidatePath("/worker/messages");
+    return { success: true };
+  } catch (error) {
+    console.error("[REVOKE_JOB_LOCATION_ERROR]", error);
+    return { success: false, error: "Unable to hide location right now." };
   }
 }
 
