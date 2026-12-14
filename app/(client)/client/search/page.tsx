@@ -1034,6 +1034,62 @@ function SearchPageContent() {
         document.body
       )}
 
+      {/* Mobile Thumb-Zone Bottom Search Dock (List view) */}
+      {viewMode === "list" && !filterDrawerOpen && !previewWorker && (
+        <div className="lg:hidden fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)] inset-x-3 z-40 pointer-events-none">
+          <div className="pointer-events-auto mx-auto max-w-[460px] flex items-center gap-2 rounded-full border border-slate-200/90 dark:border-zinc-700/80 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-2xl p-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.14)]">
+            <div className="flex-1 flex items-center h-10 px-3 rounded-full bg-slate-100/90 dark:bg-zinc-800/80">
+              <RiSearchLine className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                type="search"
+                value={filters.query}
+                onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+                placeholder={t("search.placeholderLong")}
+                aria-label={t("search.filtersBtn")}
+                className="bg-transparent text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none flex-1 min-w-0 ms-2"
+              />
+              {filters.query && (
+                <button
+                  type="button"
+                  onClick={() => setFilters((f) => ({ ...f, query: "" }))}
+                  aria-label="Clear search"
+                  className="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                >
+                  <RiCloseLine className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, availableOnly: !f.availableOnly }))}
+              className={cx(
+                "h-10 px-3 rounded-full text-[11px] font-bold transition shrink-0 cursor-pointer border",
+                filters.availableOnly
+                  ? "bg-emerald-500/15 border-[#45BA50]/40 text-emerald-700 dark:text-[#a4fe47]"
+                  : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300",
+              )}
+            >
+              Online
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterDrawerOpen(true)}
+              aria-label={t("search.filtersBtn")}
+              className={cx(
+                "h-10 w-10 rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition",
+                activeFilterCount > 0
+                  ? "bg-[#45BA50] text-white border-[#45BA50]"
+                  : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200",
+              )}
+            >
+              <RiEqualizerLine className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

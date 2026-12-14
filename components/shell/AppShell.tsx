@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { useLanguage } from "@/context/LanguageContext";
@@ -11,7 +11,12 @@ import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import ContractSetupPrompt from "@/components/ContractSetupPrompt";
 import Link from "next/link";
 import FirstTimeOnboardingModal from "@/components/onboarding/FirstTimeOnboardingModal";
-import { Sun, Moon, ChevronRight, User, Settings } from "lucide-react";
+import EdgeSwipeBack from "@/components/shell/EdgeSwipeBack";
+import ExpandingActionMenu from "@/components/shell/ExpandingActionMenu";
+import { useScrollDirection, useTabScrollMemory } from "@/hooks/useNavigationMechanics";
+import { getTabRoots, isFocusModeRoute, isTabRootRoute } from "@/lib/navigation-focus";
+import { triggerHaptic } from "@/lib/haptics";
+import { Sun, Moon, ChevronRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -43,40 +48,26 @@ export default function AppShell({
   const { t, tSafe, language, setLanguage } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
-  const [headerVisible, setHeaderVisible] = useState(true);
   const breadcrumbs = useBreadcrumb();
   const pathname = usePathname();
+  const router = useRouter();
+  const { direction, scrollY, isScrolled } = useScrollDirection(8);
+
+  useTabScrollMemory(pathname, getTabRoots(role));
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Smart auto-hiding header: hides when scrolling down, reappears when scrolling back up
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY <= 15) {
-        setHeaderVisible(true);
-      } else if (currentScrollY > lastScrollY + 6) {
-        // Scrolling down -> hide header
-        setHeaderVisible(false);
-      } else if (currentScrollY < lastScrollY - 6) {
-        // Scrolling back up (swiping down) -> reveal header
-        setHeaderVisible(true);
-      }
-      lastScrollY = currentScrollY;
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const headerVisible = direction === "up" || scrollY <= 15 || isScrolled;
 
   if (!mounted) return null;
 
   const isProfilePage = pathname === "/client/profile" || pathname === "/worker/profile";
   const isChatRoute = /^\/(?:client|worker)\/messages(?:\/|$)/.test(pathname);
+  const isTabRoot = isTabRootRoute(pathname, role);
+  const focusMode = isFocusModeRoute(pathname);
+  const showCollapsingLargeTitle = isTabRoot && !isProfilePage && !isChatRoute;
   const isFullBleedPage =
     isProfilePage ||
     /^\/(client\/worker\/|client\/messages(\/|$)|worker\/messages(\/|$)|contracts\/|client\/search(\/|$))/.test(pathname);
@@ -181,19 +172,42 @@ export default function AppShell({
             headerVisible ? "translate-y-0" : "-translate-y-full"
           )}
         >
-          {/* Mobile Top Navigation (< lg): Left: Logo | Center: Redesigned Bold Title | Right: NotificationBell */}
-          <div className="lg:hidden flex items-center justify-between h-10 px-3">
-            <div className="w-8 flex items-center justify-start shrink-0">
-              <DireSkillLogo variant="color" iconSize={26} href={`/${role}/dashboard`} showWordmark={false} />
+          {/* Mobile Top Navigation (< lg): Native Back or Logo | Collapsing Title | NotificationBell */}
+          <div className="lg:hidden flex items-center justify-between h-12 px-2.5">
+            <div className="w-11 flex items-center justify-start shrink-0">
+              {!isTabRoot && !isChatRoute ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    if (window.history.length > 1) {
+                      router.back();
+                    } else {
+                      router.push(`/${role}/dashboard`);
+                    }
+                  }}
+                  aria-label="Go back"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-muted/80 active:scale-95 transition cursor-pointer"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+              ) : (
+                <DireSkillLogo variant="color" iconSize={26} href={`/${role}/dashboard`} showWordmark={false} />
+              )}
             </div>
 
             <div className="flex-1 flex items-center justify-center min-w-0 px-2 text-center">
-              <h1 className="text-base sm:text-lg font-black text-foreground tracking-tight truncate">
+              <h1
+                className={cn(
+                  "text-base font-black text-foreground tracking-tight truncate transition-all duration-200",
+                  showCollapsingLargeTitle && !isScrolled ? "opacity-0 translate-y-1" : "opacity-100 translate-y-0",
+                )}
+              >
                 {pageTitle}
               </h1>
             </div>
 
-            <div className="w-8 flex items-center justify-end shrink-0">
+            <div className="w-11 flex items-center justify-end shrink-0">
               <NotificationBell role={role} />
             </div>
           </div>
@@ -283,21 +297,48 @@ export default function AppShell({
             isChatRoute && "min-h-0 overflow-hidden"
           )}
         >
+          {showCollapsingLargeTitle && (
+            <div
+              className={cn(
+                "lg:hidden px-4 pt-2 pb-1 transition-all duration-200 origin-top",
+                isScrolled ? "opacity-0 -translate-y-2 pointer-events-none h-0 overflow-hidden py-0" : "opacity-100 translate-y-0",
+              )}
+            >
+              <p className="text-2xl font-black tracking-tight text-foreground leading-tight">
+                {pageTitle}
+              </p>
+            </div>
+          )}
+
           {isFullBleedPage ? (
             <div
               className={cn(
                 "w-full flex-1 flex flex-col",
-                isChatRoute ? "min-h-0 pb-0" : "pb-20 sm:pb-24 lg:pb-0"
+                isChatRoute || focusMode ? "min-h-0 pb-0" : "pb-24 sm:pb-24 lg:pb-0"
               )}
             >
               {children}
             </div>
           ) : (
-            <div className="w-full max-w-[1600px] mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 xl:px-10 pt-1.5 pb-20 sm:pb-24 lg:py-8">
+            <div
+              className={cn(
+                "w-full max-w-[1600px] mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 xl:px-10 pt-1.5 lg:py-8",
+                focusMode ? "pb-8" : "pb-24 sm:pb-24",
+              )}
+            >
               {children}
             </div>
           )}
         </main>
+
+        {/* ── Edge Swipe-Back Gesture on Nested Stacks ── */}
+        <EdgeSwipeBack enabled={!isTabRoot && !isChatRoute} fallbackHref={`/${role}/dashboard`} />
+
+        {/* ── Expanding Quick-Action Menu above Bottom Nav ── */}
+        <ExpandingActionMenu
+          role={role}
+          visible={!focusMode && !isChatRoute && pathname !== "/client/search"}
+        />
 
         {/* ── Mobile Bottom Nav ── */}
         <MobileNav role={role} />
