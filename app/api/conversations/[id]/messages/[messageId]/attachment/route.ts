@@ -12,16 +12,54 @@ export async function GET(
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id, messageId } = await params;
-  const rows = await sql`
-    SELECT m.image_url, m.media_type
-    FROM messages m
-    JOIN conversations c ON c.id = m.conversation_id
-    WHERE m.id = ${messageId}
-      AND m.conversation_id = ${id}
-      AND (c.client_id = ${session.user.id} OR c.worker_id = ${session.user.id})
-      AND m.image_url IS NOT NULL
-    LIMIT 1
-  `;
+  const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+  if (!isUuid(messageId)) {
+    return NextResponse.json({ error: "Attachment not found" }, { status: 404 });
+  }
+  let rows: any[] = [];
+  if (id.startsWith("dispute-")) {
+    const disputeId = id.slice("dispute-".length);
+    if (!isUuid(disputeId)) return NextResponse.json({ error: "Attachment not found" }, { status: 404 });
+    rows = await sql`
+      SELECT dcm.attachment_url AS image_url, dcm.media_type
+      FROM dispute_chat_messages dcm
+      JOIN disputes d ON d.id = dcm.dispute_id
+      WHERE dcm.id = ${messageId}
+        AND dcm.dispute_id = ${disputeId}
+        AND (
+          (dcm.party_role = 'client' AND d.client_id = ${session.user.id})
+          OR (dcm.party_role = 'worker' AND d.worker_id = ${session.user.id})
+        )
+        AND dcm.attachment_url IS NOT NULL
+      LIMIT 1
+    `;
+  } else if (id.startsWith("adminchat-")) {
+    const threadId = id.slice("adminchat-".length);
+    if (!isUuid(threadId)) return NextResponse.json({ error: "Attachment not found" }, { status: 404 });
+    rows = await sql`
+      SELECT aum.attachment_url AS image_url, aum.media_type
+      FROM admin_user_messages aum
+      JOIN admin_user_threads t ON t.id = aum.thread_id
+      WHERE aum.id = ${messageId}
+        AND aum.thread_id = ${threadId}
+        AND t.user_id = ${session.user.id}
+        AND t.admin_role != 'super_admin'
+        AND aum.attachment_url IS NOT NULL
+      LIMIT 1
+    `;
+  } else {
+    if (!isUuid(id)) return NextResponse.json({ error: "Attachment not found" }, { status: 404 });
+    rows = await sql`
+      SELECT m.image_url, m.media_type
+      FROM messages m
+      JOIN conversations c ON c.id = m.conversation_id
+      WHERE m.id = ${messageId}
+        AND m.conversation_id = ${id}
+        AND (c.client_id = ${session.user.id} OR c.worker_id = ${session.user.id})
+        AND m.image_url IS NOT NULL
+      LIMIT 1
+    `;
+  }
   if (!rows[0]) return NextResponse.json({ error: "Attachment not found" }, { status: 404 });
 
   const upstream = await fetchStoredUpload(rows[0].image_url, req.headers.get("range"));

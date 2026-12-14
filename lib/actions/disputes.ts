@@ -410,8 +410,36 @@ export async function createDispute(data: {
     });
     await insertEvidenceRecords(dispute, actorId, actorRole, evidence);
     await Promise.all([
-      notifyUser(job.client_id, "Dispute opened", "A dispute has been opened for your job.", `/client/disputes/${dispute.id}`),
-      notifyUser(job.worker_id, "Dispute opened", "A dispute has been opened for your job.", `/worker/disputes/${dispute.id}`),
+      sql`
+        INSERT INTO dispute_chat_messages (
+          dispute_id, party_role, sender_type, sender_name, body, is_read_by_party, is_read_by_admin
+        )
+        VALUES
+          (
+            ${dispute.id},
+            'client',
+            'admin',
+            'DireSkill Dispute Admin',
+            ${actorRole === "client"
+              ? `Case opened for "${job.job_title}" ("${title}"). Use this private DireSkill Dispute Admin chat to speak directly with our mediation team or upload photos, videos, or documents as evidence. The worker cannot see messages in this thread.`
+              : `Notice: A formal dispute ("${title}") was opened for "${job.job_title}". Use this private DireSkill Dispute Admin chat to share your side or attach photo, video, or PDF evidence with our mediation team. The worker cannot see messages in this thread.`},
+            ${actorRole === "client"},
+            true
+          ),
+          (
+            ${dispute.id},
+            'worker',
+            'admin',
+            'DireSkill Dispute Admin',
+            ${actorRole === "worker"
+              ? `Case opened for "${job.job_title}" ("${title}"). Use this private DireSkill Dispute Admin chat to speak directly with our mediation team or upload photos, videos, or documents as evidence. The client cannot see messages in this thread.`
+              : `Notice: A formal dispute ("${title}") was opened for "${job.job_title}". Use this private DireSkill Dispute Admin chat to share your side or attach photo, video, or PDF evidence with our mediation team. The client cannot see messages in this thread.`},
+            ${actorRole === "worker"},
+            true
+          )
+      `,
+      notifyUser(job.client_id, "Dispute opened", "A dispute has been opened for your job.", `/client/messages/dispute-${dispute.id}`),
+      notifyUser(job.worker_id, "Dispute opened", "A dispute has been opened for your job.", `/worker/messages/dispute-${dispute.id}`),
     ]);
 
     await recordChatMilestone({
@@ -881,7 +909,22 @@ export async function requestDisputeResponse(disputeId: string, target: "client"
       dueAt: dueAt || null,
     },
   });
-  await notifyUser(target === "client" ? dispute.client_id : dispute.worker_id, "Dispute response requested", text, `/${target}/disputes/${disputeId}`);
+  await sql`
+    INSERT INTO dispute_chat_messages (
+      dispute_id, party_role, sender_type, sender_admin_id, sender_name, body, is_read_by_party, is_read_by_admin
+    )
+    VALUES (
+      ${disputeId},
+      ${target},
+      'admin',
+      ${admin.id},
+      ${admin.fullName || "DireSkill Dispute Admin"},
+      ${dueAt ? `Evidence / Clarification Request (Due ${new Date(dueAt).toLocaleDateString()}):\n${text}` : `Evidence / Clarification Request:\n${text}`},
+      false,
+      true
+    )
+  `;
+  await notifyUser(target === "client" ? dispute.client_id : dispute.worker_id, "Dispute response requested", text, `/${target}/messages/dispute-${disputeId}`);
   revalidatePath("/admin/disputes");
   revalidatePath(`/admin/disputes/${disputeId}`);
   revalidatePath(`/client/disputes/${disputeId}`);
@@ -890,6 +933,8 @@ export async function requestDisputeResponse(disputeId: string, target: "client"
   revalidatePath("/worker/dashboard");
   revalidatePath("/client/messages");
   revalidatePath("/worker/messages");
+  revalidatePath(`/client/messages/dispute-${disputeId}`);
+  revalidatePath(`/worker/messages/dispute-${disputeId}`);
   return { success: true, status: 200 };
 }
 
@@ -1075,9 +1120,21 @@ export async function resolveDispute(disputeId: string, decision: ResolutionDeci
   if (nextStatus !== "escalated" && Number(result[0]?.transitioned_count || 0) === 0) {
     return { success: false, status: 409, error: "Related job was not in disputed state. Reload and review before resolving." };
   }
+  const rulingChatBody =
+    nextStatus === "escalated"
+      ? `Case Update: This dispute has been escalated to specialist review.\n\nReason: ${text}`
+      : `Final Mediation Ruling (${decision.replaceAll("_", " ")}): Work unfrozen (${outcomeResult.outcome.replaceAll("_", " ")}). Job status updated to ${String(nextJobStatus || "active").replaceAll("_", " ")}.\n\nDecision Summary: ${text}\n\nThis dispute thread is now closed and archived as read-only.`;
   await Promise.all([
-    notifyUser(dispute.client_id, "Dispute updated", "A decision was recorded for your dispute.", `/client/disputes/${disputeId}`),
-    notifyUser(dispute.worker_id, "Dispute updated", "A decision was recorded for your dispute.", `/worker/disputes/${disputeId}`),
+    sql`
+      INSERT INTO dispute_chat_messages (
+        dispute_id, party_role, sender_type, sender_admin_id, sender_name, body, is_read_by_party, is_read_by_admin
+      )
+      VALUES
+        (${disputeId}, 'client', 'admin', ${admin.id}, ${admin.fullName || "DireSkill Dispute Admin"}, ${rulingChatBody}, false, true),
+        (${disputeId}, 'worker', 'admin', ${admin.id}, ${admin.fullName || "DireSkill Dispute Admin"}, ${rulingChatBody}, false, true)
+    `,
+    notifyUser(dispute.client_id, "Dispute updated", "A decision was recorded for your dispute.", `/client/messages/dispute-${disputeId}`),
+    notifyUser(dispute.worker_id, "Dispute updated", "A decision was recorded for your dispute.", `/worker/messages/dispute-${disputeId}`),
   ]);
   await recordChatMilestone({
     clientId: dispute.client_id,
@@ -1111,6 +1168,8 @@ export async function resolveDispute(disputeId: string, decision: ResolutionDeci
   revalidatePath("/client/payments");
   revalidatePath("/client/messages");
   revalidatePath("/worker/messages");
+  revalidatePath(`/client/messages/dispute-${disputeId}`);
+  revalidatePath(`/worker/messages/dispute-${disputeId}`);
   if (dispute.contract_id) {
     revalidatePath(`/contracts/${dispute.contract_id}`);
     revalidatePath(`/client/contracts/${dispute.contract_id}`);

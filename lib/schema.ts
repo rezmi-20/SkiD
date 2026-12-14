@@ -558,6 +558,63 @@ export const disputeAdminNotes = pgTable("dispute_admin_notes", {
   index("dispute_notes_dispute_idx").on(table.disputeId, table.createdAt),
 ]);
 
+export const disputeChatMessages = pgTable("dispute_chat_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  disputeId: uuid("dispute_id").notNull().references(() => disputes.id, { onDelete: "cascade" }),
+  partyRole: varchar("party_role", { length: 20 }).notNull(),
+  senderType: varchar("sender_type", { length: 20 }).notNull(),
+  senderUserId: uuid("sender_user_id").references(() => users.id),
+  senderAdminId: uuid("sender_admin_id").references(() => adminEmployees.id),
+  senderName: text("sender_name"),
+  body: text("body"),
+  attachmentUrl: text("attachment_url"),
+  attachmentName: varchar("attachment_name", { length: 255 }),
+  attachmentMimeType: varchar("attachment_mime_type", { length: 100 }),
+  attachmentSize: integer("attachment_size"),
+  mediaType: varchar("media_type", { length: 20 }),
+  evidenceId: uuid("evidence_id").references(() => disputeEvidence.id),
+  isReadByParty: boolean("is_read_by_party").notNull().default(false),
+  isReadByAdmin: boolean("is_read_by_admin").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  index("dispute_chat_messages_idx").on(table.disputeId, table.partyRole, table.createdAt),
+]);
+
+export const adminUserThreads = pgTable("admin_user_threads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  adminRole: varchar("admin_role", { length: 50 }).notNull(),
+  assignedAdminId: uuid("assigned_admin_id").references(() => adminEmployees.id),
+  subject: varchar("subject", { length: 255 }),
+  status: varchar("status", { length: 30 }).notNull().default("open"),
+  createdByAdminId: uuid("created_by_admin_id").references(() => adminEmployees.id),
+  lastMessageAt: timestamp("last_message_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("admin_user_threads_user_role_uidx").on(table.userId, table.adminRole),
+  index("admin_user_threads_role_last_idx").on(table.adminRole, table.lastMessageAt),
+]);
+
+export const adminUserMessages = pgTable("admin_user_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  threadId: uuid("thread_id").notNull().references(() => adminUserThreads.id, { onDelete: "cascade" }),
+  senderType: varchar("sender_type", { length: 20 }).notNull(),
+  senderUserId: uuid("sender_user_id").references(() => users.id),
+  senderAdminId: uuid("sender_admin_id").references(() => adminEmployees.id),
+  senderName: text("sender_name"),
+  body: text("body"),
+  attachmentUrl: text("attachment_url"),
+  attachmentName: varchar("attachment_name", { length: 255 }),
+  attachmentMimeType: varchar("attachment_mime_type", { length: 100 }),
+  attachmentSize: integer("attachment_size"),
+  mediaType: varchar("media_type", { length: 20 }),
+  isReadByUser: boolean("is_read_by_user").notNull().default(false),
+  isReadByAdmin: boolean("is_read_by_admin").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  index("admin_user_messages_thread_idx").on(table.threadId, table.createdAt),
+]);
+
 export const disputeFinancialActions = pgTable("dispute_financial_actions", {
   id: uuid("id").primaryKey().defaultRandom(),
   disputeId: uuid("dispute_id").notNull().references(() => disputes.id, { onDelete: "cascade" }),

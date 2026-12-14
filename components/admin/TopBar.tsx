@@ -69,6 +69,7 @@ interface SearchResultItem {
   actionId?: "new_note" | "profile";
   requiredPermission?: AdminPermission;
   superAdminOnly?: boolean;
+  excludeSuperAdmin?: boolean;
   keywords: string[];
 }
 
@@ -83,6 +84,7 @@ const SEARCH_DATABASE: SearchResultItem[] = [
   { id: "contracts", title: "Contracts Oversight Registry", category: "Operations & Reviews", href: "/admin/contracts", requiredPermission: "reports.read", keywords: ["cont", "contract", "agreement", "signature", "csv", "pdf"] },
   { id: "jobs", title: "Marketplace Jobs Oversight", category: "Operations & Reviews", href: "/admin/jobs", requiredPermission: "reports.read", keywords: ["job", "gig", "task", "post", "listing"] },
   { id: "disputes", title: "Disputes & Escalated Cases", category: "Operations & Reviews", href: "/admin/disputes", requiredPermission: "disputes.read", keywords: ["disp", "dispute", "escalated", "claim", "mediation"] },
+  { id: "messages", title: "Direct User Messages Desk", category: "Operations & Reviews", href: "/admin/messages", excludeSuperAdmin: true, keywords: ["chat", "message", "messages", "inbox", "user"] },
   { id: "support", title: "User Support Tickets", category: "Operations & Reviews", href: "/admin/support", requiredPermission: "support.read", keywords: ["supp", "support", "ticket", "help", "escalation"] },
   { id: "payments", title: "Payment Cases & Logs", category: "Operations & Reviews", href: "/admin/payments", requiredPermission: "payment_cases.read", keywords: ["pay", "payment", "chapa", "cbe", "telebirr"] },
   { id: "appeals", title: "Appeals & Escalated Governance Queue", category: "Governance & Settings", href: "/admin/appeals", requiredPermission: "appeals.read", superAdminOnly: true, keywords: ["appe", "appeal", "escalated", "overturn"] },
@@ -173,6 +175,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
 
   const allowedItems = SEARCH_DATABASE.filter((item) => {
     if (item.superAdminOnly && adminRole !== "super_admin") return false;
+    if (item.excludeSuperAdmin && adminRole === "super_admin") return false;
     if (item.requiredPermission && !permissions.includes(item.requiredPermission)) return false;
     return true;
   });
@@ -229,6 +232,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
     if (pathname.includes("/admin/contracts")) return { title: t("admin.sidebar.contracts"), category: "Contracts Registry" };
     if (pathname.includes("/admin/payments")) return { title: t("admin.sidebar.payments"), category: "Escrow & Settlements" };
     if (pathname.includes("/admin/disputes")) return { title: t("admin.sidebar.disputes"), category: "Dispute Adjudication" };
+    if (pathname.includes("/admin/messages")) return { title: "User Messages", category: "Direct User Communication" };
     if (pathname.includes("/admin/community")) return { title: t("admin.sidebar.community"), category: "Community Operations" };
     if (pathname.includes("/admin/reviews")) return { title: "Reviews & Ratings", category: "Reputation Moderation" };
     if (pathname.includes("/admin/support")) return { title: t("admin.sidebar.support"), category: "User Support" };

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { getAdminPrincipal } from "@/lib/admin-authorization";
+import { isChatEnabledAdminRole } from "@/lib/admin-chat";
 import { sql } from "@/lib/db";
 import { detectFileType } from "@/lib/file-signatures";
 import { isAuthenticatedCloudinaryUrl } from "@/lib/cloudinary-private";
@@ -19,11 +21,16 @@ function uploadError(message: string, status: number) {
 export async function POST(req: NextRequest) {
   try {
     const session = await auth();
-    if (!session?.user?.id) return uploadError("Unauthorized", 401);
-    if (!session.user.emailVerified) return uploadError("Verify your email before uploading attachments.", 403);
-    if (session.user.role !== "client" && session.user.role !== "worker") return uploadError("This account cannot upload private attachments.", 403);
-    const account = await sql`SELECT is_suspended FROM users WHERE id = ${session.user.id} LIMIT 1`;
-    if (!account[0] || account[0].is_suspended) return uploadError("This account cannot upload attachments.", 403);
+    if (session?.user?.id) {
+      if (!session.user.emailVerified) return uploadError("Verify your email before uploading attachments.", 403);
+      if (session.user.role !== "client" && session.user.role !== "worker") return uploadError("This account cannot upload private attachments.", 403);
+      const account = await sql`SELECT is_suspended FROM users WHERE id = ${session.user.id} LIMIT 1`;
+      if (!account[0] || account[0].is_suspended) return uploadError("This account cannot upload attachments.", 403);
+    } else {
+      const admin = await getAdminPrincipal();
+      if (!admin) return uploadError("Unauthorized", 401);
+      if (!isChatEnabledAdminRole(admin.role)) return uploadError("Your admin role cannot send chat attachments.", 403);
+    }
 
     const form = await req.formData();
     const file = form.get("file");

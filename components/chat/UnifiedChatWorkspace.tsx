@@ -37,6 +37,13 @@ import { shareJobMeetingLocation, revokeJobMeetingLocation } from "@/lib/actions
 
 interface Conversation {
   id: string;
+  thread_kind?: "direct" | "dispute_admin" | "admin_direct";
+  dispute_id?: string;
+  dispute_status?: string;
+  job_title?: string;
+  admin_role?: string;
+  admin_thread_status?: string;
+  admin_subject?: string;
   other_user_id: string;
   other_name: string;
   other_avatar: string | null;
@@ -54,6 +61,26 @@ interface Conversation {
   last_media_type?: string | null;
   last_at: string | null;
   unread?: number;
+}
+
+interface DisputeChatContext {
+  disputeId: string;
+  title: string;
+  jobTitle: string;
+  status: string;
+  isTerminal: boolean;
+  partyRole: "client" | "worker";
+  contractId: string | null;
+}
+
+interface AdminThreadChatContext {
+  threadId: string;
+  adminRole: string;
+  adminLabel: string;
+  teamBadge: string;
+  subject: string | null;
+  status: string;
+  isClosed: boolean;
 }
 
 interface Message {
@@ -153,6 +180,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
   const [otherWorkerProfile, setOtherWorkerProfile] = useState<WorkerProfile | null>(null);
   const [loadingOtherProfile, setLoadingOtherProfile] = useState(false);
   const [jobContext, setJobContext] = useState<ChatJobContext | null>(null);
+  const [disputeContext, setDisputeContext] = useState<DisputeChatContext | null>(null);
+  const [adminThreadContext, setAdminThreadContext] = useState<AdminThreadChatContext | null>(null);
   const [sharingLocation, setSharingLocation] = useState(false);
   const [locationFeedback, setLocationFeedback] = useState<string | null>(null);
 
@@ -182,8 +211,15 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
   const [searchQuery, setSearchQuery] = useState("");
   const [showRightPane, setShowRightPane] = useState(false);
 
-  // Proactive contact info filter check
-  const contentFilter = text.trim() ? filterContactInfo(text) : { blocked: false };
+  const isAdminChatThread = Boolean(
+    conversationId?.startsWith("dispute-") ||
+      conversationId?.startsWith("adminchat-") ||
+      currentConv?.thread_kind === "dispute_admin" ||
+      currentConv?.thread_kind === "admin_direct"
+  );
+
+  // Proactive contact info filter check (peer chats only; users can freely communicate details to DireSkill Admins)
+  const contentFilter = !isAdminChatThread && text.trim() ? filterContactInfo(text) : { blocked: false };
   const isBlocked = contentFilter.blocked;
   const blockedReason = contentFilter.reason;
 
@@ -245,6 +281,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       const data = await res.json();
       const newMessages: Message[] = data.messages || [];
       setJobContext(data.jobContext ?? null);
+      setDisputeContext(data.disputeContext ?? null);
+      setAdminThreadContext(data.adminThreadContext ?? null);
 
       setMessages((prev) => {
         const prevIds = new Set(prev.map((m) => m.id));
@@ -294,6 +332,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       setCurrentConv(null);
       setOtherWorkerProfile(null);
       setJobContext(null);
+      setDisputeContext(null);
+      setAdminThreadContext(null);
       initialMountRef.current = false;
     }
 
@@ -304,7 +344,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
 
   // Fetch participant's worker profile if they are a worker (Pane 3)
   useEffect(() => {
-    if (!currentConv) {
+    if (!currentConv || isAdminChatThread || currentConv.other_role === "admin") {
       setOtherWorkerProfile(null);
       return;
     }
@@ -324,7 +364,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     } else {
       setOtherWorkerProfile(null);
     }
-  }, [currentConv, role]);
+  }, [currentConv, role, isAdminChatThread]);
 
   // Scroll to bottom
   useEffect(() => {
@@ -546,7 +586,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
     const pendingBody = text.trim();
     if (!pendingBody && !mediaFile) return;
 
-    if (pendingBody) {
+    if (pendingBody && !isAdminChatThread) {
       const check = filterContactInfo(pendingBody);
       if (check.blocked) {
         setError(check.reason || t("chat.errProhibitedLinks"));
@@ -618,6 +658,9 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
         body?: string;
         imageUrl?: string;
         mediaType?: "image" | "video" | "audio" | "file";
+        fileName?: string;
+        mimeType?: string;
+        fileSize?: number;
       } = {};
       if (finalBody) {
         payload.body = finalBody;
@@ -625,6 +668,11 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       if (uploadedUrl) {
         payload.imageUrl = uploadedUrl;
         payload.mediaType = finalMediaType;
+        if (mediaFile) {
+          payload.fileName = mediaFile.name;
+          if (mediaFile.type) payload.mimeType = mediaFile.type;
+          if (mediaFile.size > 0) payload.fileSize = mediaFile.size;
+        }
       }
 
       const res = await fetch(`/api/conversations/${conversationId}/messages`, {
@@ -896,8 +944,18 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 >
                   {/* Big Circular Avatar with Online Dot */}
                   <div className="relative shrink-0">
-                    <div className="w-12 h-12 rounded-full overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
-                      {conv.other_avatar ? (
+                    <div
+                      className={`w-12 h-12 rounded-full overflow-hidden border shadow-xs ${
+                        conv.other_role === "admin"
+                          ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                          : "border-border-button-default bg-background-primary-default"
+                      }`}
+                    >
+                      {conv.other_role === "admin" ? (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <RiShieldCheckFill className="w-6 h-6" />
+                        </div>
+                      ) : conv.other_avatar ? (
                         <img src={conv.other_avatar} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-xs font-black text-text-primary">
@@ -983,8 +1041,18 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                   className="flex items-center gap-3 min-w-0 cursor-pointer group"
                 >
                   <div className="relative shrink-0">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-border-button-default bg-background-primary-default">
-                      {currentConv?.other_avatar ? (
+                    <div
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border ${
+                        currentConv?.other_role === "admin" || isAdminChatThread
+                          ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                          : "border-border-button-default bg-background-primary-default"
+                      }`}
+                    >
+                      {currentConv?.other_role === "admin" || isAdminChatThread ? (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <RiShieldCheckFill className="w-5 h-5" />
+                        </div>
+                      ) : currentConv?.other_avatar ? (
                         <img src={currentConv.other_avatar} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center font-bold text-xs text-text-primary">
@@ -1045,6 +1113,48 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 </button>
               </div>
             </div>
+
+            {/* ── Official DireSkill Dispute Admin Context Bar ── */}
+            {disputeContext && (
+              <div className="border-b border-amber-500/30 bg-amber-500/10 px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <RiShieldCheckFill className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-text-primary truncate max-w-[220px] sm:max-w-[340px]">
+                      Private Mediation: {disputeContext.jobTitle}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-background-primary-default border border-border-button-default text-text-secondary">
+                      {disputeContext.status.replace(/_/g, " ")}
+                    </span>
+                    <span className="text-[11px] text-text-secondary hidden sm:inline">
+                      Attachments uploaded here are recorded directly as case evidence.
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href={`/${role}/disputes/${disputeContext.disputeId}`}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-background-primary-default border border-border-button-default text-text-primary hover:bg-background-secondary-default text-[11px] font-bold transition shrink-0"
+                >
+                  Open Case File
+                </Link>
+              </div>
+            )}
+
+            {/* ── Official DireSkill Department Admin Context Bar ── */}
+            {adminThreadContext && !disputeContext && (
+              <div className="border-b border-sky-500/30 bg-sky-500/10 px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <RiShieldCheckFill className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                  <span className="text-xs font-bold text-text-primary truncate">
+                    {adminThreadContext.teamBadge}
+                    {adminThreadContext.subject ? ` • ${adminThreadContext.subject}` : ""}
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-background-primary-default border border-border-button-default text-text-secondary">
+                  {adminThreadContext.status}
+                </span>
+              </div>
+            )}
 
             {/* ── Compact Active Job Context & Pre-Signing Location Sharing Bar ── */}
             {jobContext && (
@@ -1548,7 +1658,13 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                 </AnimatePresence>
 
                 {/* Main Input Row matching Image 2 */}
-                {isRecording ? (
+                {disputeContext?.isTerminal || adminThreadContext?.isClosed ? (
+                  <div className="rounded-full bg-background-primary-default border border-border-button-default px-4 py-3 text-center text-xs font-semibold text-text-secondary">
+                    {disputeContext?.isTerminal
+                      ? "This dispute has been resolved and archived as read-only."
+                      : "This administration conversation has been closed."}
+                  </div>
+                ) : isRecording ? (
                   <div className="flex items-center justify-between gap-3 bg-background-secondary-default border border-rose-500/40 rounded-full px-4 py-2 w-full animate-in fade-in">
                     <div className="flex items-center gap-2.5">
                       <span className="size-3 rounded-full bg-rose-500 animate-ping" />

@@ -25,7 +25,9 @@ import {
   Plus,
 } from "lucide-react";
 
-type LeftStudioTab = "case" | "evidence" | "responses" | "timeline";
+import { AdminDisputeChatPanel } from "@/components/admin/AdminDisputeChatPanel";
+
+type LeftStudioTab = "case" | "evidence" | "chats" | "responses" | "timeline";
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
@@ -118,7 +120,8 @@ export default function AdminDisputeCaseTabs({
   const leftTabs = [
     { id: "case", label: t("admin.disputesDetail.tab.overview"), icon: Scale },
     { id: "evidence", label: `${t("admin.disputesDetail.tab.evidence")} (${evidence.length})`, icon: Paperclip },
-    { id: "responses", label: `${t("admin.disputesDetail.tab.messages")} (${responses.length})`, icon: MessageSquare },
+    { id: "chats", label: "Private Chats", icon: MessageSquare },
+    { id: "responses", label: `Requests (${responses.length})`, icon: MessageSquare },
     { id: "timeline", label: `Timeline & Notes (${events.length + notes.length})`, icon: History },
   ] as const;
 
@@ -423,6 +426,17 @@ export default function AdminDisputeCaseTabs({
               )}
             </div>
           </div>
+        )}
+
+        {/* TAB: Isolated Private Chats (Client | Worker) */}
+        {activeTab === "chats" && (
+          <AdminDisputeChatPanel
+            disputeId={disputeId}
+            clientName={dispute.client_name}
+            workerName={dispute.worker_name}
+            isTerminal={isTerminal}
+            canOperate={canOperate}
+          />
         )}
 
         {/* TAB 4: Audit Timeline & Notes */}

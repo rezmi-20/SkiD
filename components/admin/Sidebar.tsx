@@ -14,7 +14,7 @@ import {
   FileText, DollarSign, Scale, Megaphone,
   BarChart2, Gavel, ChevronLeft, ChevronRight, ChevronDown, LogOut, Crown,
   LifeBuoy, ClipboardList, AlertTriangle, FileCheck, Sun, Moon,
-  Settings, FolderKanban, Star, X
+  Settings, FolderKanban, Star, X, MessageSquare
 } from "lucide-react";
 import type { AdminPermission, AdminRole } from "@/lib/admin-authorization";
 
@@ -65,6 +65,13 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
           label: t("admin.sidebar.dashboard" as any) || "Dashboard",
           visible: true,
           dotColor: "bg-blue-500",
+        },
+        {
+          href: "/admin/messages",
+          icon: <MessageSquare className="w-4 h-4" />,
+          label: "User Messages",
+          visible: !isSuperAdmin,
+          dotColor: "bg-sky-500",
         },
       ],
     },

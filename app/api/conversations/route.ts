@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { z } from "zod";
+import { getAdminChatDisplayName, getAdminChatTeamBadge } from "@/lib/admin-chat";
 
 const conversationSchema = z.object({ workerId: z.string().uuid() }).strict();
 
@@ -64,7 +65,134 @@ export async function GET() {
       ORDER BY last_at DESC NULLS LAST
     `;
 
-    return NextResponse.json({ conversations });
+    const [disputeRows, adminThreadRows] = await Promise.all([
+      sql`
+        SELECT
+          d.id,
+          d.title,
+          d.status,
+          d.created_at,
+          d.updated_at,
+          j.title AS job_title,
+          last_msg.body AS last_body,
+          last_msg.attachment_url AS last_attachment_url,
+          last_msg.media_type AS last_media_type,
+          last_msg.id AS last_message_id,
+          COALESCE(last_msg.created_at, d.updated_at, d.created_at) AS last_at,
+          (
+            SELECT COUNT(*)::int
+            FROM dispute_chat_messages dcm_u
+            WHERE dcm_u.dispute_id = d.id
+              AND dcm_u.party_role = CASE WHEN d.client_id = ${userId} THEN 'client' ELSE 'worker' END
+              AND dcm_u.sender_type = 'admin'
+              AND dcm_u.is_read_by_party = FALSE
+          ) AS unread
+        FROM disputes d
+        JOIN jobs j ON j.id = d.job_id
+        LEFT JOIN LATERAL (
+          SELECT dcm.id, dcm.body, dcm.attachment_url, dcm.media_type, dcm.created_at
+          FROM dispute_chat_messages dcm
+          WHERE dcm.dispute_id = d.id
+            AND dcm.party_role = CASE WHEN d.client_id = ${userId} THEN 'client' ELSE 'worker' END
+          ORDER BY dcm.created_at DESC
+          LIMIT 1
+        ) last_msg ON true
+        WHERE d.client_id = ${userId} OR d.worker_id = ${userId}
+      `,
+      sql`
+        SELECT
+          t.id,
+          t.admin_role,
+          t.subject,
+          t.status,
+          t.created_at,
+          t.last_message_at,
+          last_msg.id AS last_message_id,
+          last_msg.body AS last_body,
+          last_msg.attachment_url AS last_attachment_url,
+          last_msg.media_type AS last_media_type,
+          COALESCE(last_msg.created_at, t.last_message_at, t.created_at) AS last_at,
+          (
+            SELECT COUNT(*)::int
+            FROM admin_user_messages aum_u
+            WHERE aum_u.thread_id = t.id
+              AND aum_u.sender_type = 'admin'
+              AND aum_u.is_read_by_user = FALSE
+          ) AS unread
+        FROM admin_user_threads t
+        LEFT JOIN LATERAL (
+          SELECT aum.id, aum.body, aum.attachment_url, aum.media_type, aum.created_at
+          FROM admin_user_messages aum
+          WHERE aum.thread_id = t.id
+          ORDER BY aum.created_at DESC
+          LIMIT 1
+        ) last_msg ON true
+        WHERE t.user_id = ${userId}
+          AND t.admin_role != 'super_admin'
+      `,
+    ]);
+
+    const disputeConversations = disputeRows.map((d: any) => ({
+      id: `dispute-${d.id}`,
+      thread_kind: "dispute_admin",
+      dispute_id: d.id,
+      dispute_status: d.status,
+      job_title: d.job_title,
+      created_at: d.created_at,
+      other_user_id: d.id,
+      other_role: "admin",
+      other_name: `DireSkill Dispute Admin (${d.job_title || d.title})`,
+      other_avatar: null,
+      is_verified: true,
+      other_skills: [],
+      other_bio: null,
+      other_hourly_rate: null,
+      other_district: "Confidential Dispute Mediation",
+      other_experience_years: null,
+      other_availability: "available",
+      last_body: d.last_body || `Dispute: ${d.title}`,
+      last_image:
+        d.last_attachment_url && d.last_message_id
+          ? `/api/conversations/dispute-${d.id}/messages/${d.last_message_id}/attachment`
+          : null,
+      last_media_type: d.last_media_type || null,
+      last_at: d.last_at || d.created_at,
+      unread: Number(d.unread || 0),
+    }));
+
+    const adminDirectConversations = adminThreadRows.map((t: any) => ({
+      id: `adminchat-${t.id}`,
+      thread_kind: "admin_direct",
+      admin_role: t.admin_role,
+      admin_thread_status: t.status,
+      admin_subject: t.subject,
+      created_at: t.created_at,
+      other_user_id: t.id,
+      other_role: "admin",
+      other_name: getAdminChatDisplayName(t.admin_role),
+      other_avatar: null,
+      is_verified: true,
+      other_skills: [],
+      other_bio: null,
+      other_hourly_rate: null,
+      other_district: getAdminChatTeamBadge(t.admin_role),
+      other_experience_years: null,
+      other_availability: "available",
+      last_body: t.last_body || t.subject || "Official DireSkill Administration Chat",
+      last_image:
+        t.last_attachment_url && t.last_message_id
+          ? `/api/conversations/adminchat-${t.id}/messages/${t.last_message_id}/attachment`
+          : null,
+      last_media_type: t.last_media_type || null,
+      last_at: t.last_at || t.created_at,
+      unread: Number(t.unread || 0),
+    }));
+
+    const allConversations = [...conversations, ...disputeConversations, ...adminDirectConversations].sort(
+      (a: any, b: any) => new Date(b.last_at || b.created_at).getTime() - new Date(a.last_at || a.created_at).getTime()
+    );
+
+    return NextResponse.json({ conversations: allConversations });
   } catch (err) {
     console.error("[CONVERSATIONS_GET]", err instanceof Error ? err.name : "UnknownError");
     return NextResponse.json({ error: "Unable to load conversations." }, { status: 500 });
