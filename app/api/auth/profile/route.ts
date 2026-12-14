@@ -130,13 +130,20 @@ export async function POST(req: NextRequest) {
       }
     }
     stage = "validate_registration_fields";
+    const rawCandidate = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    rollbackContext = {
+      rollbackOnFailure: Boolean(rawCandidate.rollbackOnFailure),
+      userId: typeof rawCandidate.neonUserId === "string" ? rawCandidate.neonUserId : "",
+      email: typeof rawCandidate.email === "string" ? rawCandidate.email.trim().toLowerCase() : "",
+    };
     const parsed = registerSchema.safeParse(body);
 
     if (!parsed.success) {
       console.error("[REGISTER_VALIDATION_ERROR]", parsed.error.flatten());
-      return NextResponse.json(
-        { error: "Invalid input", details: parsed.error.flatten() },
-        { status: 400 }
+      const firstIssue = parsed.error.issues[0]?.message || "Invalid input";
+      return failJson(
+        { error: firstIssue, details: parsed.error.flatten() },
+        400
       );
     }
 
@@ -322,8 +329,8 @@ export async function POST(req: NextRequest) {
       if (detectFileType(Buffer.from(await profilePhoto.arrayBuffer())) !== profilePhoto.type) {
         return failJson({ error: "Profile photo content does not match its declared format." }, 400);
       }
-      if (certificateFiles.length < 1 || certificateFiles.length > MAX_CERTIFICATES) {
-        return failJson({ error: "Upload between 1 and 5 learning certificates." }, 400);
+      if (certificateFiles.length > MAX_CERTIFICATES) {
+        return failJson({ error: "Upload up to 5 learning certificates." }, 400);
       }
       let certificatesSize = 0;
       for (const file of certificateFiles) {
@@ -436,8 +443,8 @@ export async function POST(req: NextRequest) {
       const sanitizedBio = bio ? sanitizeText(bio) : null;
       const sanitizedDistrict = district ? sanitizeText(district) : null;
 
-      if (!profilePhotoDataUrl || certificateDataUrls.length === 0) {
-        return failJson({ error: "Worker profile photo and learning certificates are required." }, 400);
+      if (!profilePhotoDataUrl) {
+        return failJson({ error: "Worker profile photo is required." }, 400);
       }
       const existingProfile = await sql`
         SELECT user_id, verification_status, is_verified, fin_fingerprint, fayda_doc_url
@@ -542,8 +549,13 @@ export async function POST(req: NextRequest) {
       await sql.transaction(workerTxQueries);
 
       if (faydaDocUrl) {
-        stage = "record_worker_verification_submission";
-        await recordVerificationSubmission("worker", userId, protectedWorkerDocument, protectedWorkerFin?.finLast4 ?? null);
+        const neonVerifiedRows = await sql`
+          SELECT "emailVerified" FROM neon_auth.user WHERE id = ${userId} LIMIT 1
+        `;
+        if (neonVerifiedRows[0]?.emailVerified) {
+          stage = "record_worker_verification_submission";
+          await recordVerificationSubmission("worker", userId, protectedWorkerDocument, protectedWorkerFin?.finLast4 ?? null);
+        }
       }
     } else {
       stage = "find_existing_client_profile";
@@ -658,7 +670,12 @@ export async function POST(req: NextRequest) {
         clientInsertQuery,
       ]);
 
-      if (protectedClientFin) {
+      const neonVerifiedRows = await sql`
+        SELECT "emailVerified" FROM neon_auth.user WHERE id = ${userId} LIMIT 1
+      `;
+      const isEmailVerifiedNow = Boolean(neonVerifiedRows[0]?.emailVerified);
+
+      if (protectedClientFin && isEmailVerifiedNow) {
         stage = "record_client_verification_submission";
         await recordVerificationSubmission("client", userId, submittedClientDocument, protectedClientFin.finLast4).catch((error) => {
           console.error("[REGISTER_VERIFICATION_SUBMISSION_ERROR]", getSafeRegistrationError(error, "record_client_verification_submission"));
@@ -678,14 +695,16 @@ export async function POST(req: NextRequest) {
           )
         `.catch((error: unknown) => console.error("[REGISTER_AUDIT_LOG_ERROR]", getSafeRegistrationError(error, "write_client_verification_audit")));
       }
-      stage = "create_client_notification";
-      await createNotification({
-        userId,
-        type: "identity_verification_required",
-        title: "Complete Fayda Verification",
-        body: "Complete Fayda identity verification before creating or signing legally binding contracts.",
-        linkHref: "/client/profile/settings?verify=1",
-      });
+      if (isEmailVerifiedNow) {
+        stage = "create_client_notification";
+        await createNotification({
+          userId,
+          type: "identity_verification_required",
+          title: "Complete Fayda Verification",
+          body: "Complete Fayda identity verification before creating or signing legally binding contracts.",
+          linkHref: "/client/profile/settings?verify=1",
+        });
+      }
     }
 
     return NextResponse.json(

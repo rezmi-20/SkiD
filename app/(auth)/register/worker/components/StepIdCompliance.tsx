@@ -84,8 +84,16 @@ export default function StepIdCompliance({
       {/* Certificates */}
       <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
         <div>
-          <h2 className="text-sm font-bold text-white">{t("auth.reg.certsTitle")} <span className="text-red-400">*</span></h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-white">{t("auth.reg.certsTitle")}</h2>
+            <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+              Optional
+            </span>
+          </div>
           <p className="mt-1 text-xs leading-5 text-zinc-400">{t("auth.reg.certsDesc")}</p>
+          <p className="mt-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] font-medium text-amber-300">
+            Adding a training certificate starts your profile at 5.0★. If skipped, you start at 3.5★ until clients leave reviews.
+          </p>
         </div>
         <label className="inline-flex cursor-pointer rounded-xl border border-dashed border-zinc-700 bg-zinc-900/60 px-4 py-2.5 text-xs font-bold text-zinc-200 hover:border-green-400/60 hover:text-white transition-all active:scale-95">
           {t("auth.reg.addCert")}

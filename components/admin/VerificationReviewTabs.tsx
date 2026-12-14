@@ -68,7 +68,7 @@ const PAGE_SIZE = 12;
 export function VerificationReviewTabs({ workers, clients, canOpenDetails, canReview }: Props) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<"workers" | "clients">("workers");
-  const [queue, setQueue] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [queue, setQueue] = useState<"pending" | "approved" | "rejected" | "not_started" | "all">("all");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -120,9 +120,10 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
 
   const matchesQueue = (status: string) => {
     if (queue === "all") return true;
-    if (queue === "pending") return status === "pending";
+    if (queue === "pending") return status === "pending" || status === "resubmission_requested";
     if (queue === "approved") return status === "approved";
     if (queue === "rejected") return status === "rejected" || status === "revoked" || status === "suspended";
+    if (queue === "not_started") return status === "not_started" || status === "incomplete";
     return false;
   };
 
@@ -170,8 +171,25 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
     [filteredClients, currentPage]
   );
 
-  const pendingWorkerCount = useMemo(() => workers.filter((w) => w.status === "pending").length, [workers]);
-  const pendingClientCount = useMemo(() => clients.filter((c) => c.status === "pending").length, [clients]);
+  const pendingWorkerCount = useMemo(
+    () => workers.filter((w) => w.status === "pending" || w.status === "resubmission_requested").length,
+    [workers]
+  );
+  const pendingClientCount = useMemo(
+    () => clients.filter((c) => c.status === "pending" || c.status === "resubmission_requested").length,
+    [clients]
+  );
+  const activeTabRows = tab === "workers" ? workers : clients;
+  const queueCounts = useMemo(
+    () => ({
+      all: activeTabRows.length,
+      pending: activeTabRows.filter((r) => r.status === "pending" || r.status === "resubmission_requested").length,
+      approved: activeTabRows.filter((r) => r.status === "approved").length,
+      rejected: activeTabRows.filter((r) => r.status === "rejected" || r.status === "revoked" || r.status === "suspended").length,
+      not_started: activeTabRows.filter((r) => r.status === "not_started" || r.status === "incomplete").length,
+    }),
+    [activeTabRows]
+  );
 
   // Aggregate metrics across workers and clients
   const pendingTotal = pendingWorkerCount + pendingClientCount;
@@ -333,23 +351,25 @@ export function VerificationReviewTabs({ workers, clients, canOpenDetails, canRe
           {/* Queue Filter Segmented Pills */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {[
-              { id: "all", label: "All Records" },
-              { id: "pending", label: "Pending" },
-              { id: "approved", label: "Approved" },
-              { id: "rejected", label: "Rejected" },
+              { id: "all", label: "All Records", count: queueCounts.all },
+              { id: "pending", label: "Pending", count: queueCounts.pending },
+              { id: "approved", label: "Approved", count: queueCounts.approved },
+              { id: "rejected", label: "Rejected", count: queueCounts.rejected },
+              { id: "not_started", label: "Not Verified", count: queueCounts.not_started },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setQueue(item.id as typeof queue)}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200",
+                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 cursor-pointer",
                   queue === item.id
                     ? "bg-accent text-accent-foreground font-semibold"
                     : "bg-secondary text-muted-foreground hover:text-foreground"
                 )}
               >
-                {item.label}
+                <span>{item.label}</span>
+                <span className="text-[10px] font-mono opacity-80">({item.count})</span>
               </button>
             ))}
           </div>

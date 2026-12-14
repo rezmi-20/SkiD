@@ -43,11 +43,13 @@ export default async function VerifyQueuePage() {
       reviewer.full_name AS reviewer_name
     FROM worker_profiles wp
     JOIN users u ON wp.user_id = u.id
+    LEFT JOIN neon_auth.user nu ON nu.id = u.id
     LEFT JOIN verification_attempts va
       ON va.account_user_id = wp.user_id
       AND va.account_type = 'worker'
       AND va.is_current = true
     LEFT JOIN admin_employees reviewer ON reviewer.id = va.decided_by
+    WHERE nu.id IS NULL OR nu."emailVerified" = true
     ORDER BY wp.created_at DESC
   `;
 
@@ -64,6 +66,7 @@ export default async function VerifyQueuePage() {
          THEN true
          ELSE false
        END AS has_document` : "false AS has_document"},
+       ${clientColumns.has("fayda_doc_url") ? "cp.fayda_doc_url," : "NULL AS fayda_doc_url,"}
        ${clientColumns.has("verified_at") ? "cp.verified_at" : "NULL AS verified_at"},
        COALESCE(cp.created_at, u.created_at) AS created_at,
        u.phone,
@@ -80,6 +83,7 @@ export default async function VerifyQueuePage() {
        ) AS has_approved_history,
        reviewer.full_name AS reviewer_name
      FROM users u
+     LEFT JOIN neon_auth.user nu ON nu.id = u.id
      LEFT JOIN client_profiles cp ON cp.user_id = u.id
      LEFT JOIN verification_attempts va
        ON va.account_user_id = u.id
@@ -87,6 +91,7 @@ export default async function VerifyQueuePage() {
        AND va.is_current = true
      LEFT JOIN admin_employees reviewer ON reviewer.id = va.decided_by
      WHERE u.role = 'client'
+       AND (nu.id IS NULL OR nu."emailVerified" = true)
      ORDER BY COALESCE(cp.created_at, u.created_at) DESC`,
     [],
   );

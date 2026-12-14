@@ -158,8 +158,8 @@ export default function WorkerCard({
               {/* Star Rating & Review count */}
               <div className="flex items-center gap-1 text-xs shrink-0 font-bold text-slate-900 dark:text-white">
                 <RiStarFill className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                <span>{worker.rating > 0 ? worker.rating.toFixed(1) : "5.0"}</span>
-                <span className="text-zinc-400 font-normal text-[11px]">({worker.reviews || 12})</span>
+                <span>{worker.rating > 0 ? worker.rating.toFixed(1) : "3.5"}</span>
+                <span className="text-zinc-400 font-normal text-[11px]">({worker.reviews > 0 ? worker.reviews : "New"})</span>
               </div>
             </div>
 
@@ -304,7 +304,7 @@ export default function WorkerCard({
 
         <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
           <RiStarFill className="w-3 h-3 fill-amber-500" />
-          <span>{worker.rating > 0 ? worker.rating.toFixed(1) : "5.0"}</span>
+          <span>{worker.rating > 0 ? worker.rating.toFixed(1) : "3.5"}</span>
         </div>
       </div>
     </motion.div>

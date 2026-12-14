@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
+import { purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
 import { validateFin } from "@/lib/fin-protection";
 
 const preflightSchema = z.object({
@@ -44,6 +44,13 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "FIN must be exactly 12 digits." }, { status: 400 });
       }
     }
+
+    // Purge any abandoned unverified signup (where OTP was never verified and no
+    // immutable business/KYC events exist) so registration behaves atomically.
+    await purgeUnverifiedSignupByEmailOrPhone({
+      email: normalizedEmail,
+      phone: normalizedPhone,
+    });
 
     const existingEmailUsers = await sql`
       SELECT id

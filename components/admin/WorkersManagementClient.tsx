@@ -318,12 +318,32 @@ export function WorkersManagementClient({
           )}
         </div>
 
-        {/* Skill / Trade Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {/* Skill / Trade Category & Status Pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "all", label: t("admin.clients.filter.all"), count: counts.all },
+            { id: "approved", label: t("admin.clients.filter.approved"), count: counts.approved },
+            { id: "pending", label: t("admin.clients.filter.pending"), count: counts.pending },
+          ].map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setStatusFilter(chip.id as typeof statusFilter)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition flex items-center gap-1.5 cursor-pointer ${
+                statusFilter === chip.id
+                  ? "bg-accent text-accent-foreground shadow-xs font-bold"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>{chip.label}</span>
+              <span className="text-[10px] font-mono opacity-80">({chip.count})</span>
+            </button>
+          ))}
+          <span className="hidden sm:inline-block w-px h-4 bg-border mx-1" />
           <button
             type="button"
             onClick={() => setSkillFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
               skillFilter === "all"
                 ? "bg-accent text-accent-foreground shadow-xs font-bold"
                 : "bg-secondary text-muted-foreground hover:text-foreground"
@@ -336,7 +356,7 @@ export function WorkersManagementClient({
               key={skill}
               type="button"
               onClick={() => setSkillFilter(skill)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition cursor-pointer ${
                 skillFilter === skill
                   ? "bg-accent text-accent-foreground shadow-xs font-bold"
                   : "bg-secondary text-muted-foreground hover:text-foreground"

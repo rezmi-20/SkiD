@@ -288,6 +288,16 @@ export default function ClientRegisterPage() {
       if (!res.ok) {
         if (createdFreshAuthAccount) {
           setAuthAccount(null);
+          await fetch("/api/auth/register-rollback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: cleanEmail,
+              password: formData.password,
+              neonUserId: resolvedUserId || undefined,
+            }),
+          }).catch(() => undefined);
+          createdFreshAuthAccount = false;
         }
         setError(profileData.error || t("auth.reg.errProfileFail"));
         return;
@@ -299,14 +309,16 @@ export default function ClientRegisterPage() {
       }
 
       if (!resolvedEmailVerified) {
-        const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
-          email: cleanEmail,
-          type: "email-verification",
-        });
-        if (otpError) {
-          console.error("[CLIENT_REGISTRATION_OTP_SEND_ERROR]", otpError);
+        const otpResult = await authClient.emailOtp
+          .sendVerificationOtp({
+            email: cleanEmail,
+            type: "email-verification",
+          })
+          .catch((otpErr: any) => ({ error: otpErr || { message: "send_failed" } }));
+        if (otpResult?.error) {
+          console.error("[CLIENT_REGISTRATION_OTP_SEND_ERROR]", otpResult.error);
         }
-        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}&registered=true${otpError ? "&sendFailed=1" : ""}`;
+        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}&registered=true${otpResult?.error ? "&sendFailed=1" : ""}`;
       } else {
         window.location.href = "/login?registered=true";
       }

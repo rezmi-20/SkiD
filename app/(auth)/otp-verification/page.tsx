@@ -96,6 +96,11 @@ export default function OTPVerificationPage() {
       if (verifyError) {
         setError(verifyError.message || t("auth.otp.invalid"));
       } else {
+        await fetch("/api/auth/finalize-verification", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier }),
+        }).catch(() => undefined);
         if (phone) window.sessionStorage.removeItem("pendingPhoneVerification");
         if (typeof window !== "undefined") {
           window.sessionStorage.setItem("direskill_just_registered", "true");

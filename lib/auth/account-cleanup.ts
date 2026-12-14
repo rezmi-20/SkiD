@@ -96,3 +96,55 @@ export async function hardDeleteUserAcrossAuthAndApp({
     sql`DELETE FROM neon_auth.user WHERE id = ${userId}`,
   ]);
 }
+
+/**
+ * Purges an unverified registration (including any `users`/profile rows created
+ * before OTP completion) ONLY when `emailVerified = false` and there are zero
+ * immutable verification events or platform business records.
+ */
+export async function purgeUnverifiedSignupByEmailOrPhone({
+  email,
+  phone,
+}: {
+  email?: string | null;
+  phone?: string | null;
+}) {
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  const normalizedPhone = typeof phone === "string" ? phone.replace(/\D/g, "").replace(/^0(?=\d{9}$)/, "") : "";
+  if (!normalizedEmail && !normalizedPhone) return false;
+
+  const candidates = await sql`
+    SELECT u.id, u.email, nu."emailVerified" AS email_verified
+    FROM users u
+    JOIN neon_auth.user nu ON nu.id = u.id
+    WHERE (
+      (${normalizedEmail || null}::text IS NOT NULL AND lower(u.email) = ${normalizedEmail || null})
+      OR (${normalizedPhone || null}::text IS NOT NULL AND (u.phone = ${normalizedPhone || null} OR u.phone = ${normalizedPhone ? `0${normalizedPhone}` : null}))
+    )
+      AND nu."emailVerified" = false
+    LIMIT 2
+  `;
+
+  let purgedAny = false;
+  for (const candidate of candidates) {
+    const userId = String(candidate.id);
+    const counts = await sql`
+      SELECT
+        (SELECT COUNT(*)::int FROM verification_events WHERE account_user_id = ${userId}) AS ve,
+        (SELECT COUNT(*)::int FROM jobs WHERE client_id = ${userId} OR worker_id = ${userId}) AS jobs,
+        (SELECT COUNT(*)::int FROM contract_signatures WHERE user_id = ${userId}) AS sigs,
+        (SELECT COUNT(*)::int FROM ratings WHERE rater_id = ${userId} OR rated_id = ${userId}) AS ratings,
+        (SELECT COUNT(*)::int FROM conversations WHERE client_id = ${userId} OR worker_id = ${userId}) AS convs,
+        (SELECT COUNT(*)::int FROM messages WHERE sender_id = ${userId}) AS msgs,
+        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes
+    `;
+    const c = counts[0] || {};
+    const hasRecords = Object.values(c).some((v) => Number(v) > 0);
+    if (!hasRecords) {
+      await hardDeleteUserAcrossAuthAndApp({ userId, email: String(candidate.email || "") });
+      purgedAny = true;
+    }
+  }
+
+  return purgedAny;
+}

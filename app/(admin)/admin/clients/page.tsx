@@ -47,6 +47,7 @@ export default async function ClientsPage() {
        reminder.last_reminder_at,
        COALESCE(reminder.reminder_count, 0) AS reminder_count
      FROM users u
+     LEFT JOIN neon_auth.user nu ON nu.id = u.id
      LEFT JOIN client_profiles cp ON cp.user_id = u.id
      LEFT JOIN verification_attempts va
        ON va.account_user_id = u.id
@@ -60,6 +61,7 @@ export default async function ClientsPage() {
          AND n.link_href = '/client/profile/settings?verify=1'
      ) reminder ON true
      WHERE u.role = 'client'
+       AND (nu.id IS NULL OR nu."emailVerified" = true)
      ORDER BY COALESCE(cp.created_at, u.created_at) DESC`,
     [],
   );

@@ -898,7 +898,7 @@ function SearchPageContent() {
                   <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.rating")}</p>
                   <p className="text-sm font-black text-amber-500 mt-0.5 flex items-center justify-center gap-0.5">
                     <RiStarFill className="w-3.5 h-3.5 fill-amber-500" />
-                    <span>{previewWorker.rating > 0 ? previewWorker.rating.toFixed(1) : "5.0"}</span>
+                    <span>{previewWorker.rating > 0 ? previewWorker.rating.toFixed(1) : "3.5"}</span>
                   </p>
                 </div>
                 <div>

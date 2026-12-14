@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { explainRegistrationException, readRegistrationResponse } from "@/lib/auth/registration-response";
+import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 
 // Modular Components
@@ -49,7 +50,7 @@ export default function WorkerRegisterPage() {
   }, [error]);
 
   const categories = ["Electrician", "Plumber", "Painter", "Satellite Dish Installer", "House Finishing", "Others"];
-  const locations = ["Kezira", "Gende Korem", "Megala", "Shinile", "Legehare", "Addis Ketema"];
+  const locations = [...DIRE_DAWA_DISTRICTS];
 
   const validateStep = () => {
     setError("");
@@ -88,10 +89,6 @@ export default function WorkerRegisterPage() {
     }
     if (step === 2 && !profilePhoto) {
       setError("Upload a clear profile photo showing your own face. Admins compare it with your Fayda ID.");
-      return false;
-    }
-    if (step === 2 && trainingCertificates.length === 0) {
-      setError("Upload at least one learning or training certificate.");
       return false;
     }
     if (step === 3 && (formData.skills.length === 0 || !formData.location)) {
@@ -142,7 +139,7 @@ export default function WorkerRegisterPage() {
 
     try {
       const image = await readImage(file);
-      const maxSide = 1200;
+      const maxSide = 1000;
       const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
       const width = Math.max(1, Math.round(image.width * scale));
       const height = Math.max(1, Math.round(image.height * scale));
@@ -155,8 +152,8 @@ export default function WorkerRegisterPage() {
       }
 
       context.drawImage(image, 0, 0, width, height);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
-      if (!blob || blob.size > 1024 * 1024) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
+      if (!blob || blob.size > 550 * 1024) {
         throw new Error(t("register.errors.image_compress"));
       }
 
@@ -375,6 +372,16 @@ export default function WorkerRegisterPage() {
       if (!res.ok) {
         if (createdFreshAuthAccount) {
           setAuthAccount(null);
+          await fetch("/api/auth/register-rollback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: cleanEmail,
+              password: formData.password,
+              neonUserId: resolvedUserId || undefined,
+            }),
+          }).catch(() => undefined);
+          createdFreshAuthAccount = false;
         }
         setError(profileData.error || t("register.errors.submission_failed"));
         return;
@@ -382,14 +389,16 @@ export default function WorkerRegisterPage() {
       createdFreshAuthAccount = false;
 
       if (!resolvedEmailVerified) {
-        const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
-          email: cleanEmail,
-          type: "email-verification",
-        });
-        if (otpError) {
-          console.error("[WORKER_REGISTRATION_OTP_SEND_ERROR]", otpError);
+        const otpResult = await authClient.emailOtp
+          .sendVerificationOtp({
+            email: cleanEmail,
+            type: "email-verification",
+          })
+          .catch((otpErr: any) => ({ error: otpErr || { message: "send_failed" } }));
+        if (otpResult?.error) {
+          console.error("[WORKER_REGISTRATION_OTP_SEND_ERROR]", otpResult.error);
         }
-        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}${otpError ? "&sendFailed=1" : ""}`;
+        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}${otpResult?.error ? "&sendFailed=1" : ""}`;
       } else {
         setIsSuccess(true);
       }

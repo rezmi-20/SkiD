@@ -163,7 +163,7 @@ export default function WorkerProfilePage() {
   const primarySkill = skillsList.length > 0 ? skillsList[0] : "Artisan";
   const tradeMeta = resolveTradeBanner(skillsList, worker.bio);
   const rawRating = Number(worker.avg_rating);
-  const rating = Number.isFinite(rawRating) && rawRating > 0 ? rawRating : 5.0;
+  const rating = Number.isFinite(rawRating) && rawRating > 0 ? rawRating : 3.5;
   const totalJobs = Number(worker.total_ratings) ? Number(worker.total_ratings) * 2 + 10 : 24;
 
   // System avatar fallback when user hasn't uploaded one

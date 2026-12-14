@@ -536,6 +536,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"all" | "client" | "worker" | "admin">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "verified" | "pending" | "suspended">("all");
   const [showCreateDrawer, setShowCreateDrawer] = useState(false);
   const [resetCredentials, setResetCredentials] = useState<null | {
     employeeId: string;
@@ -545,6 +546,21 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
   const [isPending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
+  const matchesUserStatus = (u: UserRow, filter: typeof statusFilter) => {
+    if (filter === "all") return true;
+    if (filter === "suspended") return Boolean(u.isSuspended);
+    if (u.isSuspended) return false;
+    if (filter === "verified") {
+      if (u.role === "worker") return Boolean(u.workerIsVerified);
+      if (u.role === "client") return Boolean(u.clientIsVerified);
+      return !u.adminActivationRequired;
+    }
+    // pending (includes pending KYC / not started / activation required)
+    if (u.role === "worker") return !u.workerIsVerified;
+    if (u.role === "client") return !u.clientIsVerified;
+    return Boolean(u.adminActivationRequired);
+  };
+
   const filtered = users.filter((u) => {
     const q = search.toLowerCase();
     const matchesSearch =
@@ -553,8 +569,17 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
       (u.phone?.includes(q) ?? false) ||
       (u.adminEmployeeId?.toLowerCase().includes(q) ?? false);
     const matchesTab = tab === "all" || u.role === tab;
-    return matchesSearch && matchesTab;
+    const matchesStatus = matchesUserStatus(u, statusFilter);
+    return matchesSearch && matchesTab && matchesStatus;
   });
+
+  const roleScopedUsers = users.filter((u) => tab === "all" || u.role === tab);
+  const statusCounts = {
+    all: roleScopedUsers.length,
+    verified: roleScopedUsers.filter((u) => matchesUserStatus(u, "verified")).length,
+    pending: roleScopedUsers.filter((u) => matchesUserStatus(u, "pending")).length,
+    suspended: roleScopedUsers.filter((u) => matchesUserStatus(u, "suspended")).length,
+  };
 
   const counts = {
     all: users.length,
@@ -776,7 +801,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {[
                 { id: "all", label: t("admin.users.filter.all"), count: counts.all },
                 { id: "client", label: t("admin.users.filter.clients"), count: counts.client },
@@ -799,6 +824,29 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[
+                { id: "all", label: "All Status", count: statusCounts.all },
+                { id: "verified", label: "Approved", count: statusCounts.verified },
+                { id: "pending", label: "Pending", count: statusCounts.pending },
+                { id: "suspended", label: "Suspended", count: statusCounts.suspended },
+              ].map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setStatusFilter(chip.id as typeof statusFilter)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
+                    statusFilter === chip.id
+                      ? "bg-accent text-accent-foreground font-semibold"
+                      : "bg-secondary text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <span>{chip.label}</span>
+                  <span className="text-[10px] opacity-75 font-mono">({chip.count})</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -901,6 +949,17 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                             {u.role === "worker" && (
                               <p className="text-[10px] text-muted-foreground">
                                 {u.workerIsVerified ? "✓ Verified Worker" : "• Pending Verification"}
+                              </p>
+                            )}
+                            {u.role === "client" && (
+                              <p className="text-[10px] text-muted-foreground">
+                                {u.clientIsVerified
+                                  ? "✓ Verified Client"
+                                  : u.clientVerificationStatus === "pending"
+                                    ? "• Pending KYC"
+                                    : u.clientVerificationStatus === "resubmission_requested"
+                                      ? "• Resubmit KYC"
+                                      : "• Not Verified"}
                               </p>
                             )}
                           </div>

@@ -46,8 +46,13 @@ export async function GET(
               AND accepted_job.status IN ('accepted', 'active', 'in_progress', 'completion_requested', 'completed', 'payment_pending', 'paid', 'closed')
           ) THEN wp.avatar_url ELSE NULL END) AS avatar_url,
           wp.is_verified,
-          COALESCE(AVG(r.score), 0) AS avg_rating,
-          COUNT(r.id) AS total_ratings
+          CASE
+            WHEN COUNT(r.id) > 0 THEN AVG(r.score)
+            WHEN EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) THEN 5.0
+            ELSE 3.5
+          END AS avg_rating,
+          COUNT(r.id) AS total_ratings,
+          EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) AS has_certificates
         FROM users u
         JOIN worker_profiles wp ON u.id = wp.user_id
         LEFT JOIN ratings r ON u.id = r.rated_id AND COALESCE(r.is_hidden, false) = false

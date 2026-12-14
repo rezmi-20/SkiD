@@ -2,6 +2,7 @@
 
 import { ViewMode, SearchFilters as FilterType } from "./types";
 import { useLanguage } from "@/context/LanguageContext";
+import { DIRE_DAWA_FILTER_OPTIONS } from "@/lib/dire-dawa-districts";
 import { Switch } from "@/components/base/switch/switch";
 import { 
   RiEqualizerLine,
@@ -39,15 +40,7 @@ const CATEGORIES = [
   { labelKey: "search.trade.satellite" as const, value: "satellite_dish", icon: RiBroadcastFill, color: "text-cyan-500" },
 ];
 
-const KEBELES = [
-  "All Dire Dawa",
-  "Kezira",
-  "Sabian",
-  "Megala",
-  "Gende Kore",
-  "Addis Ketema",
-  "Taiwan"
-];
+const KEBELES = [...DIRE_DAWA_FILTER_OPTIONS];
 
 const RATING_PRESETS = [
   { labelKey: "search.ratingAny" as const, label: "", value: 0 },

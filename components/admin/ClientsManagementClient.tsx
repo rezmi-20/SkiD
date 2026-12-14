@@ -103,6 +103,10 @@ export function ClientsManagementClient({
       all: clients.length,
       approved: clients.filter((c) => displayStatus(c) === "approved").length,
       pending: clients.filter((c) => displayStatus(c) === "pending").length,
+      rejected: clients.filter((c) => {
+        const s = displayStatus(c);
+        return s === "rejected" || s === "revoked" || s === "resubmission_requested";
+      }).length,
       not_started: clients.filter((c) => displayStatus(c) === "not_started").length,
       suspended: clients.filter((c) => c.isSuspended).length,
     };
@@ -125,7 +129,11 @@ export function ClientsManagementClient({
     () =>
       clients.filter((client) => {
         const status = displayStatus(client);
-        const matchesStatus = statusFilter === "all" || status === statusFilter;
+        const matchesStatus =
+          statusFilter === "all" ||
+          (statusFilter === "rejected"
+            ? status === "rejected" || status === "revoked" || status === "resubmission_requested"
+            : status === statusFilter);
         const matchesSearch =
           !query ||
           [client.fullName, client.email, client.phone, status, client.maskedFin]
@@ -424,6 +432,7 @@ export function ClientsManagementClient({
             { id: "all", label: t("admin.clients.filter.all"), count: counts.all },
             { id: "approved", label: t("admin.clients.filter.approved"), count: counts.approved },
             { id: "pending", label: t("admin.clients.filter.pending"), count: counts.pending },
+            { id: "rejected", label: "Needs Review", count: counts.rejected },
             { id: "not_started", label: t("admin.clients.filter.notStarted"), count: counts.not_started },
             { id: "suspended", label: t("admin.clients.filter.suspended"), count: counts.suspended },
           ].map((chip) => (

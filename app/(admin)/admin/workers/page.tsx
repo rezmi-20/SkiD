@@ -58,6 +58,7 @@ export default async function WorkersPage() {
         COALESCE(reminder.reminder_count, 0) AS "reminderCount"
       FROM worker_profiles wp
       JOIN users u ON wp.user_id = u.id
+      LEFT JOIN neon_auth.user nu ON nu.id = u.id
       LEFT JOIN LATERAL (
         SELECT MAX(created_at) AS last_reminder_at, COUNT(*)::int AS reminder_count
         FROM notifications n
@@ -65,6 +66,7 @@ export default async function WorkersPage() {
           AND n.type = 'identity_verification_required'
           AND n.link_href = '/worker/pending-verification'
       ) reminder ON true
+      WHERE nu.id IS NULL OR nu."emailVerified" = true
       ORDER BY wp.created_at DESC
     `,
     sql`

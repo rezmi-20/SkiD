@@ -86,9 +86,11 @@ export async function getAllUsers() {
       COALESCE(wp.full_name, cp.full_name) AS "fullName",
       COALESCE(wp.avatar_url, cp.avatar_url) AS "avatarUrl"
     FROM users u
+    LEFT JOIN neon_auth.user nu ON nu.id = u.id
     LEFT JOIN users creator ON u.admin_created_by = creator.id
     LEFT JOIN worker_profiles wp ON u.id = wp.user_id AND u.role = 'worker'
     LEFT JOIN client_profiles cp ON u.id = cp.user_id AND u.role = 'client'
+    WHERE nu.id IS NULL OR nu."emailVerified" = true
     ORDER BY u.created_at DESC
   `, []);
 

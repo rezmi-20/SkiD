@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { submitClientIdentityVerification, updateProfile } from "@/lib/actions/profile";
 import { prepareFaydaDocumentUpload } from "@/lib/fayda-client-upload";
+import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import { requestWorkerAvatarChange } from "@/lib/actions/worker-avatar";
 import { changeContractPin } from "@/lib/actions/contract-setup";
 import { authClient } from "@/lib/auth/client";
@@ -783,10 +784,16 @@ export default function SettingsContent({ initialData, role }: Props) {
                        <label className="text-[10px] font-black uppercase tracking-widest text-text-secondary ml-4">{t("settings.districtArea")}</label>
                        <input 
                          type="text" 
+                         list="dire-dawa-districts"
                          value={formData.district}
                          onChange={e => setFormData({...formData, district: e.target.value})}
                          className="w-full h-14 bg-background-primary-default border border-border-button-default rounded-2xl px-6 focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50] outline-none transition-all font-bold text-sm"
                        />
+                       <datalist id="dire-dawa-districts">
+                         {DIRE_DAWA_DISTRICTS.map((district) => (
+                           <option key={district} value={district} />
+                         ))}
+                       </datalist>
                     </div>
                   </div>
                 </motion.section>

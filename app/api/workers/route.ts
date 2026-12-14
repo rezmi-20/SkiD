@@ -65,8 +65,13 @@ export async function GET(req: NextRequest) {
         __WORKER_AVATAR_VISIBILITY__,
         wp.is_verified,
         COALESCE(wp.availability, 'available') as availability,
-        COALESCE(wr.avg_rating, 0) as avg_rating,
+        CASE
+          WHEN COALESCE(wr.total_ratings, 0) > 0 THEN wr.avg_rating
+          WHEN EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) THEN 5.0
+          ELSE 3.5
+        END as avg_rating,
         COALESCE(wr.total_ratings, 0) as total_ratings,
+        EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) as has_certificates,
         ${distanceSql} as distance
       FROM users u
       JOIN worker_profiles wp ON u.id = wp.user_id
@@ -132,7 +137,10 @@ export async function GET(req: NextRequest) {
     // Rating filter
     if (!isNaN(minRating) && minRating > 0) {
       params.push(minRating);
-      query += ` AND COALESCE(wr.avg_rating, 0) >= $${params.length}`;
+      query += ` AND COALESCE(
+        wr.avg_rating,
+        CASE WHEN EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) THEN 5.0 ELSE 3.5 END
+      ) >= $${params.length}`;
     }
 
     const viewerIdParam = params.push(session?.user?.id ?? null);
