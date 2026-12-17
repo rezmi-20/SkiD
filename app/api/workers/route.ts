@@ -66,12 +66,13 @@ export async function GET(req: NextRequest) {
         __WORKER_AVATAR_VISIBILITY__,
         wp.is_verified,
         COALESCE(wp.availability, 'available') as availability,
-        CASE
-          WHEN COALESCE(wr.total_ratings, 0) > 0 THEN wr.avg_rating
-          WHEN EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) THEN 5.0
-          ELSE 3.5
-        END as avg_rating,
+        -- Honest rating: NULL until a client actually rates this worker.
+        -- Never fabricate a score for unrated workers or certificate holders.
+        wr.avg_rating as avg_rating,
         COALESCE(wr.total_ratings, 0) as total_ratings,
+        (SELECT COUNT(*) FROM jobs done_job
+          WHERE done_job.worker_id = u.id
+            AND done_job.status IN ('completed', 'paid', 'closed')) as completed_jobs,
         EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) as has_certificates,
         ${distanceSql} as distance
       FROM users u
@@ -138,10 +139,8 @@ export async function GET(req: NextRequest) {
     // Rating filter
     if (!isNaN(minRating) && minRating > 0) {
       params.push(minRating);
-      query += ` AND COALESCE(
-        wr.avg_rating,
-        CASE WHEN EXISTS (SELECT 1 FROM worker_training_certificates wc WHERE wc.worker_user_id = u.id) THEN 5.0 ELSE 3.5 END
-      ) >= $${params.length}`;
+      // Minimum-rating filter only matches workers with real ratings.
+      query += ` AND wr.avg_rating >= $${params.length}`;
     }
 
     if (availableOnly) {

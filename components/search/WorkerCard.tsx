@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Worker } from "./types";
 import { useLanguage } from "@/context/LanguageContext";
 import { 
@@ -50,6 +50,9 @@ export default function WorkerCard({
 }: WorkerCardProps) {
   const { t } = useLanguage();
   const [imgError, setImgError] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const hasRating = worker.rating > 0 && worker.reviews > 0;
+  const hasRate = worker.hourlyRate != null && String(worker.hourlyRate).trim() !== "" && Number(worker.hourlyRate) > 0;
 
   const primeCache = () => {
     setCachedWorker(String(worker.id), {
@@ -61,7 +64,7 @@ export default function WorkerCard({
         skills: worker.skills || [worker.skill],
         latitude: worker.lat,
         longitude: worker.lng,
-        hourly_rate: String(worker.hourlyRate || "450"),
+        hourly_rate: hasRate ? String(worker.hourlyRate) : "",
         avatar_url: worker.photo || "",
         is_verified: worker.isVerified,
         avg_rating: worker.rating,
@@ -103,7 +106,7 @@ export default function WorkerCard({
     return (
       <motion.div
         layout
-        initial={{ opacity: 0, y: 10 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
         onClick={() => {
@@ -151,8 +154,7 @@ export default function WorkerCard({
 
             {/* Price Badge Overlay (Bottom Left) */}
             <div className="absolute bottom-2.5 start-2.5 px-2.5 py-0.5 rounded-full bg-[#09090b]/80 backdrop-blur-md border border-white/20 text-white text-[10px] sm:text-[11px] font-black shadow-xs">
-              <span>ETB {worker.hourlyRate || "450"}</span>
-              <span className="text-zinc-400 font-normal text-[9px] ms-0.5">{t("search.perHourShort")}</span>
+              {hasRate ? (<><span>ETB {worker.hourlyRate}</span><span className="text-zinc-400 font-normal text-[9px] ms-0.5">{t("search.perHourShort")}</span></>) : (<span>{t("search.askForRate")}</span>)}
             </div>
           </div>
 
@@ -164,18 +166,21 @@ export default function WorkerCard({
                   {worker.name}
                 </h3>
                 {worker.isVerified && (
-                  <span className="shrink-0 text-[#45BA50]" title={t("search.kebeleFayda")}>
-                    <RiCheckboxCircleFill className="w-4 h-4 fill-[#45BA50]" />
+                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#45BA50]/10 border border-[#45BA50]/30 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#2f8f3a] dark:text-[#a4fe47]" title={t("search.kebeleFayda")}>
+                    <RiCheckboxCircleFill className="w-3 h-3 fill-[#45BA50]" />
+                    {t("search.verifiedLabel")}
                   </span>
                 )}
               </div>
 
               {/* Star Rating & Review count */}
-              <div className="flex items-center gap-1 text-xs shrink-0 font-bold text-slate-900 dark:text-white">
+              {hasRating ? (
+              <div className="flex items-center gap-1 text-xs shrink-0 font-bold text-slate-900 dark:text-white" aria-label={`${worker.rating.toFixed(1)} (${worker.reviews})`}>
                 <RiStarFill className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                <span>{worker.rating > 0 ? worker.rating.toFixed(1) : "3.5"}</span>
-                <span className="text-zinc-400 font-normal text-[11px]">({worker.reviews > 0 ? worker.reviews : "New"})</span>
-              </div>
+                <span>{worker.rating.toFixed(1)}</span>
+                <span className="text-zinc-400 font-normal text-[11px]">({worker.reviews})</span>
+              </div>) : (
+              <span className="shrink-0 rounded-full bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400">{t("search.newWorker")}</span>)}
             </div>
 
             {/* Trade Specialty Skills Pills */}
@@ -209,6 +214,7 @@ export default function WorkerCard({
                     ? t("search.kmAway", { dist: worker.distance })
                     : t("search.availableNow")}
               </span>
+              {(worker.completedJobs ?? 0) > 0 && (<><span>•</span><span className="font-semibold">{t("search.jobsDone", { count: worker.completedJobs ?? 0 })}</span></>)}
             </div>
           </div>
         </div>
@@ -240,7 +246,7 @@ export default function WorkerCard({
               }
             }}
             className={cx(
-              "flex-1 rounded-xl text-xs font-bold py-2 shadow-xs transition-all active:scale-95 cursor-pointer text-center",
+              "flex-1 rounded-xl text-xs font-bold min-h-11 py-2 shadow-xs transition-all active:scale-95 cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
               isOffline
                 ? "border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700"
                 : "bg-[#45BA50] hover:bg-[#3ea847] text-white"
@@ -261,7 +267,7 @@ export default function WorkerCard({
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 8 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
       onClick={handleClick}
@@ -330,16 +336,17 @@ export default function WorkerCard({
       {/* Right: Price & Status Pill */}
       <div className="text-end shrink-0 flex flex-col items-end gap-1">
         <div>
-          <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight">
-            ETB {worker.hourlyRate || "450"}
-          </p>
-          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">{t("search.perHourShort")}</span>
+          {hasRate ? (<><p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight">ETB {worker.hourlyRate}</p>
+          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">{t("search.perHourShort")}</span></>) : (
+          <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">{t("search.askForRate")}</p>)}
         </div>
 
+        {hasRating ? (
         <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
           <RiStarFill className="w-3 h-3 fill-amber-500" />
-          <span>{worker.rating > 0 ? worker.rating.toFixed(1) : "3.5"}</span>
-        </div>
+          <span>{worker.rating.toFixed(1)} ({worker.reviews})</span>
+        </div>) : (
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400">{t("search.newWorker")}</span>)}
       </div>
     </motion.div>
   );
