@@ -5,6 +5,12 @@ const productionRequired = [
   "NEXT_PUBLIC_APP_URL",
   "CORS_ALLOWED_ORIGINS",
   "CHAPA_SECRET_KEY",
+  "CHAPA_WEBHOOK_SECRET",
+  "ADMIN_SESSION_SECRET",
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
+  "OWNER_SUPER_ADMIN_EMAIL",
 ] as const;
 
 function isValid32ByteKey(value: string) {
@@ -32,7 +38,8 @@ function isPlaceholder(value: string) {
 }
 
 export function validateProductionEnvironment() {
-  if (process.env.VERCEL_ENV !== "production") return;
+  const isProduction = process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
+  if (!isProduction) return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
   const missing: string[] = productionRequired.filter((name) => {
@@ -62,6 +69,12 @@ export function validateProductionEnvironment() {
 
   if ((process.env.NEON_AUTH_COOKIE_SECRET || "").length < 32) {
     invalid.push("NEON_AUTH_COOKIE_SECRET");
+  }
+  if ((process.env.ADMIN_SESSION_SECRET || "").length < 32) {
+    invalid.push("ADMIN_SESSION_SECRET");
+  }
+  if (process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET === process.env.NEON_AUTH_COOKIE_SECRET) {
+    invalid.push("ADMIN_SESSION_SECRET (must differ from NEON_AUTH_COOKIE_SECRET)");
   }
 
   const origins = (process.env.CORS_ALLOWED_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);

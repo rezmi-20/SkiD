@@ -13,6 +13,7 @@ const files = [
   "lib/actions/payments.ts",
   "lib/payment-processing.ts",
   "lib/config.ts",
+  "components/PaymentSuccessContent.tsx",
 ];
 
 const checks = [
@@ -27,8 +28,8 @@ const checks = [
   { label: "manual payment check verifies directly with Chapa", pattern: /source:\s*"client_confirm"/ },
   { label: "receipt route has auth", pattern: /const session = await auth\(\)/ },
   { label: "receipt route checks ownership", pattern: /canRead/ },
-  { label: "payment success links to the official Chapa-hosted receipt", pattern: /href=\{getChapaReceiptUrl\(result\.chapaReference \|\| txRef\)\}/ },
-  { label: "receipt helper uses fixed Chapa HTTPS hosts", pattern: /https:\/\/checkout\.chapa\.co\/checkout\/test-payment-receipt\/\$\{referenceId\}[\s\S]*https:\/\/chapa\.link\/payment-receipt\/\$\{referenceId\}/ },
+  { label: "payment success links to the official Chapa-hosted receipt", pattern: /getPaymentReceiptHref\(\{[\s\S]*?chapaReference/ },
+  { label: "receipt helper uses fixed Chapa HTTPS hosts", pattern: /https:\/\/checkout\.chapa\.co\/checkout\/test-payment-receipt\/\$\{encodeURIComponent\(ref\)\}[\s\S]*https:\/\/chapa\.link\/payment-receipt\/\$\{encodeURIComponent\(ref\)\}/ },
   { label: "query params alone cannot mark payment paid", pattern: /Only the paying client can verify this payment|Login required before verifying a returned payment/ },
   { label: "checkout page does not submit payment amount to API", pattern: /router\.push\(`\/client\/pay\/\$\{encodeURIComponent\(jobId\.trim\(\)\)\}`\)/ },
 ];

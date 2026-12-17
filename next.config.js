@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['10.235.92.15', '*.trycloudflare.com', '*.lhr.life'],
+  // Set ALLOWED_DEV_ORIGINS (comma-separated) for LAN/tunnel dev access;
+  // never commit personal IPs or tunnel hostnames.
+  allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean),
   // PDFKit uses __dirname to locate font files. Next.js bundling breaks this
   // by resolving __dirname to C:\ROOT. Marking it as external fixes the path.
   serverExternalPackages: ['pdfkit'],

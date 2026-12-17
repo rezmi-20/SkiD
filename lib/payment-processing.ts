@@ -255,6 +255,7 @@ export async function verifyAndReleasePayment({
           chapa_response = ${JSON.stringify(verified)},
           updated_at = now()
       WHERE id = ${payment.payment_id}
+        AND status <> 'released'
     `;
 
     if (providerStatusChanged) {
@@ -329,6 +330,11 @@ export async function verifyAndReleasePayment({
           updated_at = now()
       WHERE id = ${payment.payment_id}
         AND status <> 'released'
+        AND (
+          COALESCE(financial_hold_status, '') <> 'held'
+          OR (${authorizedDisputeId ?? null}::uuid IS NOT NULL
+              AND hold_dispute_id = ${authorizedDisputeId ?? null})
+        )
       RETURNING id
     `,
     sql`
@@ -338,6 +344,25 @@ export async function verifyAndReleasePayment({
         AND status IN ('completed', 'payment_pending')
     `,
   ]);
+
+  if (releasedRows.length === 0) {
+    const currentRows = await sql`
+      SELECT status, financial_hold_status, hold_dispute_id
+      FROM payments WHERE id = ${payment.payment_id} LIMIT 1
+    `;
+    const current = currentRows[0];
+    if (current && current.status !== "released" && current.financial_hold_status === "held") {
+      return {
+        success: false,
+        idempotent: false,
+        status: "held",
+        txRef,
+        jobId: payment.job_id,
+        paymentId: payment.payment_id,
+        message: "Payment release is blocked by an active dispute hold.",
+      };
+    }
+  }
 
   const idempotent = releasedRows.length === 0;
 

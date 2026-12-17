@@ -5,8 +5,22 @@ import path from "path";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { detectFileType } from "@/lib/file-signatures";
+import { stripImageMetadata } from "@/lib/strip-image-metadata";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
+
+// Best-effort per-instance rate limit. Serverless instances don't share
+// memory, so this blunts bursts rather than enforcing a hard quota; move to
+// a shared store (DB/Redis) if upload abuse becomes a real problem.
+const UPLOAD_LIMIT_PER_HOUR = 30;
+const uploadAttempts = new Map<string, number[]>();
+function isUploadRateLimited(userId: string) {
+  const now = Date.now();
+  const recent = (uploadAttempts.get(userId) ?? []).filter((t) => now - t < 60 * 60 * 1000);
+  recent.push(now);
+  uploadAttempts.set(userId, recent);
+  return recent.length > UPLOAD_LIMIT_PER_HOUR;
+}
 const MAX_REQUEST_SIZE = MAX_IMAGE_SIZE + 256 * 1024; // multipart framing and fields
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -114,6 +128,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "This account cannot upload public images." }, { status: 403 });
     }
 
+    if (isUploadRateLimited(session.user.id)) {
+      return NextResponse.json({ error: "Too many uploads. Please try again later." }, { status: 429 });
+    }
+
     const declaredLength = Number(req.headers.get("content-length"));
     if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_SIZE) {
       return NextResponse.json({ error: "Photos must be under 10 MB." }, { status: 413 });
@@ -150,12 +168,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Photos must be under 10 MB." }, { status: 413 });
     }
 
+    // Remove EXIF/GPS metadata before the image is stored publicly.
+    const sanitizedBytes = stripImageMetadata(fileBytes, mime);
+    const sanitizedFile = new File([new Uint8Array(sanitizedBytes)], file.name, { type: mime });
+
     let secureUrl: string | null = null;
     const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
 
     if (cloudName && apiKey && apiSecret) {
       // Attempt fast Cloudinary upload with 3.5s timeout
-      secureUrl = await uploadToCloudinaryWithTimeout(file, cloudName, apiKey, apiSecret, 3500);
+      secureUrl = await uploadToCloudinaryWithTimeout(sanitizedFile, cloudName, apiKey, apiSecret, 3500);
     }
 
     // Vercel's filesystem is ephemeral and not served as persistent user uploads.
@@ -171,7 +193,7 @@ export async function POST(req: NextRequest) {
           { status: 503, headers: { "Cache-Control": "no-store" } },
         );
       }
-      secureUrl = await saveToLocalStorage(file);
+      secureUrl = await saveToLocalStorage(sanitizedFile);
     }
 
     return NextResponse.json({

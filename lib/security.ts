@@ -17,9 +17,17 @@ export function isTrustedUploadReference(
   const text = value.trim();
   if (!text) return false;
 
-  // Allow local uploaded files served via /uploads/...
+  // Allow local uploaded files served via /uploads/... only as a plain,
+  // normalised path: no traversal, backslashes, or encoded separators.
   if (text.startsWith("/uploads/")) {
-    return true;
+    const rest = text.slice("/uploads/".length);
+    return (
+      rest.length > 0 &&
+      !rest.includes("..") &&
+      !rest.includes("\\") &&
+      !/%2e|%2f|%5c/i.test(rest) &&
+      /^[A-Za-z0-9._/-]+$/.test(rest)
+    );
   }
 
   if (options.allowDataImage && DATA_IMAGE_PREFIX.test(text)) {
@@ -28,9 +36,9 @@ export function isTrustedUploadReference(
 
   try {
     const url = new URL(text);
-    // Allow localhost in development
+    // Allow localhost only outside production
     if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
-      return url.pathname.startsWith("/uploads/");
+      return process.env.NODE_ENV !== "production" && url.pathname.startsWith("/uploads/");
     }
     if (url.protocol !== "https:") return false;
     const host = url.hostname.toLowerCase();
