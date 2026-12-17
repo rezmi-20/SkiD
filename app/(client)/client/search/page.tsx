@@ -33,6 +33,15 @@ import {
 import { cx } from "@/utils/cx";
 import { resolveTradeBanner } from "@/lib/trade-banners";
 
+const TRADE_CHIPS = [
+  { value: "", labelKey: "search.trade.all" },
+  { value: "electrical", labelKey: "search.trade.electrical" },
+  { value: "plumbing", labelKey: "search.trade.plumbing" },
+  { value: "painting", labelKey: "search.trade.painting" },
+  { value: "house_finishing", labelKey: "search.trade.finishing" },
+  { value: "satellite_dish", labelKey: "search.trade.satellite" },
+] as const;
+
 function MapLoadingPlaceholder() {
   const { t } = useLanguage();
   return (
@@ -222,7 +231,7 @@ function SearchPageContent() {
                 skills: w.skills,
                 latitude: w.latitude,
                 longitude: w.longitude,
-                hourly_rate: w.hourly_rate || "450",
+                hourly_rate: w.hourly_rate || "",
                 avatar_url: w.avatar_url,
                 is_verified: w.is_verified,
                 avg_rating: w.avg_rating,
@@ -260,7 +269,8 @@ function SearchPageContent() {
               district: w.district || "Dire Dawa",
               skills: w.skills,
               bio: w.bio,
-              hourlyRate: w.hourly_rate || "450",
+              hourlyRate: w.hourly_rate || undefined,
+              completedJobs: Number(w.completed_jobs) || 0,
               availability: w.availability || "available",
             };
           });
@@ -365,7 +375,8 @@ function SearchPageContent() {
           <div className="flex-1 relative flex items-center h-11 px-3.5 rounded-full bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 shadow-xs focus-within:border-[#45BA50] transition-colors">
             <RiSearchLine className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0" />
             <input
-              type="text"
+              type="search"
+              aria-label={t("search.placeholderLong")}
               value={filters.query}
               onChange={(e) => setFilters(f => ({ ...f, query: e.target.value }))}
               placeholder={t("search.placeholderLong")}
@@ -373,8 +384,10 @@ function SearchPageContent() {
             />
             {filters.query && (
               <button
+                type="button"
+                aria-label={t("search.clearSearch")}
                 onClick={() => setFilters(f => ({ ...f, query: "" }))}
-                className="p-1 text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer"
+                className="h-11 w-11 -me-2 flex items-center justify-center text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer"
               >
                 <RiCloseLine className="w-4 h-4" />
               </button>
@@ -387,10 +400,11 @@ function SearchPageContent() {
           
           {/* 3. The Switcher (List | Map) */}
           <div className="flex items-center bg-slate-100 dark:bg-zinc-900 p-1 rounded-full border border-slate-200/80 dark:border-zinc-800 shadow-xs shrink-0">
-            <button 
+            <button
+              type="button" aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
               className={cx(
-                "flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer touch-manipulation",
+                "flex items-center gap-1.5 px-4 py-1.5 min-h-11 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer touch-manipulation",
                 viewMode === "list"
                   ? "bg-[#45BA50] text-white shadow-xs font-black"
                   : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
@@ -399,10 +413,11 @@ function SearchPageContent() {
               <RiListCheck2 className="w-3.5 h-3.5" />
               <span>{t("search.listBtn")}</span>
             </button>
-            <button 
+            <button
+              type="button" aria-pressed={viewMode === "map"}
               onClick={() => setViewMode("map")}
               className={cx(
-                "flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer touch-manipulation",
+                "flex items-center gap-1.5 px-4 py-1.5 min-h-11 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer touch-manipulation",
                 viewMode === "map"
                   ? "bg-[#45BA50] text-white shadow-xs font-black"
                   : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
@@ -667,9 +682,50 @@ function SearchPageContent() {
 
                   {/* ── 2. DESKTOP SCROLLABLE ARTISANS FEED BELOW MAP (Web only, Generous Scroll Space) ── */}
                   <div className="hidden lg:block space-y-4">
-                    {/* Header Status Row */}
+                    {/* Search-first heading + quick trade chips */}
+                  <div className="space-y-3 px-1">
+                    <div>
+                      <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">{t("search.whatDoYouNeed")}</h1>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">{t("search.whatDoYouNeedSub")}</p>
+                    </div>
+                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label={t("search.activeTrade")}>
+                      {TRADE_CHIPS.map((chip) => {
+                        const selected = (filters.category || "") === chip.value;
+                        return (
+                          <button key={chip.value || "all"} type="button" aria-pressed={selected}
+                            onClick={() => setFilters(f => ({ ...f, category: chip.value }))}
+                            className={cx("min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
+                              selected ? "bg-[#45BA50] border-[#45BA50] text-white" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200")}>
+                            {t(chip.labelKey)}
+                          </button>
+                        );
+                      })}
+                      <button type="button" aria-pressed={Boolean(filters.availableOnly)}
+                        onClick={() => setFilters(f => ({ ...f, availableOnly: !f.availableOnly }))}
+                        className={cx("min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
+                          filters.availableOnly ? "bg-[#134e27] border-[#45BA50] text-[#a4fe47]" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200")}>
+                        {t("search.availableNow")}
+                      </button>
+                      <button type="button" aria-pressed={Boolean(filters.verifiedOnly)}
+                        onClick={() => setFilters(f => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
+                        className={cx("min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
+                          filters.verifiedOnly ? "bg-[#134e27] border-[#45BA50] text-[#a4fe47]" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200")}>
+                        {t("search.verifiedLabel")}
+                      </button>
+                    </div>
+                    {activeFilterCount > 0 && (
+                      <div className="flex flex-wrap items-center gap-2" aria-label={t("search.filtersBtn")}>
+                        {filters.query && (<button type="button" onClick={() => setFilters(f => ({ ...f, query: "" }))} aria-label={t("search.clearFilter", { label: filters.query })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">“{filters.query}” <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                        {filters.neighborhood && filters.neighborhood !== "All Dire Dawa" && (<button type="button" onClick={() => setFilters(f => ({ ...f, neighborhood: "All Dire Dawa" }))} aria-label={t("search.clearFilter", { label: filters.neighborhood })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">{filters.neighborhood} <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                        {filters.minRating > 0 && (<button type="button" onClick={() => setFilters(f => ({ ...f, minRating: 0 }))} aria-label={t("search.clearFilter", { label: `${filters.minRating}+` })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">{filters.minRating.toFixed(1)}+ ★ <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                        {filters.maxDistance < 50 && (<button type="button" onClick={() => setFilters(f => ({ ...f, maxDistance: 50 }))} aria-label={t("search.clearFilter", { label: `${filters.maxDistance} km` })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">{filters.maxDistance} km <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Header Status Row */}
                     <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400 px-1">
-                      <span>{t("search.showingOnMap", { count: workers.length })}</span>
+                      <span aria-live="polite">{t("search.matchingPros", { count: workers.length })}</span>
                       <span>{t("search.sortedBy")} <strong className="text-[#45BA50]">{filters.sortBy === "Highest Rated" ? t("search.sortHighestRated") : filters.sortBy === "Most Reviewed" ? t("search.sortMostReviewed") : t("search.sortNearest")}</strong></span>
                     </div>
 
@@ -751,9 +807,50 @@ function SearchPageContent() {
 
                 {/* Main Results Grid Area (Flex-1, smoothly slides & adjusts beside sidebar) */}
                 <div className="flex-1 min-w-0 space-y-4">
+                  {/* Search-first heading + quick trade chips */}
+                  <div className="space-y-3 px-1">
+                    <div>
+                      <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">{t("search.whatDoYouNeed")}</h1>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">{t("search.whatDoYouNeedSub")}</p>
+                    </div>
+                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label={t("search.activeTrade")}>
+                      {TRADE_CHIPS.map((chip) => {
+                        const selected = (filters.category || "") === chip.value;
+                        return (
+                          <button key={chip.value || "all"} type="button" aria-pressed={selected}
+                            onClick={() => setFilters(f => ({ ...f, category: chip.value }))}
+                            className={cx("min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
+                              selected ? "bg-[#45BA50] border-[#45BA50] text-white" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200")}>
+                            {t(chip.labelKey)}
+                          </button>
+                        );
+                      })}
+                      <button type="button" aria-pressed={Boolean(filters.availableOnly)}
+                        onClick={() => setFilters(f => ({ ...f, availableOnly: !f.availableOnly }))}
+                        className={cx("min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
+                          filters.availableOnly ? "bg-[#134e27] border-[#45BA50] text-[#a4fe47]" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200")}>
+                        {t("search.availableNow")}
+                      </button>
+                      <button type="button" aria-pressed={Boolean(filters.verifiedOnly)}
+                        onClick={() => setFilters(f => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
+                        className={cx("min-h-11 shrink-0 rounded-full border px-4 text-xs font-bold transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50]",
+                          filters.verifiedOnly ? "bg-[#134e27] border-[#45BA50] text-[#a4fe47]" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-200")}>
+                        {t("search.verifiedLabel")}
+                      </button>
+                    </div>
+                    {activeFilterCount > 0 && (
+                      <div className="flex flex-wrap items-center gap-2" aria-label={t("search.filtersBtn")}>
+                        {filters.query && (<button type="button" onClick={() => setFilters(f => ({ ...f, query: "" }))} aria-label={t("search.clearFilter", { label: filters.query })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">“{filters.query}” <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                        {filters.neighborhood && filters.neighborhood !== "All Dire Dawa" && (<button type="button" onClick={() => setFilters(f => ({ ...f, neighborhood: "All Dire Dawa" }))} aria-label={t("search.clearFilter", { label: filters.neighborhood })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">{filters.neighborhood} <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                        {filters.minRating > 0 && (<button type="button" onClick={() => setFilters(f => ({ ...f, minRating: 0 }))} aria-label={t("search.clearFilter", { label: `${filters.minRating}+` })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">{filters.minRating.toFixed(1)}+ ★ <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                        {filters.maxDistance < 50 && (<button type="button" onClick={() => setFilters(f => ({ ...f, maxDistance: 50 }))} aria-label={t("search.clearFilter", { label: `${filters.maxDistance} km` })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">{filters.maxDistance} km <RiCloseLine className="w-3.5 h-3.5" /></button>)}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Header Status Row */}
                   <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-zinc-400 px-1">
-                    <span>{t("search.showingOnMap", { count: workers.length })}</span>
+                    <span aria-live="polite">{t("search.matchingPros", { count: workers.length })}</span>
                     <span>{t("search.sortedBy")} <strong className="text-[#45BA50]">{filters.sortBy === "Highest Rated" ? t("search.sortHighestRated") : filters.sortBy === "Most Reviewed" ? t("search.sortMostReviewed") : t("search.sortNearest")}</strong></span>
                   </div>
 
@@ -778,18 +875,22 @@ function SearchPageContent() {
                         <RiSearchEyeLine className="w-8 h-8 mx-auto text-[#45BA50]" />
                         <p className="text-sm font-bold text-slate-900 dark:text-white">{t("search.noMatchingTitle")}</p>
                         <p className="text-xs text-slate-500 dark:text-zinc-400">{t("search.noMatchingList")}</p>
-                        <button
-                          onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false, availableOnly: false })}
-                          className="px-4 py-2 rounded-full text-xs font-bold bg-[#45BA50] text-white cursor-pointer"
-                        >
-                          {t("search.resetAllFilters")}
-                        </button>
+                        <div className="flex flex-wrap justify-center gap-2 pt-1">
+                          {filters.query && (<button type="button" onClick={() => setFilters(f => ({ ...f, query: "" }))} className="min-h-11 px-4 rounded-full text-xs font-bold border border-slate-200 dark:border-zinc-700 cursor-pointer">{t("search.clearSearch")}</button>)}
+                          {filters.category && (<button type="button" onClick={() => setFilters(f => ({ ...f, category: "" }))} className="min-h-11 px-4 rounded-full text-xs font-bold border border-slate-200 dark:border-zinc-700 cursor-pointer">{t("search.showAllTrades")}</button>)}
+                          {filters.maxDistance < 50 && (<button type="button" onClick={() => setFilters(f => ({ ...f, maxDistance: 50 }))} className="min-h-11 px-4 rounded-full text-xs font-bold border border-slate-200 dark:border-zinc-700 cursor-pointer">{t("search.widenDistance")}</button>)}
+                          <button type="button"
+                            onClick={() => setFilters({ query: "", category: "", neighborhood: "All Dire Dawa", minRating: 0, maxDistance: 50, sortBy: "Nearest", verifiedOnly: false, availableOnly: false })}
+                            className="min-h-11 px-4 rounded-full text-xs font-bold bg-[#45BA50] text-white cursor-pointer">
+                            {t("search.resetAllFilters")}
+                          </button>
+                        </div>
                       </div>
                     )
                   )}
 
                   {loading && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
+                    <div aria-hidden="true" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                         <div key={i} className="h-64 sm:h-72 rounded-2xl sm:rounded-3xl bg-slate-100 dark:bg-zinc-900/80 animate-pulse border border-slate-200/60 dark:border-zinc-800" />
                       ))}
@@ -811,7 +912,7 @@ function SearchPageContent() {
       {mounted && typeof document !== "undefined" && createPortal(
         <AnimatePresence>
           {filterDrawerOpen && (
-            <div className="lg:hidden fixed inset-0 z-[9999] flex justify-start">
+            <div className="lg:hidden fixed inset-0 z-[9999] flex items-end" role="dialog" aria-modal="true" aria-label={t("search.filtersBtn")}>
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -822,12 +923,13 @@ function SearchPageContent() {
               />
 
               <motion.div
-                initial={{ x: "-100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "-100%" }}
-                transition={{ type: "spring", damping: 28, stiffness: 300 }}
-                className="relative w-[85%] max-w-sm h-full bg-white dark:bg-zinc-900 border-r border-slate-200/80 dark:border-zinc-800 shadow-2xl p-6 overflow-y-auto z-10 flex flex-col justify-between"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 30, stiffness: 320 }}
+                className="relative w-full max-h-[92dvh] rounded-t-3xl bg-white dark:bg-zinc-900 border-t border-slate-200/80 dark:border-zinc-800 shadow-2xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 overflow-y-auto z-10 flex flex-col"
               >
+                <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 dark:bg-zinc-700" />
                 <SearchFilters
                   filters={filters}
                   setFilters={setFilters}
@@ -939,18 +1041,18 @@ function SearchPageContent() {
               <div className="grid grid-cols-3 gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200/80 dark:border-zinc-800 text-center">
                 <div>
                   <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.hourlyRate")}</p>
-                  <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">ETB {previewWorker.hourlyRate || "450"}</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{previewWorker.hourlyRate ? `ETB ${previewWorker.hourlyRate}` : t("search.askForRate")}</p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.rating")}</p>
                   <p className="text-sm font-black text-amber-500 mt-0.5 flex items-center justify-center gap-0.5">
                     <RiStarFill className="w-3.5 h-3.5 fill-amber-500" />
-                    <span>{previewWorker.rating > 0 ? previewWorker.rating.toFixed(1) : "3.5"}</span>
+                    <span>{previewWorker.rating > 0 && previewWorker.reviews > 0 ? previewWorker.rating.toFixed(1) : t("search.newWorker")}</span>
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-zinc-500">{t("search.experience")}</p>
-                  <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t("search.jobsCount", { count: previewWorker.reviews || 1 })}</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{(previewWorker.completedJobs ?? 0) > 0 ? t("search.jobsDone", { count: previewWorker.completedJobs ?? 0 }) : t("search.noReviewsYet")}</p>
                 </div>
               </div>
 
