@@ -158,6 +158,20 @@ function SearchPageContent() {
   });
 
   const [debouncedQuery, setDebouncedQuery] = useState(filters.query);
+  // Phase 6: recent searches (device-local personalisation, max 5)
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  useEffect(() => {
+    try { setRecentSearches(JSON.parse(localStorage.getItem("skid-recent-searches") || "[]")); } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    const q = debouncedQuery.trim();
+    if (q.length < 3) return;
+    setRecentSearches((prev) => {
+      const next = [q, ...prev.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 5);
+      try { localStorage.setItem("skid-recent-searches", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, [debouncedQuery]);
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedQuery(filters.query);
@@ -534,7 +548,22 @@ function SearchPageContent() {
                         >
                           <RiEqualizerLine className="w-3.5 h-3.5" />
                           <span>{t("search.filtersBtn")}</span>
-                          {activeFilterCount > 0 && (
+                          {!filters.query && recentSearches.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{t("uiux.recent.title")}</span>
+                        {recentSearches.map((r) => (
+                          <button key={r} type="button" onClick={() => setFilters(f => ({ ...f, query: r }))}
+                            className="min-h-11 rounded-full border border-dashed border-slate-300 dark:border-zinc-700 px-3.5 text-xs font-semibold text-slate-600 dark:text-zinc-300 cursor-pointer active:scale-95 transition">
+                            {r}
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => { setRecentSearches([]); try { localStorage.removeItem("skid-recent-searches"); } catch {} }}
+                          className="min-h-11 px-2 text-[11px] font-bold text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer">
+                          {t("uiux.recent.clear")}
+                        </button>
+                      </div>
+                    )}
+                    {activeFilterCount > 0 && (
                             <span className="h-4 w-4 rounded-full bg-black text-white text-[9px] font-black flex items-center justify-center">
                               {activeFilterCount}
                             </span>
@@ -713,6 +742,21 @@ function SearchPageContent() {
                         {t("search.verifiedLabel")}
                       </button>
                     </div>
+                    {!filters.query && recentSearches.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{t("uiux.recent.title")}</span>
+                        {recentSearches.map((r) => (
+                          <button key={r} type="button" onClick={() => setFilters(f => ({ ...f, query: r }))}
+                            className="min-h-11 rounded-full border border-dashed border-slate-300 dark:border-zinc-700 px-3.5 text-xs font-semibold text-slate-600 dark:text-zinc-300 cursor-pointer active:scale-95 transition">
+                            {r}
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => { setRecentSearches([]); try { localStorage.removeItem("skid-recent-searches"); } catch {} }}
+                          className="min-h-11 px-2 text-[11px] font-bold text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer">
+                          {t("uiux.recent.clear")}
+                        </button>
+                      </div>
+                    )}
                     {activeFilterCount > 0 && (
                       <div className="flex flex-wrap items-center gap-2" aria-label={t("search.filtersBtn")}>
                         {filters.query && (<button type="button" onClick={() => setFilters(f => ({ ...f, query: "" }))} aria-label={t("search.clearFilter", { label: filters.query })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">“{filters.query}” <RiCloseLine className="w-3.5 h-3.5" /></button>)}
@@ -838,6 +882,21 @@ function SearchPageContent() {
                         {t("search.verifiedLabel")}
                       </button>
                     </div>
+                    {!filters.query && recentSearches.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{t("uiux.recent.title")}</span>
+                        {recentSearches.map((r) => (
+                          <button key={r} type="button" onClick={() => setFilters(f => ({ ...f, query: r }))}
+                            className="min-h-11 rounded-full border border-dashed border-slate-300 dark:border-zinc-700 px-3.5 text-xs font-semibold text-slate-600 dark:text-zinc-300 cursor-pointer active:scale-95 transition">
+                            {r}
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => { setRecentSearches([]); try { localStorage.removeItem("skid-recent-searches"); } catch {} }}
+                          className="min-h-11 px-2 text-[11px] font-bold text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer">
+                          {t("uiux.recent.clear")}
+                        </button>
+                      </div>
+                    )}
                     {activeFilterCount > 0 && (
                       <div className="flex flex-wrap items-center gap-2" aria-label={t("search.filtersBtn")}>
                         {filters.query && (<button type="button" onClick={() => setFilters(f => ({ ...f, query: "" }))} aria-label={t("search.clearFilter", { label: filters.query })} className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-zinc-800 text-white px-3 text-[11px] font-bold cursor-pointer">“{filters.query}” <RiCloseLine className="w-3.5 h-3.5" /></button>)}
