@@ -19,6 +19,7 @@ import {
 } from "@remixicon/react";
 import { getPaymentReceiptHref } from "@/lib/config";
 import { useLanguage } from "@/context/LanguageContext";
+import ProgressTimeline, { moneyStateIndex } from "@/components/uiux/ProgressTimeline";
 
 /* ── 1. draw-svg Skill: Telebirr Brand Badge Emblem ── */
 function TelebirrBadgeSvg({ className = "w-6 h-6" }: { className?: string }) {
@@ -416,6 +417,25 @@ export default function PaymentPageContent({
       <main className="mx-auto grid max-w-5xl gap-5 sm:gap-6 px-3 sm:px-4 py-5 sm:py-8 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
         {/* Main Section */}
         <section className="min-w-0 w-full space-y-5 sm:space-y-6 rounded-3xl sm:rounded-[2rem] border border-border-button-default bg-background-primary-default p-4 sm:p-8 shadow-sm">
+          {(() => {
+            const money = moneyStateIndex(step === "paid" || step === "confirmed" ? "released" : step === "awaiting" || hasPendingVerification ? "pending_verification" : paymentStatus);
+            return (
+              <div className="rounded-2xl border border-border-button-default bg-background-secondary-default/60 p-4">
+                <ProgressTimeline
+                  ariaLabel={t("uiux.money.held")}
+                  tone={money.tone}
+                  current={money.index}
+                  steps={[
+                    { id: "agreed", label: t("uiux.money.agreed") },
+                    { id: "held", label: t("uiux.money.held"), hint: t("uiux.money.heldHint") },
+                    { id: "progress", label: t("uiux.money.inProgress") },
+                    { id: "confirm", label: t("uiux.money.confirm"), hint: money.tone === "danger" ? t("uiux.money.disputedHint") : t("uiux.money.confirmHint") },
+                    { id: "released", label: t("uiux.money.released") },
+                  ]}
+                />
+              </div>
+            );
+          })()}
           {/* Worker Identity Card */}
           <div className="flex items-center gap-4">
             <div className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-2xl overflow-hidden border border-border-button-default bg-background-secondary-default flex items-center justify-center shadow-xs">

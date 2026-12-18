@@ -9,6 +9,7 @@ import { TopPerformers, PerformerItem } from "./dashboard/TopPerformers";
 import { PendingFaydaQueueTable } from "./dashboard/PendingFaydaQueueTable";
 import { DollarSign, ShieldCheck, FileText, Clock } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import Link from "next/link";
 
 interface Props {
   workerCount: number;
@@ -56,8 +57,27 @@ export function AdminDashboardClient({
     workerCount > 0 ? Math.round((verifiedWorkerCount / workerCount) * 100) : 100;
   const volumeSparkline = monthlyTrend.map((m) => m.escrow);
 
+  const openDisputes = Math.max(0, disputeCount - resolvedDisputeCount);
+  const queues = [
+    { href: "/admin/verify", label: t("uiux.admin.queueVerify"), count: pendingVerifCount },
+    { href: "/admin/disputes", label: t("uiux.admin.queueDisputes"), count: openDisputes },
+    { href: "/admin/contracts", label: t("uiux.admin.queueContracts"), count: activeContractCount },
+  ];
   return (
     <div className="space-y-6">
+      {/* Phase 5: action queues first — what needs a human, one tap away */}
+      <section aria-label={t("uiux.admin.queueTitle")} className="rounded-3xl border border-border-button-default bg-background-primary-default p-4 sm:p-5">
+        <h2 className="text-sm font-black uppercase tracking-wider text-text-primary">{t("uiux.admin.queueTitle")}</h2>
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {queues.map((q) => (
+            <Link key={q.href} href={q.href}
+              className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45BA50] ${q.count > 0 ? "border-amber-500/40 bg-amber-500/10" : "border-border-button-default bg-background-secondary-default/60"}`}>
+              <span className="text-xs font-bold text-text-primary">{q.label}</span>
+              <span className={`rounded-full px-2.5 py-1 text-sm font-black ${q.count > 0 ? "bg-amber-500 text-black" : "bg-background-secondary-default text-text-tertiary"}`}>{q.count}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
       {/* ── Row 1: Real Platform Metrics (100% Live DB Data) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <AdminMetricCard
