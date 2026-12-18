@@ -812,6 +812,10 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
           </button>
         </div>
 
+        <div className="mx-5 mb-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[11px] font-semibold leading-relaxed text-amber-700 dark:text-amber-300" role="note">
+          {t("uiux.chat.safety")}
+        </div>
+
         {/* Expandable Search Input */}
         {isSearchOpen && (
           <div className="px-5 pb-3">

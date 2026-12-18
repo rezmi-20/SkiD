@@ -12,6 +12,7 @@ import {
 } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 import { useLanguage } from "@/context/LanguageContext";
+import ProgressTimeline from "@/components/uiux/ProgressTimeline";
 
 const SAMPLE_DISPUTES = [
   {
@@ -128,6 +129,20 @@ export default function UserDisputesList({
                     )}
                     <span>{tEnum("enum.status", dispute.status)}</span>
                   </span>
+                </div>
+
+                <div className="mt-4">
+                  <ProgressTimeline
+                    ariaLabel={t("uiux.dispute.review")}
+                    tone={isResolved ? "default" : "danger"}
+                    current={isResolved ? 3 : dispute.status === "under_investigation" || dispute.status === "in_review" ? 2 : dispute.required_action && dispute.required_action !== "none" ? 1 : 0}
+                    steps={[
+                      { id: "opened", label: t("uiux.dispute.opened") },
+                      { id: "evidence", label: t("uiux.dispute.evidence") },
+                      { id: "review", label: t("uiux.dispute.review") },
+                      { id: "resolved", label: t("uiux.dispute.resolved") },
+                    ]}
+                  />
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3 text-caption-2 text-text-secondary">

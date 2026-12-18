@@ -15,6 +15,7 @@ export interface Worker {
   skills?: string[];
   hourlyRate?: string | number;
   availability?: string;
+  completedJobs?: number;
 }
 
 export type ViewMode = "list" | "map";

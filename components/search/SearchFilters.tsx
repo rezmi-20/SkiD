@@ -117,7 +117,7 @@ export default function SearchFilters({
           {onClose && (
             <button
               onClick={onClose}
-              className="h-8 w-8 rounded-lg bg-background-tertiary-default text-text-secondary hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
+              aria-label={t("search.closeFilters")} className="h-11 w-11 rounded-lg bg-background-tertiary-default text-text-secondary hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
               title={t("search.closeFilters")}
             >
               <RiCloseLine className="w-4 h-4" />
@@ -148,9 +148,9 @@ export default function SearchFilters({
               <button
                 key={nh}
                 type="button"
-                onClick={() => setFilters(f => ({ ...f, neighborhood: nh }))}
+                onClick={() => setFilters(f => ({ ...f, neighborhood: nh }))} aria-pressed={isSelected}
                 className={cx(
-                  "px-3 py-1.5 rounded-xl text-caption-1-semibold font-bold text-center transition-all active:scale-95 border truncate",
+                  "px-3 py-1.5 min-h-11 rounded-xl text-caption-1-semibold font-bold text-center transition-all active:scale-95 border truncate",
                   isSelected
                     ? "bg-[#134e27] text-[#a4fe47] border-[#45BA50] font-black shadow-xs"
                     : "bg-background-primary-default border-border-button-default text-text-secondary hover:bg-background-tertiary-default"
@@ -186,9 +186,9 @@ export default function SearchFilters({
               <button
                 key={cat.value || "all"}
                 type="button"
-                onClick={() => setFilters(f => ({ ...f, category: cat.value }))}
+                onClick={() => setFilters(f => ({ ...f, category: cat.value }))} aria-pressed={isSelected}
                 className={cx(
-                  "flex items-center gap-2 px-3 py-2 rounded-xl text-caption-1-semibold font-bold text-start transition-all active:scale-95 border",
+                  "flex items-center gap-2 px-3 py-2 min-h-11 rounded-xl text-caption-1-semibold font-bold text-start transition-all active:scale-95 border",
                   isSelected
                     ? "bg-[#45BA50] text-white border-[#45BA50] shadow-sm font-black"
                     : "bg-background-primary-default border-border-button-default text-text-primary hover:bg-background-tertiary-default"
@@ -266,9 +266,9 @@ export default function SearchFilters({
               <button
                 key={preset.value}
                 type="button"
-                onClick={() => setFilters(f => ({ ...f, minRating: preset.value }))}
+                onClick={() => setFilters(f => ({ ...f, minRating: preset.value }))} aria-pressed={isSelected}
                 className={cx(
-                  "px-3 py-1.5 rounded-lg text-caption-1-semibold font-bold transition-all active:scale-95 border text-center",
+                  "px-3 py-1.5 min-h-11 rounded-lg text-caption-1-semibold font-bold transition-all active:scale-95 border text-center",
                   isSelected
                     ? "bg-amber-500 text-black border-amber-500 font-black shadow-xs"
                     : "bg-background-primary-default border-border-button-default text-text-primary hover:bg-background-tertiary-default"
@@ -306,7 +306,7 @@ export default function SearchFilters({
               type="button"
               onClick={() => setFilters(f => ({ ...f, maxDistance: dist }))}
               className={cx(
-                "flex-1 py-1 rounded-lg text-[10px] font-bold border transition-all active:scale-95",
+                "flex-1 py-1 min-h-11 rounded-lg text-[10px] font-bold border transition-all active:scale-95",
                 filters.maxDistance === dist
                   ? "bg-[#134e27] text-[#a4fe47] border-[#45BA50]"
                   : "bg-background-primary-default border-border-button-default text-text-tertiary hover:bg-background-tertiary-default"
@@ -328,9 +328,9 @@ export default function SearchFilters({
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => setFilters(f => ({ ...f, sortBy: opt.value }))}
+                onClick={() => setFilters(f => ({ ...f, sortBy: opt.value }))} aria-pressed={isSelected}
                 className={cx(
-                  "py-1.5 px-2 rounded-lg text-[10px] font-bold border text-center transition-all active:scale-95 truncate",
+                  "py-1.5 px-2 min-h-11 rounded-lg text-[10px] font-bold border text-center transition-all active:scale-95 truncate",
                   isSelected
                     ? "bg-[#134e27] text-[#a4fe47] border-[#45BA50] font-black"
                     : "bg-background-primary-default border-border-button-default text-text-secondary hover:bg-background-tertiary-default"
@@ -347,7 +347,7 @@ export default function SearchFilters({
       <div className="pt-2 border-t border-separator-border flex items-center gap-2">
         <button
           onClick={handleReset}
-          className="h-10 px-3.5 rounded-xl border border-border-button-default bg-background-primary-default hover:bg-background-tertiary-default text-text-primary text-xs font-bold inline-flex items-center gap-1.5 transition-colors active:scale-95"
+          className="h-11 px-3.5 rounded-xl border border-border-button-default bg-background-primary-default hover:bg-background-tertiary-default text-text-primary text-xs font-bold inline-flex items-center gap-1.5 transition-colors active:scale-95"
         >
           <RiRestartLine className="w-3.5 h-3.5" />
           <span>{t("search.reset")}</span>
@@ -356,7 +356,7 @@ export default function SearchFilters({
         {onApply ? (
           <button
             onClick={onApply}
-            className="flex-1 h-10 px-4 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
+            className="flex-1 h-11 px-4 rounded-xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(69,186,80,0.3)] active:scale-95 transition-all"
           >
             {t("search.applyFiltersPros", { count: resultsCount })}
           </button>
