@@ -1,5 +1,6 @@
 import { getContractForSigning } from "@/lib/actions/contracts";
 import ContractDetails from "@/components/ContractDetails";
+import MoneyTimelineCard from "@/components/uiux/MoneyTimelineCard";
 import { auth } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "@/components/shell/AppShell";
@@ -41,6 +42,7 @@ export default async function ContractDetailsPage({
       contractSetupComplete={setup.completed}
       contractSetupHref={setup.setupHref}
     >
+      <MoneyTimelineCard status={(contract as any)?.payment_status || (contract as any)?.job_status || (contract as any)?.status} />
       <ContractDetails contract={contract} userId={session.user.id} initialHashQuery={initialHashQuery} />
     </AppShell>
   );

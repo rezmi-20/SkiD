@@ -1,5 +1,6 @@
 import { getContractForSigning } from "@/lib/actions/contracts";
 import ContractDetails from "@/components/ContractDetails";
+import MoneyTimelineCard from "@/components/uiux/MoneyTimelineCard";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getContractSetupStatus } from "@/lib/actions/contract-setup";
@@ -44,5 +45,10 @@ export default async function WorkerContractDetailsPage({
 
   const finalContract = contract || DEMO_CONTRACT_DATA;
 
-  return <ContractDetails contract={finalContract} userId={userId} initialHashQuery={initialHashQuery} />;
+  return (
+    <>
+      <MoneyTimelineCard status={(finalContract as any)?.payment_status || (finalContract as any)?.job_status || (finalContract as any)?.status} />
+      <ContractDetails contract={finalContract} userId={userId} initialHashQuery={initialHashQuery} />
+    </>
+  );
 }
