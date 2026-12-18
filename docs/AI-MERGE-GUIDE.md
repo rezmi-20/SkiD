@@ -156,9 +156,12 @@ npm run build   # needs env vars; CI workflow shows placeholder set
 
 ## Still open — recommended next (NOT in these PRs)
 Priority order for whoever continues:
-1. **Tests**: only 1 Playwright smoke test for a payments/identity app. Add unit
-   tests for payment release/dispute hold, webhook verification, env validation,
-   upload metadata stripping; add them to CI.
+1. **Tests — started**: `npm run test:unit` (Node built-in runner, no new
+   deps) has 21 tests: Chapa webhook signatures (incl. static-hash forgery
+   rejection), production env validation, EXIF/GPS upload stripping,
+   money-state mapping. Add `- run: npm run test:unit` to
+   `.github/workflows/ci.yml` (human commit — app lacks workflow permission).
+   Still open: payment-release DB rules + Playwright coverage.
 2. **`any` types**: ~475 occurrences. Type API responses (start with
    `/api/workers`, payments, contracts) — several bugs above hid behind `any`.
 3. **Dead code in repo**: `*.backup.jsx` components (LandingPage, Hero,
