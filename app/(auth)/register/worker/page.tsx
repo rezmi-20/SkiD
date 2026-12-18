@@ -43,6 +43,26 @@ export default function WorkerRegisterPage() {
 
   useEffect(() => setMounted(true), []);
 
+  // Phase 2: resumable draft. Never persist password or FIN.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("skid-worker-register-draft");
+      if (raw) {
+        const draft = JSON.parse(raw);
+        setFormData((prev) => ({ ...prev, ...draft, password: "", faydaFinNumber: "" }));
+        if (draft.step >= 1 && draft.step <= 4) setStep(draft.step);
+      }
+    } catch { /* ignore corrupt draft */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      const { password: _pw, faydaFinNumber: _fin, ...safe } = formData;
+      localStorage.setItem("skid-worker-register-draft", JSON.stringify({ ...safe, step }));
+    } catch { /* storage unavailable */ }
+  }, [formData, step, mounted]);
+
   useEffect(() => {
     if (error && typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -423,7 +443,7 @@ export default function WorkerRegisterPage() {
   };
 
   if (!mounted) return null;
-  if (isSuccess) return <RegistrationSuccess />;
+  if (isSuccess) { try { localStorage.removeItem("skid-worker-register-draft"); } catch {} return <RegistrationSuccess />; }
 
   const stepTitles = [
     t("register.step1.title"), t("register.step2.title"), 
@@ -462,9 +482,25 @@ export default function WorkerRegisterPage() {
             </div>
           </div>
 
-          <div className="w-full h-1 bg-zinc-900 rounded-full mb-8 overflow-hidden">
+          <div className="w-full h-1 bg-zinc-900 rounded-full mb-4 overflow-hidden" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}>
             <motion.div animate={{ width: `${(step / 4) * 100}%` }} className="h-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
           </div>
+          <div className="w-full flex flex-wrap justify-center gap-1.5 mb-4" aria-label={t("register.steps.phase")}>
+            {stepTitles.map((title, i) => (
+              <button key={title} type="button" disabled={i + 1 > step} onClick={() => i + 1 < step && setStep(i + 1)}
+                aria-current={i + 1 === step ? "step" : undefined}
+                className={`min-h-11 rounded-full border px-3 text-[11px] font-bold transition ${i + 1 === step ? "border-green-400 bg-green-400/10 text-green-300" : i + 1 < step ? "border-zinc-700 text-zinc-300 cursor-pointer" : "border-zinc-800 text-zinc-600"}`}>
+                {i + 1}. {title}
+              </button>
+            ))}
+          </div>
+          {step === 1 && (
+            <div className="w-full rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 mb-6 text-start">
+              <p className="text-xs font-black uppercase tracking-wider text-green-300">{t("uiux.register.needTitle")}</p>
+              <p className="text-sm text-zinc-300 mt-1">{t("uiux.register.needItems")}</p>
+              <p className="text-xs text-zinc-500 mt-2">{t("uiux.register.draftSaved")}</p>
+            </div>
+          )}
 
           <AnimatePresence mode="wait">
             {error && (
