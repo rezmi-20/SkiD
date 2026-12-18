@@ -261,11 +261,12 @@ export function verifyChapaWebhookSignature(rawBody: string, signatures: Array<s
   const webhookSecret = getChapaWebhookSecret();
   if (!webhookSecret) return false;
 
+  // Only accept a signature bound to this request body. A static hash of the
+  // secret itself would let anyone who ever saw it forge any webhook.
   const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
-  const expectedSecretHash = crypto.createHmac("sha256", webhookSecret).update(webhookSecret).digest("hex");
 
   for (const signature of providedSignatures) {
-    if (safeCompareHex(signature, expected) || safeCompareHex(signature, expectedSecretHash)) {
+    if (safeCompareHex(signature, expected)) {
       return true;
     }
   }

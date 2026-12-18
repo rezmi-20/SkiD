@@ -12,8 +12,8 @@ export type AdminSessionPayload = {
 };
 
 function getSecret() {
-  const secret = process.env.ADMIN_SESSION_SECRET || process.env.NEON_AUTH_COOKIE_SECRET;
-  if (!secret) throw new Error("ADMIN_SESSION_SECRET is not configured.");
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  if (!secret || secret.length < 32) throw new Error("ADMIN_SESSION_SECRET must be configured with at least 32 characters.");
   return new TextEncoder().encode(secret);
 }
 

@@ -82,22 +82,46 @@ function createPageSecurity(req: NextRequest) {
   };
 }
 
+// Every API prefix that requires a signed-in user. This is a backstop:
+// route handlers must still do their own role/ownership checks, but a
+// handler that forgets its auth check must not become a public endpoint.
+// Intentionally public routes are allow-listed in isPublicApiRoute below
+// (worker search/profile reads, community feed read, the signed
+// Chapa webhook under /api/payment, and the /api/auth sign-in flow itself).
 const PROTECTED_API_PREFIXES = [
   "/api/admin",
+  "/api/appeals",
   "/api/auth/profile",
+  "/api/auth/social-profile",
   "/api/clients",
   "/api/contracts",
   "/api/conversations",
   "/api/create-subaccount",
+  "/api/disputes",
   "/api/initialize-payment",
   "/api/jobs",
+  "/api/list-banks",
   "/api/location",
+  "/api/messages",
   "/api/notifications",
   "/api/payments",
+  "/api/private-upload",
   "/api/ratings",
+  "/api/support",
   "/api/upload",
+  "/api/worker",
   "/api/workers",
 ];
+
+function isPublicApiRoute(req: NextRequest, pathname: string) {
+  if (req.method !== "GET") return false;
+  if (pathname === "/api/community/posts") return true;
+  if (pathname === "/api/workers") return true;
+  // Public worker profile read: /api/workers/<id> only, never sub-resources
+  // such as verification-document or training-certificates.
+  if (/^\/api\/workers\/[^/]+$/.test(pathname)) return true;
+  return false;
+}
 
 async function getAccountState(userId?: string | null) {
   if (!userId) return { authAccountActive: false, userRow: null as any };
@@ -223,7 +247,9 @@ export default async function proxy(req: NextRequest) {
       return applyCorsHeaders(req, new NextResponse(null, { status: 204 }));
     }
 
-    const isProtectedApiRoute = PROTECTED_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    const isProtectedApiRoute =
+      !isPublicApiRoute(req, pathname) &&
+      PROTECTED_API_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
     if (isProtectedApiRoute) {
       try {
         const isActivationApi = pathname.startsWith("/api/admin/activation");
@@ -240,6 +266,27 @@ export default async function proxy(req: NextRequest) {
             return applyCorsHeaders(
               req,
               NextResponse.json({ error: "Active administrator access is required." }, { status: 403 }),
+            );
+          }
+        } else {
+          const session = await getNeonSessionFromCookies(req.cookies);
+          if (!session?.user?.id) {
+            return applyCorsHeaders(
+              req,
+              NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+            );
+          }
+          const accountState = await getAccountState(session.user.id);
+          if (!accountState.authAccountActive) {
+            return applyCorsHeaders(
+              req,
+              NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+            );
+          }
+          if (accountState.userRow?.is_suspended) {
+            return applyCorsHeaders(
+              req,
+              NextResponse.json({ error: "This account is suspended." }, { status: 403 }),
             );
           }
         }
