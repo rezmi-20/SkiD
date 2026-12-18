@@ -121,3 +121,68 @@ npm run build   # needs env vars; CI workflow shows placeholder set
   env var named in the message; set it in Vercel Production and redeploy.
 - Rollback: revert the merge commit on `main` (PR #2 first, then PR #1) or
   redeploy the previous production deployment in Vercel.
+
+---
+
+# Full repo analysis (2026-12-18)
+
+## Already strong on `main` (keep, don't regress)
+- Nonce CSP, HSTS and security headers; versioned admin sessions rechecked in DB.
+- Chapa amount/currency/tx_ref re-verification server-side; idempotent payment release.
+- Fayda FIN encryption with key ring; placeholder-secret rejection.
+- Worker location privacy: coordinates rounded unless an active job relationship exists.
+- Trilingual contract documents (English, Afaan Oromoo, Amharic).
+
+## Security findings — FIXED in PR #1 / #2
+| # | Finding on `main` | Fix |
+|---|-------------------|-----|
+| S1 | Proxy listed protected APIs but didn't enforce sessions for non-admin routes; missed disputes/messages/support/private-upload/appeals/worker/list-banks | Auth backstop in `proxy.ts`; only public worker/community GETs allow-listed |
+| S2 | Admin session secret fell back to Neon auth cookie secret | Dedicated `ADMIN_SESSION_SECRET` required, must differ |
+| S3 | Owner super-admin email hardcoded in source | `OWNER_SUPER_ADMIN_EMAIL` env var |
+| S4 | Env validation only ran on Vercel; missing secrets booted silently | Strict production validation (preview exempt, fail-closed per feature) |
+| S5 | Payment dispute hold checked before verification, not atomically at release (race) | Hold rechecked inside release transaction |
+| S6 | Chapa webhook accepted a static hash of the secret itself | Only body-bound signatures accepted |
+| S7 | Public uploads kept EXIF/GPS metadata; no rate limit | Metadata stripping + 30/hr/user limit |
+| S8 | Upload URL validation trusted localhost in production and `/uploads/../` paths | Traversal rejected; localhost untrusted in production |
+| S9 | Fabricated trust data: 3.5★/5.0★ defaults, invented ETB 450/hr, rating filter matched invented scores | Real ratings or "New"; "Ask for rate"; real completed-jobs count |
+
+## Coding-standard findings — FIXED
+- `jose` imported but undeclared in `package.json` (works only via transitive dep) → declared.
+- Unused `undici` import in `lib/db.ts` → removed.
+- No CI, no `typecheck` script → GitHub Actions CI + typecheck; `check:payment` was failing on `main` (stale patterns) → fixed.
+- Playwright config hardcoded a Windows `chrome.exe` path → cross-platform.
+- Hardcoded dev IP/tunnel origins in `next.config.js` → `ALLOWED_DEV_ORIGINS` env.
+- No root README → added. This merge guide added in `docs/`.
+
+## Still open — recommended next (NOT in these PRs)
+Priority order for whoever continues:
+1. **Tests**: only 1 Playwright smoke test for a payments/identity app. Add unit
+   tests for payment release/dispute hold, webhook verification, env validation,
+   upload metadata stripping; add them to CI.
+2. **`any` types**: ~475 occurrences. Type API responses (start with
+   `/api/workers`, payments, contracts) — several bugs above hid behind `any`.
+3. **Dead code in repo**: `*.backup.jsx` components (LandingPage, Hero,
+   Categories, Testimonials) and `lib/mock-*.ts` / `mockData.ts` committed.
+   Delete or move to a fixtures folder excluded from build; git history keeps them.
+4. **Giant files**: `lib/translations.ts` ~5,900 lines, `ContractDetails.tsx`
+   ~2,700, `UnifiedChatWorkspace.tsx` ~2,000, search page ~1,100. Split by
+   feature; extract hooks (data fetching) from page components.
+5. **Design tokens**: BoardUI rules say semantic tokens only, but search UI has
+   100+ raw `#45BA50` hex values. Introduce brand tokens and migrate.
+6. **Rate limiting** is in-memory per instance; move to a shared store
+   (e.g. Upstash/DB) before scaling, and add limits to auth/message endpoints.
+7. **Preview auth**: add Vercel preview origins to Neon Auth trusted origins
+   (or a stable preview domain) so previews are testable end-to-end.
+8. **Observability**: structured logging + error tracking; only 2 `console.log`
+   (good) but no central error reporting found.
+9. **Accessibility/perf budget** (UI/UX Phase 0): LCP ≤2.5s, CLS ≤0.1 on
+   throttled low-end Android; audit image sizes (worker photos) and bundle.
+10. **Dependency hygiene**: run `npm audit`, pin/upgrade NextAuth beta, remove
+    unused packages; enable Dependabot (human must add workflow/config files —
+    the GitHub app here has no workflows permission).
+
+## UI/UX roadmap status
+Phase 0 foundations (partial: a11y targets/focus/reduced-motion in search) ·
+Phase 1 discovery ✅ PR #2 · Phase 2 onboarding/Fayda · Phase 3 payment
+money-state timeline (recommended next) · Phase 4 chat/disputes ·
+Phase 5 admin queues · Phase 6 polish.
