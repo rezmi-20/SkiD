@@ -38,7 +38,15 @@ function isPlaceholder(value: string) {
 }
 
 export function validateProductionEnvironment() {
-  const isProduction = process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
+  // Strict validation guards real production only. Vercel Preview also runs
+  // with NODE_ENV=production, but preview-scoped env vars may legitimately
+  // omit production secrets — requiring them there 500s every preview.
+  // Features needing a missing secret still fail closed individually
+  // (e.g. admin sessions require ADMIN_SESSION_SECRET, owner treatment
+  // requires OWNER_SUPER_ADMIN_EMAIL).
+  const isProduction = process.env.VERCEL_ENV
+    ? process.env.VERCEL_ENV === "production"
+    : process.env.NODE_ENV === "production";
   if (!isProduction) return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
