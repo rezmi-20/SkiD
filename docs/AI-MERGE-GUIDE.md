@@ -182,7 +182,15 @@ Priority order for whoever continues:
     the GitHub app here has no workflows permission).
 
 ## UI/UX roadmap status
-Phase 0 foundations (partial: a11y targets/focus/reduced-motion in search) ·
-Phase 1 discovery ✅ PR #2 · Phase 2 onboarding/Fayda · Phase 3 payment
-money-state timeline (recommended next) · Phase 4 chat/disputes ·
-Phase 5 admin queues · Phase 6 polish.
+All phases implemented on `feat/uiux-discovery` (PR #2), 2026-12-18:
+Phase 0 foundations (a11y targets/focus/reduced-motion) ·
+Phase 1 discovery (trade chips, honest trust, bottom-sheet filters) ·
+Phase 2 onboarding/Fayda (resumable draft excluding password/FIN, "have these
+ready" checklist, clickable step chips, verification status timeline) ·
+Phase 3 money-state timeline on payment page + contract detail
+(Agreed → Paid & held → In progress → Confirm → Released; disputed = frozen) ·
+Phase 4 chat safety strip + dispute progress timeline on dispute cards ·
+Phase 5 admin "Needs attention" action queues (verification/disputes/contracts) ·
+Phase 6 recent-searches personalisation (device-local, max 5, clearable).
+Shared component: `components/uiux/ProgressTimeline.tsx`; strings en/am/om
+under `uiux.*` in `lib/i18n/user-flows.ts`.
