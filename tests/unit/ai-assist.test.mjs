@@ -75,3 +75,41 @@ test("resilience: circuit opens after repeated failures and fails fast", async (
   assert.equal(await breaker.run(async () => "recovered"), "recovered");
   assert.equal(breaker.state, "closed");
 });
+
+const {
+  fallbackProfileDraft,
+  fallbackContractSummary,
+  fallbackChatAssist,
+  fallbackAdminSummary,
+} = await import("../../lib/ai-assist.ts");
+const { detectChatSafety } = await import("../../lib/chat-safety.ts");
+
+test("phase2 profile: extracts skills and years without inventing", () => {
+  const draft = fallbackProfileDraft("I fix pipes and sinks, 6 years experience");
+  assert.ok(draft.skills.includes("Plumbing"));
+  assert.match(draft.bio, /6 years/);
+});
+
+test("phase2 contract: flags missing price/date/materials and advance payment", () => {
+  const result = fallbackContractSummary("Fix the roof. Pay me directly by Telebirr before starting.");
+  assert.ok(result.risks.some((r) => /outside SkiD|advance/i.test(r)));
+  assert.ok(result.risks.length >= 2);
+  const complete = fallbackContractSummary(
+    "Repair kitchen sink leak including replacing the trap. Amount: 4500 ETB. Completion date: 12/01/2027. Materials: worker provides tools, client provides parts.",
+  );
+  assert.match(complete.risks[0], /No obvious gaps/);
+});
+
+test("phase2 chat: safety flags off-platform payment, translation needs provider", () => {
+  assert.ok(detectChatSafety("send the money to my Telebirr").length > 0);
+  assert.equal(detectChatSafety("See you at 9am tomorrow").length, 0);
+  const assist = fallbackChatAssist("pay me directly in cash");
+  assert.equal(assist.translation, null);
+  assert.ok(assist.flags.length > 0);
+});
+
+test("phase2 admin: summary plus human-decision checklist", () => {
+  const result = fallbackAdminSummary("Worker says job finished. Client says leak remains. Payment is held.");
+  assert.match(result.summary, /Worker says/);
+  assert.ok(result.checklist.some((c) => /both sides/i.test(c)));
+});

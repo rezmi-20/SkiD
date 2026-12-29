@@ -10,6 +10,7 @@ import { requestWorkerAvatarChange } from "@/lib/actions/worker-avatar";
 import { changeContractPin } from "@/lib/actions/contract-setup";
 import { authClient } from "@/lib/auth/client";
 import { useLanguage } from "@/context/LanguageContext";
+import AiAssistPanel from "@/components/ai/AiAssistPanel";
 import {
   User,
   Wrench,
@@ -741,6 +742,11 @@ export default function SettingsContent({ initialData, role }: Props) {
                   exit={{ opacity: 0, x: -20 }}
                   className="space-y-8"
                 >
+                  <AiAssistPanel
+                    mode="profile"
+                    initialText={formData.bio}
+                    onApplyProfileDraft={(draft) => setFormData({ ...formData, bio: draft.bio, skills: Array.from(new Set([...formData.skills, ...draft.skills])) })}
+                  />
                   <div className="space-y-2">
                      <label className="text-[10px] font-black uppercase tracking-widest text-text-secondary ml-4">{t("settings.professionalBio")}</label>
                      <textarea 

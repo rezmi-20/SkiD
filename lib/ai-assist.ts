@@ -4,6 +4,7 @@ import {
   redactSensitiveText,
   withTimeout,
 } from "./provider-resilience.ts";
+import { detectChatSafety, type ChatSafetyFlag } from "./chat-safety.ts";
 
 /**
  * AI Phase 1: assistive features only (job-post drafting, support answers).
@@ -22,7 +23,7 @@ import {
  */
 
 export type AiLanguage = "en" | "am" | "om";
-export type AiAssistMode = "job" | "support";
+export type AiAssistMode = "job" | "support" | "profile" | "contract" | "chat" | "admin";
 
 export interface JobDraft {
   title: string;
@@ -328,4 +329,127 @@ export async function assistSupportAnswer(
       data: { answer: fallbackSupportAnswer(input) },
     };
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 2 modes: profile, contract, chat, admin copilot               */
+/* Same rules: assistive only, fallback always answers, humans decide. */
+/* ------------------------------------------------------------------ */
+
+
+export interface ProfileDraft { bio: string; skills: string[] }
+export interface ContractSummary { summary: string; risks: string[] }
+export interface ChatAssist { translation: string | null; flags: ChatSafetyFlag[] }
+export interface AdminSummary { summary: string; checklist: string[] }
+
+const SKILL_KEYWORDS: Array<[string, string[]]> = [
+  ["Plumbing", ["plumb", "pipe", "sink", "ቧንቧ", "tuuboo"]],
+  ["Electrical work", ["electric", "wiring", "socket", "መብራት", "ibsaa"]],
+  ["Painting", ["paint", "ቀለም", "halluu"]],
+  ["Carpentry", ["carpent", "wood", "cabinet", "እንጨት", "mukaa"]],
+  ["Tiling", ["tile", "ጣራ"]],
+  ["Plastering", ["plaster"]],
+  ["Roofing", ["roof", "baaxii"]],
+  ["Welding", ["weld", "metal"]],
+];
+
+export function fallbackProfileDraft(text: string): ProfileDraft {
+  const clean = redactSensitiveText(text).trim().replace(/\s+/g, " ");
+  const lower = clean.toLowerCase();
+  const skills = SKILL_KEYWORDS
+    .filter(([, words]) => words.some((w) => lower.includes(w)))
+    .map(([skill]) => skill);
+  const years = clean.match(/(\d{1,2})\s*(years?|ዓመት|waggaa)/i)?.[1];
+  const trade = detectTrade(clean).category;
+  const bio = [
+    trade !== "General" ? `${trade} based in Dire Dawa.` : "Skilled worker based in Dire Dawa.",
+    years ? `${years} years of experience.` : null,
+    clean.length >= 20 ? clean.charAt(0).toUpperCase() + clean.slice(1) : null,
+    "Available for jobs through SkiD — agree scope, price and time in the contract before work starts.",
+  ].filter(Boolean).join(" ");
+  return { bio, skills: skills.length ? skills : [trade] };
+}
+
+export function fallbackContractSummary(text: string): ContractSummary {
+  const clean = redactSensitiveText(text).trim().replace(/\s+/g, " ");
+  const lower = clean.toLowerCase();
+  const risks: string[] = [];
+  if (!/(etb|birr|price|amount|ክፍያ|kaffaltii|\d{3,})/i.test(clean)) risks.push("No price or amount is stated — agree the total before signing.");
+  if (!/(date|deadline|finish|complete by|ቀን|guyyaa|\d{1,2}[/-]\d{1,2})/i.test(clean)) risks.push("No completion date is stated — agree when the work must finish.");
+  if (!/(material|tools|equipment|ቁሳቁስ|meeshaa)/i.test(clean)) risks.push("Materials and tools are not mentioned — agree who provides them.");
+  if (/(pay|payment).{0,30}(outside|directly|telebirr|cash|before)/i.test(clean)) risks.push("Payment outside SkiD or fully in advance removes payment protection.");
+  if (lower.length < 80) risks.push("The scope is very short — describe exactly what is included and excluded.");
+  const first = clean.split(/[.!?።]/).filter(Boolean).slice(0, 2).join(". ");
+  return {
+    summary: first ? `${first}.` : clean,
+    risks: risks.length ? risks : ["No obvious gaps found by the basic check — still read the full contract before signing."],
+  };
+}
+
+export function fallbackChatAssist(text: string): ChatAssist {
+  return { translation: null, flags: detectChatSafety(text) };
+}
+
+export function fallbackAdminSummary(text: string): AdminSummary {
+  const clean = redactSensitiveText(text).trim().replace(/\s+/g, " ");
+  const sentences = clean.split(/[.!?።]/).filter(Boolean);
+  return {
+    summary: sentences.slice(0, 3).join(". ") + (sentences.length ? "." : ""),
+    checklist: [
+      "Read both sides' evidence before deciding.",
+      "Check contract scope, price and payment state.",
+      "Confirm held payment stays frozen while the dispute is open.",
+      "Record the decision and reason in the case notes.",
+    ],
+  };
+}
+
+async function runAssist<T>(
+  input: string,
+  fallback: (text: string) => T,
+  prompt: string,
+  parse: (raw: string, text: string) => T,
+): Promise<AiAssistResult<T>> {
+  const text = input.trim().slice(0, MAX_INPUT_CHARS);
+  if (!aiAssistEnabled() || !aiProviderConfigured()) {
+    return { source: "fallback", degraded: false, data: fallback(text) };
+  }
+  try {
+    const raw = await callProvider(prompt, text);
+    return { source: "ai", degraded: false, data: parse(raw, text) };
+  } catch {
+    return { source: "fallback", degraded: true, data: fallback(text) };
+  }
+}
+
+function parseJson<T>(raw: string, fallbackValue: T): T {
+  try {
+    return { ...fallbackValue, ...(JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as object) } as T;
+  } catch {
+    return fallbackValue;
+  }
+}
+
+export function assistProfileDraft(text: string, language: AiLanguage) {
+  return runAssist(text, fallbackProfileDraft,
+    `Rewrite a worker's rough experience into a professional profile. Reply in ${LANGUAGE_NAMES[language]} with ONLY JSON {"bio": string, "skills": string[]}. Never invent years, certificates, ratings or prices not stated.`,
+    (raw, t) => parseJson(raw, fallbackProfileDraft(t)));
+}
+
+export function assistContractSummary(text: string, language: AiLanguage) {
+  return runAssist(text, fallbackContractSummary,
+    `Summarise this contract in plain ${LANGUAGE_NAMES[language]} for a non-lawyer. Reply with ONLY JSON {"summary": string, "risks": string[]}. Flag missing price, date, materials, or off-platform/advance payment. This is not legal advice.`,
+    (raw, t) => parseJson(raw, fallbackContractSummary(t)));
+}
+
+export function assistChat(text: string, language: AiLanguage) {
+  return runAssist(text, fallbackChatAssist,
+    `Translate this marketplace chat message into ${LANGUAGE_NAMES[language]}. Reply with ONLY the translation, no explanation.`,
+    (raw, t) => ({ translation: raw, flags: detectChatSafety(t) }));
+}
+
+export function assistAdminSummary(text: string, language: AiLanguage) {
+  return runAssist(text, fallbackAdminSummary,
+    `Summarise this dispute case for an administrator in ${LANGUAGE_NAMES[language]}. Reply with ONLY JSON {"summary": string, "checklist": string[]}. Never recommend who should win; the administrator decides.`,
+    (raw, t) => parseJson(raw, fallbackAdminSummary(t)));
 }

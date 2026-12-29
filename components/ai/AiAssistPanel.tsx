@@ -14,7 +14,7 @@ import { useLanguage } from "@/context/LanguageContext";
  * never presented as AI output.
  */
 
-type Mode = "job" | "support";
+type Mode = "job" | "support" | "profile" | "contract" | "chat" | "admin";
 
 interface JobDraft {
   title: string;
@@ -25,8 +25,17 @@ interface JobDraft {
 interface AssistResponse {
   source: "ai" | "fallback";
   degraded: boolean;
-  data: JobDraft | { answer: string };
+  data: Record<string, unknown>;
 }
+
+const MODE_COPY: Record<Mode, { title: string; placeholder: string; button: string }> = {
+  job: { title: "Assistant: describe it in your own words", placeholder: "e.g. My kitchen sink is leaking…", button: "Draft my job request" },
+  support: { title: "Assistant: ask before opening a ticket", placeholder: "e.g. How does payment protection work?", button: "Get an answer" },
+  profile: { title: "Assistant: turn rough experience into a profile", placeholder: "e.g. I fix pipes and sinks, 6 years, worked in Dire Dawa…", button: "Draft my profile" },
+  contract: { title: "Assistant: plain-language contract check", placeholder: "Paste the contract scope, price and dates…", button: "Summarise and check risks" },
+  chat: { title: "Assistant: translate a message", placeholder: "Paste the message to translate into your language…", button: "Translate" },
+  admin: { title: "Admin copilot: case summary", placeholder: "Paste case details (no FIN or payment details)…", button: "Summarise case" },
+};
 
 const STRINGS = {
   en: {
@@ -86,13 +95,17 @@ const STRINGS = {
 export default function AiAssistPanel({
   mode,
   onApplyJobDraft,
+  onApplyProfileDraft,
+  initialText = "",
 }: {
   mode: Mode;
   onApplyJobDraft?: (draft: JobDraft) => void;
+  onApplyProfileDraft?: (draft: { bio: string; skills: string[] }) => void;
+  initialText?: string;
 }) {
   const { language } = useLanguage();
   const s = STRINGS[language] ?? STRINGS.en;
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AssistResponse | null>(null);
@@ -123,19 +136,18 @@ export default function AiAssistPanel({
     }
   }
 
-  const jobDraft =
-    mode === "job" && result ? (result.data as JobDraft) : null;
-  const supportAnswer =
-    mode === "support" && result
-      ? (result.data as { answer: string }).answer
-      : null;
+  const data = (result?.data ?? {}) as Record<string, unknown>;
+  const jobDraft = mode === "job" && result ? (data as unknown as JobDraft) : null;
+  const supportAnswer = mode === "support" && result ? String(data.answer ?? "") : null;
+  const list = (value: unknown): string[] =>
+    Array.isArray(value) ? value.map(String) : [];
 
   return (
     <section className="rounded-3xl border border-border-button-default bg-background-secondary-default p-5 sm:p-6 space-y-4">
       <div className="flex items-center gap-2">
         <RiSparklingLine className="size-5 text-foreground-icon-primary" aria-hidden />
         <h2 className="text-headline-medium text-text-primary">
-          {mode === "job" ? s.jobTitle : s.supportTitle}
+          {mode === "job" ? s.jobTitle : mode === "support" ? s.supportTitle : MODE_COPY[mode].title}
         </h2>
       </div>
 
@@ -144,7 +156,7 @@ export default function AiAssistPanel({
         value={text}
         maxLength={2000}
         onChange={(event) => setText(event.target.value)}
-        placeholder={mode === "job" ? s.jobPlaceholder : s.supportPlaceholder}
+        placeholder={mode === "job" ? s.jobPlaceholder : mode === "support" ? s.supportPlaceholder : MODE_COPY[mode].placeholder}
         className="w-full rounded-xl border border-border-button-default bg-background-primary-default p-4 text-body-medium text-text-primary placeholder:text-text-placeholder outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring transition-colors leading-relaxed"
       />
       <p className="text-caption-1-semibold text-text-tertiary">{s.privacy}</p>
@@ -155,7 +167,7 @@ export default function AiAssistPanel({
         disabled={busy || text.trim().length < 3}
         onClick={run}
       >
-        {busy ? s.working : mode === "job" ? s.jobButton : s.supportButton}
+        {busy ? s.working : mode === "job" ? s.jobButton : mode === "support" ? s.supportButton : MODE_COPY[mode].button}
       </Button>
 
       {error ? (
@@ -179,6 +191,41 @@ export default function AiAssistPanel({
               {s.apply}
             </Button>
           ) : null}
+        </div>
+      ) : null}
+
+      {result && mode === "profile" ? (
+        <div className="rounded-xl border border-border-button-default bg-background-primary-default p-4 space-y-3">
+          <p className="text-caption-1-semibold text-text-tertiary">{result.source === "ai" ? s.aiSource : s.fallbackSource}</p>
+          <p className="text-body-medium text-text-secondary">{String(data.bio ?? "")}</p>
+          <p className="text-caption-1-semibold text-text-secondary">Skills: {list(data.skills).join(", ")}</p>
+          {onApplyProfileDraft ? (
+            <Button type="button" onClick={() => onApplyProfileDraft({ bio: String(data.bio ?? ""), skills: list(data.skills) })}>{s.apply}</Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {result && (mode === "contract" || mode === "admin") ? (
+        <div className="rounded-xl border border-border-button-default bg-background-primary-default p-4 space-y-3">
+          <p className="text-caption-1-semibold text-text-tertiary">{result.source === "ai" ? s.aiAnswer : s.fallbackAnswer}</p>
+          <p className="text-body-medium text-text-secondary">{String(data.summary ?? "")}</p>
+          <ul className="list-disc ps-5 space-y-1">
+            {list(mode === "contract" ? data.risks : data.checklist).map((item) => (
+              <li key={item} className="text-body-medium text-text-secondary">{item}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {result && mode === "chat" ? (
+        <div className="rounded-xl border border-border-button-default bg-background-primary-default p-4 space-y-2">
+          <p className="text-caption-1-semibold text-text-tertiary">{result.source === "ai" ? s.aiAnswer : s.fallbackAnswer}</p>
+          <p className="text-body-medium text-text-secondary">
+            {data.translation ? String(data.translation) : "Translation needs the AI provider; safety check below still ran locally."}
+          </p>
+          {list((data.flags as Array<{ message?: string }> | undefined)?.map((f) => f.message ?? "")).map((item) => (
+            <p key={item} className="text-caption-1-semibold text-text-error-primary" role="alert">{item}</p>
+          ))}
         </div>
       ) : null}
 

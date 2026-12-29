@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import {
   aiAssistEnabled,
+  assistAdminSummary,
+  assistChat,
+  assistContractSummary,
   assistJobDraft,
+  assistProfileDraft,
   assistSupportAnswer,
   type AiLanguage,
 } from "@/lib/ai-assist";
+import { getAdminSessionFromCookies } from "@/lib/admin-session";
 
 /**
  * AI Phase 1 assistant endpoint.
@@ -17,6 +22,7 @@ import {
  */
 
 const MAX_TEXT_CHARS = 2_000;
+const MODES = ["job", "support", "profile", "contract", "chat", "admin"] as const;
 const RATE_LIMIT_PER_HOUR = 20;
 const requestLog = new Map<string, number[]>();
 
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest) {
     const body: unknown = await req.json().catch(() => null);
     const mode = (body as { mode?: unknown } | null)?.mode;
     const text = (body as { text?: unknown } | null)?.text;
-    if (mode !== "job" && mode !== "support") {
+    if (typeof mode !== "string" || !(MODES as readonly string[]).includes(mode)) {
       return NextResponse.json({ error: "Invalid assistant mode." }, { status: 400 });
     }
     if (typeof text !== "string" || text.trim().length < 3) {
@@ -73,10 +79,20 @@ export async function POST(req: NextRequest) {
     }
 
     const language = parseLanguage((body as { language?: unknown }).language);
+
+    // Admin copilot summarises case material: admin session required,
+    // a normal signed-in user must not reach it.
+    if (mode === "admin" && !(await getAdminSessionFromCookies())) {
+      return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+    }
+
     const result =
-      mode === "job"
-        ? await assistJobDraft(text, language)
-        : await assistSupportAnswer(text, language);
+      mode === "job" ? await assistJobDraft(text, language)
+      : mode === "support" ? await assistSupportAnswer(text, language)
+      : mode === "profile" ? await assistProfileDraft(text, language)
+      : mode === "contract" ? await assistContractSummary(text, language)
+      : mode === "chat" ? await assistChat(text, language)
+      : await assistAdminSummary(text, language);
 
     return NextResponse.json(result, {
       headers: { "Cache-Control": "no-store" },

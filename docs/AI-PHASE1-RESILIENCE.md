@@ -82,3 +82,16 @@ need that proofread.
 - [ ] `/api/health` shows provider configuration without secret values.
 - [ ] Rate limit: 21st assistant request within an hour returns 429.
 - [ ] Decide provider + model + budget cap before setting any key.
+
+## Phase 2 modes (same branch)
+
+Added one by one after Phase 1, same fallback/kill-switch/redaction rules:
+
+| Mode | Where | Fallback without provider |
+|---|---|---|
+| Worker profile assistant | Worker settings → Professional | Bio scaffold + keyword skill extraction, never invents years/certificates |
+| Contract summariser | Contract detail page | Extractive summary + risk rules (missing price/date/materials, advance/off-platform payment) |
+| Chat safety + translation | Chat workspace (sparkle toggle + pre-send warning) | Safety rules run locally and warn before sending; translation honestly reports it needs the provider |
+| Admin copilot | Admin dispute case page | Extractive case summary + human-decision checklist; API requires an admin session (403 otherwise), never recommends who should win |
+
+Semantic search, photo-to-job, voice input and price/ranking/fraud models remain future work: they need embeddings/vision/speech providers or production data first.
