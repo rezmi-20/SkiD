@@ -2,12 +2,14 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { CircuitBreaker, withTimeout } from "./provider-resilience.ts";
 
 /**
- * Dual-mode Human Verification (CAPTCHA & Anti-Bot Protection):
- *  - When NEXT_PUBLIC_TURNSTILE_SITE_KEY + TURNSTILE_SECRET_KEY are configured,
- *    verifies Cloudflare Turnstile tokens server-side with timeout + circuit breaker.
- *  - When Turnstile is unconfigured OR unreachable (circuit open / network error),
- *    automatically uses a server-signed stateless HMAC-SHA256 arithmetic challenge
- *    with single-use nonce replay guard, honeypot trap, and minimum dwell time.
+ * Multi-provider Human Verification (CAPTCHA & Anti-Bot Protection):
+ *  - When NEXT_PUBLIC_RECAPTCHA_SITE_KEY + RECAPTCHA_SECRET_KEY are configured,
+ *    verifies Google reCAPTCHA tokens server-side (`siteverify`, 4s timeout + breaker).
+ *  - Else when NEXT_PUBLIC_TURNSTILE_SITE_KEY + TURNSTILE_SECRET_KEY are configured,
+ *    verifies Cloudflare Turnstile tokens server-side (4s timeout + breaker).
+ *  - When external CAPTCHA keys are omitted OR the external provider fails/is
+ *    unreachable, automatically uses a server-signed stateless HMAC-SHA256
+ *    arithmetic challenge with nonce replay guard, honeypot, and dwell timer.
  */
 
 export type HumanVerificationPurpose =
@@ -18,7 +20,8 @@ export type HumanVerificationPurpose =
   | "admin_login";
 
 export interface IssuedChallenge {
-  mode: "turnstile" | "builtin";
+  mode: "recaptcha" | "turnstile" | "builtin";
+  recaptchaSiteKey?: string;
   turnstileSiteKey?: string;
   question: string;
   token: string;
@@ -30,6 +33,7 @@ export interface IssuedChallenge {
 export interface HumanVerificationSubmission {
   token?: string | null;
   answer?: string | null;
+  recaptchaToken?: string | null;
   turnstileToken?: string | null;
   honeypot?: string | null;
   purpose: HumanVerificationPurpose;
@@ -40,21 +44,32 @@ export interface HumanVerificationSubmission {
 
 export interface HumanVerificationResult {
   ok: boolean;
-  provider: "turnstile" | "builtin";
+  provider: "recaptcha" | "turnstile" | "builtin";
   error?: string;
 }
 
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 const MIN_HUMAN_DELAY_MS = 700;
 const MAX_USED_NONCES = 5000;
-const TURNSTILE_TIMEOUT_MS = 4000;
+const PROVIDER_TIMEOUT_MS = 4000;
 
 const usedNonces = new Set<string>();
 const ipBuckets = new Map<string, number[]>();
+const recaptchaBreaker = new CircuitBreaker("Google reCAPTCHA", {
+  failureThreshold: 3,
+  cooldownMs: 60_000,
+});
 const turnstileBreaker = new CircuitBreaker("Cloudflare Turnstile", {
   failureThreshold: 3,
   cooldownMs: 60_000,
 });
+
+export function recaptchaConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() &&
+      process.env.RECAPTCHA_SECRET_KEY?.trim(),
+  );
+}
 
 export function turnstileConfigured(): boolean {
   return Boolean(
@@ -126,15 +141,49 @@ export function issueHumanChallenge(
     "utf8",
   ).toString("base64url");
 
+  const useRecaptcha = recaptchaConfigured() && recaptchaBreaker.state !== "open";
+  const useTurnstile = !useRecaptcha && turnstileConfigured() && turnstileBreaker.state !== "open";
+
   return {
-    mode: turnstileConfigured() && turnstileBreaker.state !== "open" ? "turnstile" : "builtin",
-    turnstileSiteKey: turnstileConfigured() ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() : undefined,
+    mode: useRecaptcha ? "recaptcha" : useTurnstile ? "turnstile" : "builtin",
+    recaptchaSiteKey: useRecaptcha ? process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() : undefined,
+    turnstileSiteKey: useTurnstile ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() : undefined,
     question,
     token: payload,
     issuedAt: nowMs,
     expiresAt: nowMs + CHALLENGE_TTL_MS,
     minDelayMs: MIN_HUMAN_DELAY_MS,
   };
+}
+
+async function verifyRecaptchaToken(token: string, remoteIp?: string | null): Promise<boolean> {
+  const secret = process.env.RECAPTCHA_SECRET_KEY?.trim();
+  if (!secret || !token.trim()) return false;
+
+  return recaptchaBreaker.run(() =>
+    withTimeout(
+      "Google reCAPTCHA",
+      (async () => {
+        const body = new URLSearchParams({
+          secret,
+          response: token.trim(),
+        });
+        if (remoteIp) body.set("remoteip", remoteIp);
+        const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body,
+          signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        });
+        if (!res.ok) throw new Error(`reCAPTCHA HTTP ${res.status}`);
+        const json = (await res.json()) as { success?: boolean; score?: number };
+        if (!json.success) return false;
+        if (typeof json.score === "number" && json.score < 0.5) return false;
+        return true;
+      })(),
+      PROVIDER_TIMEOUT_MS,
+    ),
+  );
 }
 
 async function verifyTurnstileToken(token: string, remoteIp?: string | null): Promise<boolean> {
@@ -154,13 +203,13 @@ async function verifyTurnstileToken(token: string, remoteIp?: string | null): Pr
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
           body,
-          signal: AbortSignal.timeout(TURNSTILE_TIMEOUT_MS),
+          signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         });
         if (!res.ok) throw new Error(`Turnstile HTTP ${res.status}`);
         const json = (await res.json()) as { success?: boolean };
         return Boolean(json.success);
       })(),
-      TURNSTILE_TIMEOUT_MS,
+      PROVIDER_TIMEOUT_MS,
     ),
   );
 }
@@ -173,8 +222,19 @@ export async function verifyHumanSubmission(
     return { ok: false, provider: "builtin", error: "Automated submission rejected." };
   }
 
-  // 2. If Turnstile is configured and caller supplied a Turnstile token, verify it first
-  //    (falling back to the built-in challenge only if Turnstile itself is unreachable).
+  // 2a. Verify Google reCAPTCHA if configured and token provided.
+  const rToken = typeof submission.recaptchaToken === "string" ? submission.recaptchaToken.trim() : "";
+  if (recaptchaConfigured() && rToken) {
+    try {
+      const passed = await verifyRecaptchaToken(rToken, submission.remoteIp);
+      if (passed) return { ok: true, provider: "recaptcha" };
+      return { ok: false, provider: "recaptcha", error: "reCAPTCHA check failed. Please retry." };
+    } catch {
+      // Provider failure degrades to built-in signed challenge if supplied.
+    }
+  }
+
+  // 2b. Verify Cloudflare Turnstile if configured and token provided.
   const tToken = typeof submission.turnstileToken === "string" ? submission.turnstileToken.trim() : "";
   if (turnstileConfigured() && tToken) {
     try {
@@ -182,7 +242,7 @@ export async function verifyHumanSubmission(
       if (passed) return { ok: true, provider: "turnstile" };
       return { ok: false, provider: "turnstile", error: "Security check failed. Please retry the CAPTCHA." };
     } catch {
-      // Provider failure falls through to built-in signed challenge if provided.
+      // Provider failure degrades to built-in signed challenge if supplied.
     }
   }
 

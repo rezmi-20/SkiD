@@ -5,7 +5,7 @@ import {
   aiCircuitState,
   aiProviderConfigured,
 } from "@/lib/ai-assist";
-import { turnstileConfigured } from "@/lib/human-verification";
+import { recaptchaConfigured, turnstileConfigured } from "@/lib/human-verification";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,11 @@ export async function GET() {
         process.env.CLOUDINARY_API_SECRET?.trim(),
     ),
     ai: aiAssistEnabled() && aiProviderConfigured(),
-    captcha: turnstileConfigured() ? "turnstile+builtin" : "builtin",
+    captcha: recaptchaConfigured()
+      ? "recaptcha+builtin"
+      : turnstileConfigured()
+        ? "turnstile+builtin"
+        : "builtin",
   };
 
   const degraded =

@@ -133,6 +133,7 @@ export async function loginAdminEmployee(formData: FormData) {
     purpose: "admin_login",
     token: String(toFormValue(formData, "humanChallengeToken") || ""),
     answer: String(toFormValue(formData, "humanChallengeAnswer") || ""),
+    recaptchaToken: String(toFormValue(formData, "recaptchaToken") || ""),
     turnstileToken: String(toFormValue(formData, "turnstileToken") || ""),
     honeypot: String(toFormValue(formData, "website") || ""),
   });

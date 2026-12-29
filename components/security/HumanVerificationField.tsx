@@ -8,6 +8,7 @@ import type { HumanVerificationPurpose } from "@/lib/human-verification";
 export interface HumanVerificationState {
   token: string;
   answer: string;
+  recaptchaToken: string;
   turnstileToken: string;
   honeypot: string;
   isReady: boolean;
@@ -25,7 +26,7 @@ const COPY = {
     answerPlaceholder: "Answer",
     refreshAria: "New security question",
     loadFailed: "Could not load security check. Click refresh to try again.",
-    turnstileFallback: "Verification widget could not load; using backup check below.",
+    widgetFallback: "Verification widget could not load; using backup check below.",
   },
   am: {
     label: "የሰው ደህንነት ማረጋገጫ",
@@ -34,7 +35,7 @@ const COPY = {
     answerPlaceholder: "መልስ",
     refreshAria: "አዲስ የደህንነት ጥያቄ",
     loadFailed: "የደህንነት ማረጋገጫውን መጫን አልተቻለም። እንደገና ለመሞከር አድስን ይጫኑ።",
-    turnstileFallback: "ማረጋገጫው መጫን አልቻለም፤ ከታች ያለውን ተለዋጭ ይጠቀሙ።",
+    widgetFallback: "ማረጋገጫው መጫን አልቻለም፤ ከታች ያለውን ተለዋጭ ይጠቀሙ።",
   },
   om: {
     label: "Mirkaneeffannaa nageenya namaa",
@@ -43,12 +44,26 @@ const COPY = {
     answerPlaceholder: "Deebii",
     refreshAria: "Gaaffii nageenyaa haaraa",
     loadFailed: "Mirkaneeffannaa fe'uun hin danda'amne. Irra deebi'ii yaali.",
-    turnstileFallback: "Qormaanni fe'amuu hin dandeenye; kan armaan gadii fayyadami.",
+    widgetFallback: "Qormaanni fe'amuu hin dandeenye; kan armaan gadii fayyadami.",
   },
 } as const;
 
 declare global {
   interface Window {
+    grecaptcha?: {
+      ready: (cb: () => void) => void;
+      render: (
+        el: HTMLElement,
+        opts: {
+          sitekey: string;
+          theme?: "light" | "dark";
+          callback?: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        },
+      ) => number;
+      reset?: (id?: number) => void;
+    };
     turnstile?: {
       render: (
         el: HTMLElement,
@@ -76,29 +91,43 @@ export const HumanVerificationField = forwardRef<
   const { language } = useLanguage();
   const copy = COPY[language as keyof typeof COPY] ?? COPY.en;
 
-  const [mode, setMode] = useState<"turnstile" | "builtin">("builtin");
+  const [mode, setMode] = useState<"recaptcha" | "turnstile" | "builtin">("builtin");
   const [question, setQuestion] = useState<string>("");
   const [token, setToken] = useState<string>("");
   const [answer, setAnswer] = useState<string>("");
+  const [recaptchaToken, setRecaptchaToken] = useState<string>("");
   const [turnstileToken, setTurnstileToken] = useState<string>("");
+  const [recaptchaSiteKey, setRecaptchaSiteKey] = useState<string>("");
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string>("");
   const [honeypot, setHoneypot] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
+  const recaptchaBoxRef = useRef<HTMLDivElement | null>(null);
+  const recaptchaWidgetIdRef = useRef<number | null>(null);
   const turnstileBoxRef = useRef<HTMLDivElement | null>(null);
   const turnstileWidgetIdRef = useRef<string | null>(null);
 
   const emitChange = useCallback(
-    (next: { token: string; answer: string; turnstileToken: string; honeypot: string; mode: "turnstile" | "builtin" }) => {
+    (next: {
+      token: string;
+      answer: string;
+      recaptchaToken: string;
+      turnstileToken: string;
+      honeypot: string;
+      mode: "recaptcha" | "turnstile" | "builtin";
+    }) => {
       const isReady =
-        next.mode === "turnstile"
-          ? Boolean(next.turnstileToken.trim())
-          : Boolean(next.token && next.answer.trim());
+        next.mode === "recaptcha"
+          ? Boolean(next.recaptchaToken.trim())
+          : next.mode === "turnstile"
+            ? Boolean(next.turnstileToken.trim())
+            : Boolean(next.token && next.answer.trim());
       onChange?.({
         token: next.token,
         answer: next.answer,
+        recaptchaToken: next.recaptchaToken,
         turnstileToken: next.turnstileToken,
         honeypot: next.honeypot,
         isReady,
@@ -112,6 +141,7 @@ export const HumanVerificationField = forwardRef<
     setLoadError(null);
     setFallbackNotice(null);
     setAnswer("");
+    setRecaptchaToken("");
     setTurnstileToken("");
     try {
       const res = await fetch(`/api/security/challenge?purpose=${encodeURIComponent(purpose)}`, {
@@ -122,15 +152,26 @@ export const HumanVerificationField = forwardRef<
         setLoadError(copy.loadFailed);
         return;
       }
-      const nextMode: "turnstile" | "builtin" =
-        data.mode === "turnstile" && data.turnstileSiteKey ? "turnstile" : "builtin";
+      const nextMode: "recaptcha" | "turnstile" | "builtin" =
+        data.mode === "recaptcha" && data.recaptchaSiteKey
+          ? "recaptcha"
+          : data.mode === "turnstile" && data.turnstileSiteKey
+            ? "turnstile"
+            : "builtin";
       setMode(nextMode);
+      setRecaptchaSiteKey(String(data.recaptchaSiteKey || ""));
       setTurnstileSiteKey(String(data.turnstileSiteKey || ""));
       setToken(String(data.token));
       setQuestion(String(data.question));
+      if (nextMode === "recaptcha" && recaptchaWidgetIdRef.current !== null && window.grecaptcha?.reset) {
+        try {
+          window.grecaptcha.reset(recaptchaWidgetIdRef.current);
+        } catch {}
+      }
       emitChange({
         token: String(data.token),
         answer: "",
+        recaptchaToken: "",
         turnstileToken: "",
         honeypot,
         mode: nextMode,
@@ -150,6 +191,64 @@ export const HumanVerificationField = forwardRef<
   }, [purpose]);
 
   useEffect(() => {
+    if (mode !== "recaptcha" || !recaptchaSiteKey || !recaptchaBoxRef.current) return;
+    let active = true;
+
+    const mountRecaptcha = () => {
+      if (!active || !recaptchaBoxRef.current || !window.grecaptcha) return;
+      window.grecaptcha.ready(() => {
+        if (!active || !recaptchaBoxRef.current || !window.grecaptcha) return;
+        try {
+          if (recaptchaWidgetIdRef.current === null) {
+            recaptchaWidgetIdRef.current = window.grecaptcha.render(recaptchaBoxRef.current, {
+              sitekey: recaptchaSiteKey,
+              theme: theme === "dark" ? "dark" : "light",
+              callback: (tok: string) => {
+                if (!active) return;
+                setRecaptchaToken(tok);
+                emitChange({ token, answer, recaptchaToken: tok, turnstileToken, honeypot, mode: "recaptcha" });
+              },
+              "expired-callback": () => {
+                if (!active) return;
+                setRecaptchaToken("");
+                emitChange({ token, answer, recaptchaToken: "", turnstileToken, honeypot, mode: "recaptcha" });
+              },
+              "error-callback": () => {
+                if (!active) return;
+                setMode("builtin");
+                setFallbackNotice(copy.widgetFallback);
+              },
+            });
+          }
+        } catch {
+          setMode("builtin");
+          setFallbackNotice(copy.widgetFallback);
+        }
+      });
+    };
+
+    if (window.grecaptcha) {
+      mountRecaptcha();
+    } else {
+      const script = document.createElement("script");
+      script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.onload = mountRecaptcha;
+      script.onerror = () => {
+        if (!active) return;
+        setMode("builtin");
+        setFallbackNotice(copy.widgetFallback);
+      };
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [answer, copy.widgetFallback, emitChange, honeypot, mode, recaptchaSiteKey, theme, token, turnstileToken]);
+
+  useEffect(() => {
     if (mode !== "turnstile" || !turnstileSiteKey || !turnstileBoxRef.current) return;
     let active = true;
 
@@ -165,22 +264,22 @@ export const HumanVerificationField = forwardRef<
           callback: (tok: string) => {
             if (!active) return;
             setTurnstileToken(tok);
-            emitChange({ token, answer, turnstileToken: tok, honeypot, mode: "turnstile" });
+            emitChange({ token, answer, recaptchaToken, turnstileToken: tok, honeypot, mode: "turnstile" });
           },
           "expired-callback": () => {
             if (!active) return;
             setTurnstileToken("");
-            emitChange({ token, answer, turnstileToken: "", honeypot, mode: "turnstile" });
+            emitChange({ token, answer, recaptchaToken, turnstileToken: "", honeypot, mode: "turnstile" });
           },
           "error-callback": () => {
             if (!active) return;
             setMode("builtin");
-            setFallbackNotice(copy.turnstileFallback);
+            setFallbackNotice(copy.widgetFallback);
           },
         });
       } catch {
         setMode("builtin");
-        setFallbackNotice(copy.turnstileFallback);
+        setFallbackNotice(copy.widgetFallback);
       }
     };
 
@@ -195,7 +294,7 @@ export const HumanVerificationField = forwardRef<
       script.onerror = () => {
         if (!active) return;
         setMode("builtin");
-        setFallbackNotice(copy.turnstileFallback);
+        setFallbackNotice(copy.widgetFallback);
       };
       document.head.appendChild(script);
     }
@@ -203,7 +302,7 @@ export const HumanVerificationField = forwardRef<
     return () => {
       active = false;
     };
-  }, [answer, copy.turnstileFallback, emitChange, honeypot, mode, theme, token, turnstileSiteKey]);
+  }, [answer, copy.widgetFallback, emitChange, honeypot, mode, recaptchaToken, theme, token, turnstileSiteKey]);
 
   const containerCls =
     theme === "dark"
@@ -219,6 +318,7 @@ export const HumanVerificationField = forwardRef<
       {/* Hidden fields for Server Action form submissions + honeypot */}
       <input type="hidden" name="humanChallengeToken" value={token} />
       <input type="hidden" name="humanChallengeAnswer" value={answer} />
+      <input type="hidden" name="recaptchaToken" value={recaptchaToken} />
       <input type="hidden" name="turnstileToken" value={turnstileToken} />
       <input
         type="text"
@@ -226,7 +326,7 @@ export const HumanVerificationField = forwardRef<
         value={honeypot}
         onChange={(e) => {
           setHoneypot(e.target.value);
-          emitChange({ token, answer, turnstileToken, honeypot: e.target.value, mode });
+          emitChange({ token, answer, recaptchaToken, turnstileToken, honeypot: e.target.value, mode });
         }}
         tabIndex={-1}
         autoComplete="off"
@@ -257,6 +357,8 @@ export const HumanVerificationField = forwardRef<
         <p className="text-xs text-red-400">{loadError}</p>
       ) : loading ? (
         <p className="text-xs opacity-70">{copy.loading}</p>
+      ) : mode === "recaptcha" ? (
+        <div ref={recaptchaBoxRef} className="min-h-[78px] overflow-x-auto" />
       ) : mode === "turnstile" ? (
         <div ref={turnstileBoxRef} className="min-h-[65px]" />
       ) : (
@@ -275,7 +377,7 @@ export const HumanVerificationField = forwardRef<
             onChange={(e) => {
               const cleaned = e.target.value.replace(/[^0-9-]/g, "").slice(0, 6);
               setAnswer(cleaned);
-              emitChange({ token, answer: cleaned, turnstileToken, honeypot, mode });
+              emitChange({ token, answer: cleaned, recaptchaToken, turnstileToken, honeypot, mode });
             }}
             placeholder={copy.answerPlaceholder}
             aria-label={copy.prompt}

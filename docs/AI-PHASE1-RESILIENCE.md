@@ -17,7 +17,7 @@ Integrated onto `main` with security, trilingual UI, and schema fixes applied.
 
 ## Anti-Bot & CAPTCHA Behavior
 
-- **Turnstile when configured:** If `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set, forms render Cloudflare Turnstile and verify server-side (`4s` timeout + circuit breaker). If Turnstile fails to load or is unreachable, the widget degrades automatically to the built-in signed challenge so legitimate users are never locked out.
+- **Google reCAPTCHA or Cloudflare Turnstile when configured:** If `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` + `RECAPTCHA_SECRET_KEY` (or `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`) are set, forms render the Google reCAPTCHA (or Turnstile) widget and verify server-side (`4s` timeout + circuit breaker). If the external CAPTCHA fails to load or is unreachable, the widget degrades automatically to the built-in signed challenge so legitimate users are never locked out.
 - **Built-in fallback challenge:** Issues a `10`-minute HMAC-SHA256 stateless arithmetic challenge at `/api/security/challenge` with single-use nonce replay tracking, invisible honeypot trap, minimum dwell delay (`700ms`), and per-IP rate limiting across:
   - Client & Worker Registration (`/api/auth/register-preflight`)
   - User Login & Forgot Password (`/api/auth/[...path]`)

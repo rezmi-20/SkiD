@@ -3,7 +3,7 @@ import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionCookieValue } from "@/lib/admin-session";
 import { NextResponse, NextRequest } from "next/server";
 import { sql } from "@/lib/db";
-import { turnstileConfigured } from "@/lib/human-verification";
+import { recaptchaConfigured, turnstileConfigured } from "@/lib/human-verification";
 
 function getAllowedOrigins(req: NextRequest) {
   const configured = (process.env.CORS_ALLOWED_ORIGINS || "")
@@ -36,8 +36,16 @@ function applyCorsHeaders(req: NextRequest, res: NextResponse) {
 function createPageSecurity(req: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
-  const turnstileScriptSrc = turnstileConfigured() ? " https://challenges.cloudflare.com" : "";
-  const turnstileFrameSrc = turnstileConfigured() ? " https://challenges.cloudflare.com" : "";
+  const captchaScripts = [
+    recaptchaConfigured() ? "https://www.google.com https://www.gstatic.com" : "",
+    turnstileConfigured() ? "https://challenges.cloudflare.com" : "",
+  ].filter(Boolean).join(" ");
+  const captchaFrames = [
+    recaptchaConfigured() ? "https://www.google.com https://recaptcha.google.com" : "",
+    turnstileConfigured() ? "https://challenges.cloudflare.com" : "",
+  ].filter(Boolean).join(" ");
+  const scriptExtras = captchaScripts ? ` ${captchaScripts}` : "";
+  const frameExtras = captchaFrames ? ` ${captchaFrames}` : "";
   const contentSecurityPolicy = isDev
     ? [
         "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
@@ -49,11 +57,11 @@ function createPageSecurity(req: NextRequest) {
         "font-src 'self' data: https://fonts.gstatic.com",
         "connect-src 'self' https: http: ws: wss:",
         "media-src 'self' blob: https:",
-        `frame-src 'self' blob:${turnstileFrameSrc}`,
+        `frame-src 'self' blob:${frameExtras}`,
       ].join("; ")
     : [
         "default-src 'self'",
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${turnstileScriptSrc}`,
+        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${scriptExtras}`,
         "worker-src 'self'",
         "manifest-src 'self'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -61,7 +69,7 @@ function createPageSecurity(req: NextRequest) {
         "font-src 'self' data: https://fonts.gstatic.com",
         "connect-src 'self' https:",
         "media-src 'self' blob: https:",
-        `frame-src 'self' blob:${turnstileFrameSrc}`,
+        `frame-src 'self' blob:${frameExtras}`,
         "frame-ancestors 'none'",
         "object-src 'none'",
         "base-uri 'self'",

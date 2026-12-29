@@ -201,6 +201,7 @@ function readHumanVerificationHeader(req: NextRequest) {
     return JSON.parse(raw) as {
       token?: string;
       answer?: string;
+      recaptchaToken?: string;
       turnstileToken?: string;
       honeypot?: string;
       registrationSignInPass?: string;
@@ -236,6 +237,7 @@ export async function POST(req: NextRequest, context: any) {
         purpose: "login",
         token: hv?.token,
         answer: hv?.answer,
+        recaptchaToken: hv?.recaptchaToken,
         turnstileToken: hv?.turnstileToken,
         honeypot: hv?.honeypot,
         remoteIp: ipAddress,
@@ -278,6 +280,7 @@ export async function POST(req: NextRequest, context: any) {
       purpose: "forgot_password",
       token: hv?.token,
       answer: hv?.answer,
+      recaptchaToken: hv?.recaptchaToken,
       turnstileToken: hv?.turnstileToken,
       honeypot: hv?.honeypot,
       remoteIp: ipAddress,

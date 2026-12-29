@@ -12,6 +12,7 @@ import {
 const humanVerificationSchema = z.object({
   token: z.string().optional(),
   answer: z.string().optional(),
+  recaptchaToken: z.string().optional(),
   turnstileToken: z.string().optional(),
   honeypot: z.string().optional(),
 });
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest) {
       purpose: parsed.data.role === "worker" ? "register_worker" : "register_client",
       token: parsed.data.humanVerification?.token,
       answer: parsed.data.humanVerification?.answer,
+      recaptchaToken: parsed.data.humanVerification?.recaptchaToken,
       turnstileToken: parsed.data.humanVerification?.turnstileToken,
       honeypot: parsed.data.humanVerification?.honeypot,
       remoteIp: ipAddress,

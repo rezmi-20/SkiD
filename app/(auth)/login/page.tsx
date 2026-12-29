@@ -200,6 +200,7 @@ export default function LoginPage() {
           "x-human-verification": JSON.stringify({
             token: humanVerify?.token || "",
             answer: humanVerify?.answer || "",
+            recaptchaToken: humanVerify?.recaptchaToken || "",
             turnstileToken: humanVerify?.turnstileToken || "",
             honeypot: humanVerify?.honeypot || "",
           }),

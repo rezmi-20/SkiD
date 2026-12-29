@@ -282,6 +282,7 @@ export default function WorkerRegisterPage() {
           humanVerification: {
             token: humanVerify?.token || "",
             answer: humanVerify?.answer || "",
+            recaptchaToken: humanVerify?.recaptchaToken || "",
             turnstileToken: humanVerify?.turnstileToken || "",
             honeypot: humanVerify?.honeypot || "",
           },
