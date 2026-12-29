@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { getWorkerAccessRoute } from "@/lib/worker-routing";
 import { useLanguage } from "@/context/LanguageContext";
+import { clearOfflineSessionData, setCachedOfflineRole } from "@/lib/offline-session";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 
@@ -128,7 +129,10 @@ export default function LoginPage() {
 
     // If ?logout=1 is in URL, we came here to force sign out — skip the session redirect
     const forceLogout = searchParams.get("logout") === "1";
-    if (forceLogout) return;
+    if (forceLogout) {
+      void clearOfflineSessionData();
+      return;
+    }
     if (searchParams.get("error") === "suspended") {
       setError(t("auth.login.errSuspended"));
     }
@@ -155,7 +159,10 @@ export default function LoginPage() {
             return;
           }
           const isNewlyRegistered = Boolean(needsOnboarding);
-          if (role === "client") router.replace(isNewlyRegistered ? "/client/search?onboarding=1" : "/client/search");
+          if (role === "client" || role === "worker") {
+            setCachedOfflineRole(role);
+          }
+          if (role === "client") router.replace(isNewlyRegistered ? "/client/dashboard?onboarding=1" : "/client/dashboard");
           else if (role === "worker") {
             const targetRoute = getWorkerAccessRoute({
               role,
@@ -182,6 +189,10 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("You are offline. Connect to the internet to sign in.");
+      return;
+    }
     setIsLoading(true);
     setError("");
 
@@ -276,8 +287,12 @@ export default function LoginPage() {
           window.sessionStorage?.removeItem("direskill_just_registered");
         } catch {}
 
+        if (session.role === "client" || session.role === "worker") {
+          setCachedOfflineRole(session.role);
+        }
+
         if (session.role === "client") {
-          window.location.href = isNewlyRegistered ? "/client/search?onboarding=1" : "/client/search";
+          window.location.href = isNewlyRegistered ? "/client/dashboard?onboarding=1" : "/client/dashboard";
           return;
         }
 
@@ -322,6 +337,10 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("You are offline. Connect to the internet to sign in with Google.");
+      return;
+    }
     setIsGoogleLoading(true);
     setError("");
 

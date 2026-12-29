@@ -4,6 +4,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { LocationProvider } from "@/context/LocationContext";
 import { MessagingProvider } from "@/context/MessagingContext";
 import { FeedbackProvider } from "@/components/ui/feedback";
+import OfflineStatusManager from "@/components/OfflineStatusManager";
 import { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth/client";
 import { NeonAuthUIProvider } from "@neondatabase/auth/react";
@@ -49,6 +50,7 @@ export default function Providers({ children, nonce }: { children: React.ReactNo
           <MessagingProvider>
             <FeedbackProvider>
               {children}
+              <OfflineStatusManager />
             </FeedbackProvider>
           </MessagingProvider>
         </LocationProvider>

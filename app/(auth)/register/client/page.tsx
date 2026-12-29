@@ -71,6 +71,10 @@ export default function ClientRegisterPage() {
   }, [router]);
 
   const handleGoogleContinue = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("You are offline. Connect to the internet to continue with Google.");
+      return;
+    }
     setIsGoogleLoading(true);
     setError("");
     try {
@@ -179,6 +183,10 @@ export default function ClientRegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("You are offline. Connect to the internet to complete registration.");
+      return;
+    }
     setIsLoading(true);
     setError("");
 
@@ -427,7 +435,7 @@ export default function ClientRegisterPage() {
         }
         window.location.assign(`/otp-verification?email=${encodeURIComponent(cleanEmail)}&role=client&registered=true`);
       } else if (isSocialRegistration) {
-        window.location.assign("/client/search?onboarding=1");
+        window.location.assign("/client/dashboard?onboarding=1");
       } else {
         window.location.assign("/login?registered=true");
       }

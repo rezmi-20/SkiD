@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#09090b" />
-    <title>DireSkill — Offline</title>
+    <title>DireSkill — Connection Needed</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -72,9 +72,14 @@
         line-height: 1.5;
         color: var(--muted);
       }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
       a.btn {
         display: inline-block;
-        padding: 10px 20px;
+        padding: 11px 20px;
         border-radius: 12px;
         background: var(--brand);
         color: #ffffff;
@@ -82,17 +87,30 @@
         font-size: 14px;
         text-decoration: none;
       }
+      a.btn-secondary {
+        display: inline-block;
+        padding: 10px 20px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 13px;
+        text-decoration: none;
+      }
     </style>
   </head>
   <body>
     <main class="card">
       <div class="badge" aria-hidden="true">DS</div>
-      <h1>You are offline</h1>
+      <h1>Connection required for this page</h1>
       <p>
-        DireSkill needs an internet connection to load live jobs, contracts, and messages.
-        Reconnect and try again.
+        This page has not been saved for offline viewing yet. You can return to the saved home page,
+        or reconnect to load live data.
       </p>
-      <a class="btn" href="/">Retry connection</a>
+      <div class="actions">
+        <a class="btn" href="/">Open Saved Home Page</a>
+        <a class="btn-secondary" href="/login">Sign In / Register</a>
+      </div>
     </main>
   </body>
 </html>

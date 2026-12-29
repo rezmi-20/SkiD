@@ -24,13 +24,28 @@ import { ArticleModal } from "./landing/components/modals/ArticleModal";
 import { TeamModal } from "./landing/components/modals/TeamModal";
 
 import { LanguageProvider, useLanguage } from "./landing/context/LanguageContext";
+import { getCachedOfflineRole, setCachedOfflineRole } from "@/lib/offline-session";
 
 function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   const { language, setLanguage } = useLanguage();
+  const [cachedOfflineRole, setCachedRoleState] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+
+  useEffect(() => {
+    if (userRole === "client" || userRole === "worker") {
+      setCachedOfflineRole(userRole);
+      setCachedRoleState(userRole);
+      return;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setCachedRoleState(getCachedOfflineRole());
+    }
+  }, [userRole]);
+
+  const effectiveRole = userRole || cachedOfflineRole;
 
   // Public guest worker search state
   const [guestSearchOpen, setGuestSearchOpen] = useState(false);
@@ -100,14 +115,22 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   const runGuestWorkerSearch = async (queryText = "", availableFlag = guestAvailableOnly) => {
     setGuestSearchOpen(true);
     setGuestQuery(queryText);
-    setGuestLoading(true);
-    setGuestError(null);
 
     if (typeof window !== "undefined") {
       setTimeout(() => {
         document.getElementById("guest-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 60);
     }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setGuestLoading(false);
+      setGuestError("Internet connection required to search artisans. Connect to search or open Sign In / Register.");
+      setGuestWorkers([]);
+      return;
+    }
+
+    setGuestLoading(true);
+    setGuestError(null);
 
     try {
       const qs = new URLSearchParams();
@@ -130,11 +153,11 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   };
 
   const handleFindWorker = (queryOrTrade = "") => {
-    if (userRole) {
+    if (effectiveRole) {
       const dest =
-        userRole === "admin"
+        effectiveRole === "admin"
           ? "/admin/login"
-          : userRole === "worker"
+          : effectiveRole === "worker"
           ? "/worker/dashboard"
           : queryOrTrade
           ? `/client/search?query=${encodeURIComponent(queryOrTrade)}`
@@ -146,9 +169,9 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   };
 
   const handleJoinPro = () => {
-    if (userRole === "worker") {
+    if (effectiveRole === "worker") {
       window.location.href = "/worker/dashboard";
-    } else if (userRole === "admin") {
+    } else if (effectiveRole === "admin") {
       window.location.href = "/admin/login";
     } else {
       window.location.href = "/register/worker";
@@ -156,13 +179,13 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   };
 
   const handleLogin = () => {
-    if (userRole) {
+    if (effectiveRole) {
       const dest =
-        userRole === "admin"
+        effectiveRole === "admin"
           ? "/admin/login"
-          : userRole === "worker"
+          : effectiveRole === "worker"
           ? "/worker/dashboard"
-          : "/client/search";
+          : "/client/dashboard";
       window.location.href = dest;
     } else {
       window.location.href = "/login";
@@ -170,13 +193,13 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   };
 
   const handleGetStarted = () => {
-    if (userRole) {
+    if (effectiveRole) {
       const dest =
-        userRole === "admin"
+        effectiveRole === "admin"
           ? "/admin/login"
-          : userRole === "worker"
+          : effectiveRole === "worker"
           ? "/worker/dashboard"
-          : "/client/search";
+          : "/client/dashboard";
       window.location.href = dest;
     } else {
       window.location.href = "/register/client";
@@ -192,7 +215,7 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
         onFindWorker={() => handleFindWorker()}
         onLogin={handleLogin}
         onGetStarted={handleGetStarted}
-        userRole={userRole}
+        userRole={effectiveRole}
       />
 
       <main id="main-content">

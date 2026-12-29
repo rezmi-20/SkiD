@@ -39,6 +39,17 @@ export default function ServiceWorkerRegistration() {
           if (reg && typeof reg.update === "function") {
             reg.update().catch(() => {});
           }
+          if (navigator.onLine) {
+            const warm = () => {
+              const target = navigator.serviceWorker.controller || reg?.active;
+              target?.postMessage({ type: "WARM_PUBLIC_SHELL" });
+            };
+            if (navigator.serviceWorker.controller) {
+              warm();
+            } else {
+              navigator.serviceWorker.ready.then(() => warm()).catch(() => {});
+            }
+          }
         })
         .catch((err) => console.warn("[SW] Registration failed:", err));
     };

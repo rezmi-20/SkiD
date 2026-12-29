@@ -25,7 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Authenticated user navigation logic (Staff authentication gated separately at /admin/login)
-  const userRoleTarget = userRole === "worker" ? "/worker/dashboard" : userRole === "client" ? "/client/search" : "/admin/login";
+  const userRoleTarget = userRole === "worker" ? "/worker/dashboard" : userRole === "client" ? "/client/dashboard" : "/admin/login";
   const isLoggedIn = Boolean(userRole);
 
   const scrollTo = (id: string) => {

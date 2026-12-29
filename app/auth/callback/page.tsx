@@ -84,7 +84,7 @@ export default async function AuthCallbackPage({
 
     if (role === "client") {
       const needsOnboarding = await getUserNeedsOnboarding(session.user.id);
-      redirect(needsOnboarding ? "/client/search?onboarding=1" : "/client/search");
+      redirect(needsOnboarding ? "/client/dashboard?onboarding=1" : "/client/dashboard");
     }
 
     // Any existing non-public role (or unknown non-default role) must never enter public registration

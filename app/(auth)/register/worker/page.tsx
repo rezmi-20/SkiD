@@ -86,6 +86,10 @@ export default function WorkerRegisterPage() {
   );
 
   const handleGoogleContinue = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("You are offline. Connect to the internet to continue with Google.");
+      return;
+    }
     setIsGoogleLoading(true);
     setError("");
     try {
@@ -318,6 +322,10 @@ export default function WorkerRegisterPage() {
   };
 
   const handleSubmit = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("You are offline. Connect to the internet to complete worker registration.");
+      return;
+    }
     setIsLoading(true);
     setError("");
     const preflightPayload = {

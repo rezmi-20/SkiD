@@ -15,7 +15,7 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Authenticated user navigation logic (Staff authentication gated separately at /admin/login)
-  const userRoleTarget = userRole === "admin" ? "/admin/login" : userRole === "worker" ? "/worker/dashboard" : "/client/search";
+  const userRoleTarget = userRole === "admin" ? "/admin/login" : userRole === "worker" ? "/worker/dashboard" : "/client/dashboard";
   const isLoggedIn = Boolean(userRole);
 
   const scrollTo = (id) => {

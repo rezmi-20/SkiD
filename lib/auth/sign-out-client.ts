@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient } from "@/lib/auth/client";
+import { clearOfflineSessionData } from "@/lib/offline-session";
 
 /**
  * Robust, unified sign-out handler for clients and workers.
@@ -45,10 +46,11 @@ export async function handleAppSignOut(redirectUrl = "/login?logout=1") {
       }
     }
 
-    // 4. Clear browser sessionStorage
+    // 4. Clear browser sessionStorage & cached offline role/dashboard data
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.clear();
     }
+    await clearOfflineSessionData();
   } catch (_) {}
 
   // 5. Hard reload to login with ?logout=1 to guarantee a fresh request

@@ -441,7 +441,7 @@ export default async function proxy(req: NextRequest) {
     if (isLoggedIn && isAuthPage && !isLogout && !isUnverifiedOtpFlow) {
       const dbRole = accountState?.role;
       if (accountState?.is_suspended) return pageSecurity.next();
-      if (dbRole === "client") return pageSecurity.apply(NextResponse.redirect(new URL("/client/search", req.url)));
+      if (dbRole === "client") return pageSecurity.apply(NextResponse.redirect(new URL("/client/dashboard", req.url)));
       if (dbRole === "worker") return pageSecurity.apply(NextResponse.redirect(new URL("/worker/dashboard", req.url)));
     }
 

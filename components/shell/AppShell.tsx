@@ -15,6 +15,7 @@ import EdgeSwipeBack from "@/components/shell/EdgeSwipeBack";
 import ExpandingActionMenu from "@/components/shell/ExpandingActionMenu";
 import { useScrollDirection, useTabScrollMemory } from "@/hooks/useNavigationMechanics";
 import { getTabRoots, isFocusModeRoute, isTabRootRoute } from "@/lib/navigation-focus";
+import { setCachedOfflineRole } from "@/lib/offline-session";
 import { triggerHaptic } from "@/lib/haptics";
 import { Sun, Moon, ChevronRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,8 @@ export default function AppShell({
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    setCachedOfflineRole(role);
+  }, [role]);
 
   const headerVisible = direction === "up" || scrollY <= 15 || isScrolled;
 

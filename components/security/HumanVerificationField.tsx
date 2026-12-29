@@ -187,6 +187,13 @@ export const HumanVerificationField = forwardRef<
 
   useEffect(() => {
     void fetchChallenge();
+    const handleOnline = () => {
+      void fetchChallenge();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purpose]);
 

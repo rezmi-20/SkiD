@@ -48,7 +48,7 @@ async function getExistingUserRoute(userId: string) {
       identityComplete: user.worker_identity_complete,
     });
   }
-  if (user.role === "client") return "/client/search";
+  if (user.role === "client") return "/client/dashboard";
   return "/login?error=unknown_role";
 }
 
