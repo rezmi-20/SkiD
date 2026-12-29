@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getUserAppealDetails } from "@/lib/actions/governance";
 import UserAppealDetails from "@/components/governance/UserAppealDetails";
 import { DEMO_APPEAL_DATA } from "@/lib/mock-appeal";
@@ -6,19 +7,14 @@ export const dynamic = "force-dynamic";
 
 export default async function ClientAppealDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const isDemo = id === "demo";
-
-  let details = null;
-  if (!isDemo) {
-    try {
-      details = await getUserAppealDetails(id);
-    } catch {
-      details = null;
-    }
+  if (id === "demo" && process.env.NODE_ENV !== "production") {
+    return <UserAppealDetails data={DEMO_APPEAL_DATA} role="client" isDemoMode={true} />;
   }
 
-  const finalData = details || DEMO_APPEAL_DATA;
-  const isDemoActive = isDemo || !details;
+  const details = await getUserAppealDetails(id).catch(() => null);
+  if (!details) {
+    notFound();
+  }
 
-  return <UserAppealDetails data={finalData} role="client" isDemoMode={isDemoActive} />;
+  return <UserAppealDetails data={details} role="client" isDemoMode={false} />;
 }

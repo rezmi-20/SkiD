@@ -1,7 +1,7 @@
 import { getContractForSigning } from "@/lib/actions/contracts";
 import ContractDetails from "@/components/ContractDetails";
 import { auth } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getContractSetupStatus } from "@/lib/actions/contract-setup";
 import { DEMO_CONTRACT_DATA } from "@/lib/mock-contract";
 
@@ -18,31 +18,32 @@ export default async function WorkerContractDetailsPage({
   const { id } = await params;
   const query = searchParams ? await searchParams : {};
   const initialHashQuery = typeof query.hash === "string" ? query.hash : null;
-  const isDemo = id === "demo";
+  const isDevDemo = id === "demo" && process.env.NODE_ENV !== "production";
 
-  if (!session?.user?.id && !isDemo) {
+  if (!session?.user?.id && !isDevDemo) {
     redirect("/login");
   }
 
-  const userId = session?.user?.id || "worker-demo";
-
-  if (!isDemo && session?.user?.id) {
-    const setup = await getContractSetupStatus(session.user.id, `/worker/contracts/${id}`);
-    if (!setup.completed) {
-      redirect(setup.setupHref);
-    }
+  if (isDevDemo) {
+    return (
+      <ContractDetails
+        contract={DEMO_CONTRACT_DATA}
+        userId={session?.user?.id || "worker-demo"}
+        initialHashQuery={initialHashQuery}
+      />
+    );
   }
 
-  let contract = null;
-  if (!isDemo) {
-    try {
-      contract = await getContractForSigning(id);
-    } catch {
-      contract = null;
-    }
+  const userId = session!.user!.id;
+  const setup = await getContractSetupStatus(userId, `/worker/contracts/${id}`);
+  if (!setup.completed) {
+    redirect(setup.setupHref);
   }
 
-  const finalContract = contract || DEMO_CONTRACT_DATA;
+  const contract = await getContractForSigning(id).catch(() => null);
+  if (!contract) {
+    notFound();
+  }
 
-  return <ContractDetails contract={finalContract} userId={userId} initialHashQuery={initialHashQuery} />;
+  return <ContractDetails contract={contract} userId={userId} initialHashQuery={initialHashQuery} />;
 }

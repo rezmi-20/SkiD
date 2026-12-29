@@ -258,7 +258,7 @@ const CURATED_KNOWLEDGE_POSTS: CraftItem[] = [
     commentsCount: 18,
     usefulCount: 68,
     authorName: "Mustafa Ahmed",
-    authorAvatar: "/images/skilled-workers-hero.jpg",
+    authorAvatar: "/landing/skilled-workers-hero.jpg",
     authorRole: "Leak Diagnostics Specialist",
     authorLocation: "Kebele 04, Dire Dawa",
     isVerified: true,

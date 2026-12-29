@@ -36,7 +36,9 @@ export default function ServiceWorkerRegistration() {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
         .then((reg) => {
-          reg.update().catch(() => {});
+          if (reg && typeof reg.update === "function") {
+            reg.update().catch(() => {});
+          }
         })
         .catch((err) => console.warn("[SW] Registration failed:", err));
     };
