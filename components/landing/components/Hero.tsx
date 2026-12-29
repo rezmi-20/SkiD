@@ -46,7 +46,7 @@ export const Hero: React.FC<HeroProps> = ({ onSearch, onExploreStudio }) => {
     <section
       ref={heroRef}
       id="hero"
-      className="pt-24 sm:pt-28 lg:pt-26 xl:pt-28 2xl:pt-[132px] px-4 sm:px-6 md:px-10 max-w-[1728px] mx-auto flex flex-col items-center text-center relative overflow-visible bg-[#FAF9F5] pb-12 sm:pb-14 lg:pb-16"
+      className="hero-viewport-fit pt-24 sm:pt-28 lg:pt-24 xl:pt-28 2xl:pt-[132px] px-4 sm:px-6 md:px-10 max-w-[1728px] mx-auto flex flex-col items-center text-center relative overflow-visible bg-[#FAF9F5] pb-10 sm:pb-12 lg:pb-14"
     >
       {/* Top Text Content with Scroll-Driven Subtle Lift */}
       <motion.div
@@ -55,21 +55,21 @@ export const Hero: React.FC<HeroProps> = ({ onSearch, onExploreStudio }) => {
       >
         {/* Main Display Headline immediately visible above the fold */}
         <h1
-          className="font-sans text-[clamp(1.9rem,4.5vw,3rem)] xl:text-[56px] 2xl:text-[74px] font-bold text-balance max-w-4xl xl:max-w-5xl mb-3 sm:mb-4 text-[#1B1B1B] tracking-[-0.04em] leading-[1.06]"
+          className="font-sans text-[clamp(1.85rem,4.1vw,2.9rem)] xl:text-[52px] 2xl:text-[72px] font-bold text-balance max-w-4xl xl:max-w-5xl mb-2.5 sm:mb-3.5 text-[#1B1B1B] tracking-[-0.04em] leading-[1.06]"
         >
           {t.hero.title}
         </h1>
 
         {/* Subtitle */}
         <p
-          className="font-sans text-sm sm:text-base xl:text-lg text-[#66635C] max-w-xl xl:max-w-2xl mb-5 sm:mb-6 lg:mb-7 leading-relaxed font-normal text-balance"
+          className="font-sans text-sm sm:text-base xl:text-lg text-[#66635C] max-w-xl xl:max-w-2xl mb-4 sm:mb-5 lg:mb-6 leading-relaxed font-normal text-balance"
         >
           {t.hero.subtitle}
         </p>
 
         {/* Interactive Search Bar & Popular Trades */}
         <div
-          className="w-full max-w-xl xl:max-w-2xl mb-6 sm:mb-7 lg:mb-8 relative z-20"
+          className="w-full max-w-xl xl:max-w-2xl mb-4 sm:mb-6 lg:mb-7 relative z-20"
         >
           <form
             onSubmit={handleSearch}
@@ -111,7 +111,7 @@ export const Hero: React.FC<HeroProps> = ({ onSearch, onExploreStudio }) => {
       {/* Hero Big Rounded Image Container immediately visible above the fold */}
       <div
         style={{ backgroundImage: "url('/images/diredawa_station.jpg')" }}
-        className="w-full max-w-[1492px] bg-[#F0EFEB] bg-cover bg-center overflow-hidden shadow-2xl relative z-10 rounded-[24px] sm:rounded-[34px] md:rounded-[40px] h-[270px] sm:h-[360px] md:h-[420px] lg:h-[clamp(290px,43vh,470px)] xl:h-[clamp(350px,47vh,560px)] 2xl:h-[680px] border border-[#D9D7D0]/40 group touch-pan-y"
+        className="w-full max-w-[1492px] bg-[#F0EFEB] bg-cover bg-center overflow-hidden shadow-2xl relative z-10 rounded-[24px] sm:rounded-[34px] md:rounded-[40px] h-[250px] sm:h-[340px] md:h-[390px] lg:h-[clamp(220px,36vh,440px)] xl:h-[clamp(280px,42vh,540px)] 2xl:h-[660px] border border-[#D9D7D0]/40 group touch-pan-y"
       >
         <motion.img
           style={{ y: imageY, scale: imageScale }}

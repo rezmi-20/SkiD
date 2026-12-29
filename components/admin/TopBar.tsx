@@ -417,7 +417,7 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-card/90 backdrop-blur-sm border-b border-border px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0 transition-colors duration-200">
+    <header className="sticky top-0 z-30 h-12 xl:h-14 bg-card/90 backdrop-blur-sm border-b border-border px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0 transition-colors duration-200">
       {/* ── Left: Mobile Drawer Trigger + Dynamic Page Title + Segmented Time Control ── */}
       <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
         <button

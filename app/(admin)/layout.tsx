@@ -46,7 +46,7 @@ export default async function AdminLayout({
           <TopBar adminName={adminName} adminRole={admin.role} permissions={admin.permissions} />
 
           {/* Dynamic Scrollable Workspace */}
-          <main className="flex-1 w-full overflow-y-auto no-scrollbar p-3 sm:p-5 lg:p-6 bg-background">
+          <main className="flex-1 w-full overflow-y-auto no-scrollbar p-3 sm:p-4 xl:p-5 2xl:p-6 bg-background">
             <div className="w-full max-w-[1680px] mx-auto">
               {children}
             </div>

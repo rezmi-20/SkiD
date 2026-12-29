@@ -373,7 +373,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
       className={cn(
         "relative hidden lg:flex flex-col shrink-0 h-full overflow-hidden transition-all duration-300 ease-out select-none z-30",
         "bg-sidebar border-r border-sidebar-border",
-        collapsed ? "w-[68px]" : "w-[245px]"
+        collapsed ? "w-[68px]" : "lg:w-[216px] xl:w-[236px] 2xl:w-[245px]"
       )}
     >
       {/* ── Brand Header (Flush Top with Top Collapse Button) ── */}

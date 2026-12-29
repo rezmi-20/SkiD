@@ -82,20 +82,20 @@ export function AdminDashboardClient({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 xl:space-y-5 2xl:space-y-6">
       <section
         aria-label={t("uiux.admin.queueTitle")}
-        className="rounded-3xl border border-border-button-default bg-background-primary-default p-4 sm:p-5"
+        className="rounded-2xl xl:rounded-3xl border border-border-button-default bg-background-primary-default p-3.5 sm:p-4 xl:p-5"
       >
-        <h2 className="text-sm font-black uppercase tracking-wider text-text-primary">
+        <h2 className="text-xs xl:text-sm font-black uppercase tracking-wider text-text-primary">
           {t("uiux.admin.queueTitle")}
         </h2>
-        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="mt-2.5 xl:mt-3 grid grid-cols-1 gap-2 xl:gap-2.5 sm:grid-cols-3">
           {queues.map((q) => (
             <Link
               key={q.href}
               href={q.href}
-              className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring ${
+              className={`flex min-h-11 xl:min-h-13 items-center justify-between gap-3 rounded-xl xl:rounded-2xl border px-3.5 xl:px-4 py-2 xl:py-3 transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring ${
                 q.count > 0
                   ? "border-amber-500/40 bg-amber-500/10"
                   : "border-border-button-default bg-background-secondary-default/60"
@@ -158,7 +158,7 @@ export function AdminDashboardClient({
       </div>
 
       {/* ── Row 2: Charts row (Real Escrow & Trade Distribution) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-stretch">
         <div className="lg:col-span-7 flex flex-col">
           <EscrowVolumeChart data={monthlyTrend} />
         </div>

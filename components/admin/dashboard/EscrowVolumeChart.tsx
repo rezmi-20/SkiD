@@ -83,22 +83,28 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(720);
+  const [viewportHeight, setViewportHeight] = useState(900);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const updateWidth = () => {
+    const updateSize = () => {
       const next = Math.round(el.getBoundingClientRect().width);
       if (next > 0) setContainerWidth(next);
+      setViewportHeight(window.innerHeight || 900);
     };
-    updateWidth();
+    updateSize();
     if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(updateWidth);
+      const observer = new ResizeObserver(updateSize);
       observer.observe(el);
-      return () => observer.disconnect();
+      window.addEventListener("resize", updateSize);
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", updateSize);
+      };
     }
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
   }, []);
 
   const sourceData = data && data.length > 0 ? data : defaultData;
@@ -108,7 +114,7 @@ export function EscrowVolumeChart({ data }: EscrowVolumeChartProps) {
   }, [sourceData, range]);
 
   const width = Math.max(320, containerWidth);
-  const height = 216;
+  const height = viewportHeight <= 760 ? 172 : viewportHeight <= 860 ? 192 : 216;
   const pad = { top: 18, right: 42, bottom: 28, left: 46 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;

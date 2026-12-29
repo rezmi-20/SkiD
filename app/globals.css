@@ -623,3 +623,26 @@ html.lenis, html.lenis body {
   touch-action: pan-y;
   mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
 }
+
+/* ── Compact Laptop / Small Desktop Viewport Scaling ─────────────────────────
+ * Mobile (<1024px) and full desktops (>=1536px & >800px tall) stay at 100% (16px).
+ * Smaller laptops (1024px–1535px wide or <=800px tall) scale root rem smoothly
+ * so Admin, Client/Worker shells, and Landing fit proportionally instead of cropping. */
+@media (min-width: 1024px) and (max-width: 1535px) {
+  html {
+    font-size: clamp(13px, calc(10.5px + 0.34vw), 15.5px);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  html {
+    font-size: clamp(12.75px, min(1.02vw, 1.88vh), 14.75px);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .hero-viewport-fit {
+    padding-top: 5.25rem !important;
+    padding-bottom: 2.25rem !important;
+  }
+}

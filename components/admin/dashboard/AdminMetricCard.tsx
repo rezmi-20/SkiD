@@ -48,7 +48,7 @@ export function AdminMetricCard({
   const cardInner = (
     <div
       className={cn(
-        "group relative bg-card border rounded-xl p-5 overflow-hidden transition-[border-color,background-color] duration-150",
+        "group relative bg-card border rounded-xl p-3.5 xl:p-4 2xl:p-5 overflow-hidden transition-[border-color,background-color] duration-150",
         highlight
           ? "border-accent/50 hover:border-accent"
           : "border-border hover:border-accent/40",
