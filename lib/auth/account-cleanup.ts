@@ -103,6 +103,7 @@ export async function hardDeleteUserAcrossAuthAndApp({
     sql`DELETE FROM saved_workers WHERE client_id = ${userId} OR worker_id = ${userId}`,
     sql`DELETE FROM notifications WHERE user_id = ${userId}`,
     sql`DELETE FROM contract_setups WHERE user_id = ${userId}`,
+    sql`DELETE FROM conversations WHERE (client_id = ${userId} OR worker_id = ${userId}) AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = conversations.id)`,
     sql`DELETE FROM verification_attempts WHERE account_user_id = ${userId}`,
     sql`DELETE FROM worker_avatar_change_requests WHERE worker_user_id = ${userId}`,
     sql`DELETE FROM admin_user_messages WHERE sender_user_id = ${userId}`,
@@ -122,6 +123,42 @@ export async function hardDeleteUserAcrossAuthAndApp({
       : []),
     sql`DELETE FROM neon_auth.user WHERE id = ${userId}`,
   ]);
+}
+
+/**
+ * Frees an email/phone and deletes Neon Auth credentials for an unverified,
+ * incomplete account that already has append-only `verification_events` rows,
+ * archiving the placeholder `users` row without violating the append-only trigger.
+ */
+export async function archiveIncompleteUserWithVerificationHistory({
+  userId,
+  email,
+}: {
+  userId: string;
+  email?: string | null;
+}) {
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  const archivedEmail = `archived-${userId.slice(0, 8)}-${Date.now()}@direskill.invalid`;
+
+  await sql.transaction([
+    sql`DELETE FROM notifications WHERE user_id = ${userId}`,
+    sql`DELETE FROM saved_workers WHERE client_id = ${userId} OR worker_id = ${userId}`,
+    sql`DELETE FROM contract_setups WHERE user_id = ${userId}`,
+    sql`DELETE FROM conversations WHERE (client_id = ${userId} OR worker_id = ${userId}) AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = conversations.id)`,
+    sql`DELETE FROM worker_avatar_change_requests WHERE worker_user_id = ${userId}`,
+    sql`DELETE FROM worker_training_certificates WHERE worker_user_id = ${userId}`,
+    sql`UPDATE client_profiles SET full_name = 'Archived Account', avatar_url = NULL, fayda_doc_url = NULL, fin_encrypted = NULL, fin_encryption_key_id = NULL, fin_fingerprint = NULL, fin_last4 = NULL, is_verified = false, verification_status = 'revoked' WHERE user_id = ${userId}`,
+    sql`UPDATE worker_profiles SET full_name = 'Archived Account', avatar_url = NULL, fayda_doc_url = NULL, fin_encrypted = NULL, fin_encryption_key_id = NULL, fin_fingerprint = NULL, fin_last4 = NULL, bio = NULL, is_verified = false, verification_status = 'revoked' WHERE user_id = ${userId}`,
+    sql`UPDATE users SET email = ${archivedEmail}, phone = NULL, password_hash = 'archived_account', is_suspended = true WHERE id = ${userId}`,
+    sql`DELETE FROM neon_auth.session WHERE "userId" = ${userId}`,
+    sql`DELETE FROM neon_auth.account WHERE "userId" = ${userId}`,
+    ...(normalizedEmail
+      ? [sql`DELETE FROM neon_auth.verification WHERE lower(identifier) = ${normalizedEmail}`]
+      : []),
+    sql`DELETE FROM neon_auth.user WHERE id = ${userId}`,
+  ]);
+
+  return archivedEmail;
 }
 
 /**

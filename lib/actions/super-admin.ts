@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { getClientIdentityColumns } from "@/lib/client-verification";
 import { getWorkerIdentityColumns } from "@/lib/worker-verification-server";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
-import { hardDeleteUserAcrossAuthAndApp, purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
+import { archiveIncompleteUserWithVerificationHistory, hardDeleteUserAcrossAuthAndApp, purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
 import { hashCredentialPassword } from "@/lib/auth/credential-password";
 import { sanitizeText } from "@/lib/sanitize";
 import {
@@ -512,9 +512,10 @@ export async function deleteUser(userId: string) {
     }
 
     const targetRows = await sql`
-      SELECT id, email, role
-      FROM users
-      WHERE id = ${userId}
+      SELECT u.id, u.email, u.role, COALESCE(nu."emailVerified", true) AS email_verified
+      FROM users u
+      LEFT JOIN neon_auth.user nu ON nu.id = u.id
+      WHERE u.id = ${userId}
       LIMIT 1
     `;
 
@@ -553,15 +554,26 @@ export async function deleteUser(userId: string) {
       return { success: false, error: "The configured super admin account cannot be deleted." };
     }
 
+    const isEmailVerified = Boolean(targetRows[0].email_verified);
     const blockerRows = await sql`
       SELECT
         (SELECT COUNT(*)::int FROM jobs WHERE client_id = ${userId} OR worker_id = ${userId}) AS jobs,
         (SELECT COUNT(*)::int FROM contract_signatures WHERE user_id = ${userId}) AS signatures,
         (SELECT COUNT(*)::int FROM ratings WHERE rater_id = ${userId} OR rated_id = ${userId}) AS ratings,
-        (SELECT COUNT(*)::int FROM conversations WHERE client_id = ${userId} OR worker_id = ${userId}) AS conversations,
+        (
+          SELECT COUNT(*)::int
+          FROM conversations c
+          WHERE (c.client_id = ${userId} OR c.worker_id = ${userId})
+            AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)
+        ) AS conversations,
         (SELECT COUNT(*)::int FROM messages WHERE sender_id = ${userId}) AS messages,
-        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes,
-        (SELECT COUNT(*)::int FROM verification_events WHERE account_user_id = ${userId}) AS verification_events
+        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId} OR opened_by = ${userId}) AS disputes,
+        (SELECT COUNT(*)::int FROM appeals WHERE appellant_user_id = ${userId}) AS appeals,
+        CASE
+          WHEN ${isEmailVerified}
+          THEN (SELECT COUNT(*)::int FROM verification_events WHERE account_user_id = ${userId})
+          ELSE 0
+        END AS verification_events
     `;
     const blockers = blockerRows[0] || {};
     const blockingLabels = Object.entries(blockers)
@@ -575,10 +587,22 @@ export async function deleteUser(userId: string) {
       };
     }
 
-    await hardDeleteUserAcrossAuthAndApp({
-      userId,
-      email: targetRows[0].email,
-    });
+    const eventCountRows = await sql`
+      SELECT COUNT(*)::int AS cnt FROM verification_events WHERE account_user_id = ${userId}
+    `;
+    const hasAppendOnlyEvents = Number(eventCountRows[0]?.cnt || 0) > 0;
+
+    if (hasAppendOnlyEvents) {
+      await archiveIncompleteUserWithVerificationHistory({
+        userId,
+        email: targetRows[0].email,
+      });
+    } else {
+      await hardDeleteUserAcrossAuthAndApp({
+        userId,
+        email: targetRows[0].email,
+      });
+    }
 
     await writeAdminAudit(admin.id, "admin_user_deleted", {
       targetUserId: userId,
