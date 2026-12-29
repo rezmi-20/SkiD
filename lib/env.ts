@@ -32,10 +32,10 @@ function isPlaceholder(value: string) {
 }
 
 export function validateProductionEnvironment() {
-  const isProduction = process.env.VERCEL_ENV
-    ? process.env.VERCEL_ENV === "production"
-    : process.env.NODE_ENV === "production";
-  if (!isProduction) return;
+  const isStrictProd =
+    process.env.VERCEL_ENV === "production" ||
+    process.env.STRICT_PRODUCTION_ENV === "true";
+  if (!isStrictProd) return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
   const missing: string[] = productionRequired.filter((name) => {
