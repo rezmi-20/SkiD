@@ -1,12 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { sql } from "@/lib/db";
 import { isSuperAdmin } from "@/lib/config";
 import { revalidatePath } from "next/cache";
 import { getClientIdentityColumns } from "@/lib/client-verification";
 import { getWorkerIdentityColumns } from "@/lib/worker-verification-server";
 import { toWorkerDisplayStatus } from "@/lib/worker-verification";
-import { hardDeleteUserAcrossAuthAndApp } from "@/lib/auth/account-cleanup";
+import { hardDeleteUserAcrossAuthAndApp, purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
+import { hashCredentialPassword } from "@/lib/auth/credential-password";
+import { sanitizeText } from "@/lib/sanitize";
 import {
   assertCanModifyAdminAccount,
   requireAdminPermission,
@@ -592,5 +595,234 @@ export async function deleteUser(userId: string) {
   } catch (err) {
     console.error("[SA_DELETE_ERROR]", err);
     return { success: false, error: "Failed to delete user. Suspend the account if it has related platform records." };
+  }
+}
+
+// ─── Update Public User (Name, Phone, Role) ──────────────────────────────────
+export async function updatePublicUserAccount(
+  userId: string,
+  input: {
+    fullName?: string;
+    phone?: string | null;
+    role?: "client" | "worker";
+  },
+) {
+  const admin = await requireAdminPermission("admin_accounts.assign_role");
+
+  try {
+    assertCanModifyAdminAccount(admin, userId, "assign_role");
+
+    const existingRows = await sql`
+      SELECT id, email, phone, role
+      FROM users
+      WHERE id = ${userId}
+      LIMIT 1
+    `;
+    const target = existingRows[0];
+    if (!target) {
+      return { success: false, error: "User record not found." };
+    }
+    if (target.role === "admin" || isSuperAdmin(target.email)) {
+      return { success: false, error: "Admin accounts cannot be modified through public user editing." };
+    }
+
+    const nextRole = input.role || (target.role as "client" | "worker");
+    const cleanName = input.fullName !== undefined ? sanitizeText(input.fullName).trim() : null;
+    if (cleanName !== null && cleanName.length < 2) {
+      return { success: false, error: "Full name must be at least 2 characters." };
+    }
+
+    let nextPhone: string | null = target.phone;
+    if (input.phone !== undefined) {
+      const digits = (input.phone || "").replace(/\D/g, "");
+      const normalizedPhone = digits.length === 10 && digits.startsWith("0") ? digits.slice(1) : digits;
+      if (normalizedPhone && !/^\d{9}$/.test(normalizedPhone)) {
+        return { success: false, error: "Phone must be 9 Ethiopian digits (or leave blank)." };
+      }
+      if (normalizedPhone) {
+        const dupPhone = await sql`
+          SELECT id FROM users
+          WHERE id <> ${userId}
+            AND (phone = ${normalizedPhone} OR phone = ${`0${normalizedPhone}`})
+          LIMIT 1
+        `;
+        if (dupPhone.length > 0) {
+          return { success: false, error: "Another account already uses this phone number." };
+        }
+      }
+      nextPhone = normalizedPhone || null;
+    }
+
+    await sql`
+      UPDATE users
+      SET role = ${nextRole},
+          phone = ${nextPhone}
+      WHERE id = ${userId}
+    `;
+
+    if (nextRole === "worker") {
+      const existingWp = await sql`SELECT user_id FROM worker_profiles WHERE user_id = ${userId} LIMIT 1`;
+      if (existingWp.length > 0 && cleanName !== null) {
+        await sql`UPDATE worker_profiles SET full_name = ${cleanName} WHERE user_id = ${userId}`;
+      } else if (existingWp.length === 0) {
+        await sql`
+          INSERT INTO worker_profiles (user_id, full_name, is_verified, verification_status)
+          VALUES (${userId}, ${cleanName || String(target.email).split("@")[0]}, false, 'pending')
+        `;
+      }
+    } else if (nextRole === "client") {
+      const existingCp = await sql`SELECT user_id FROM client_profiles WHERE user_id = ${userId} LIMIT 1`;
+      if (existingCp.length > 0 && cleanName !== null) {
+        await sql`UPDATE client_profiles SET full_name = ${cleanName} WHERE user_id = ${userId}`;
+      } else if (existingCp.length === 0) {
+        await sql`
+          INSERT INTO client_profiles (user_id, full_name, is_verified, verification_status)
+          VALUES (${userId}, ${cleanName || String(target.email).split("@")[0]}, false, 'not_started')
+        `;
+      }
+    }
+
+    await writeAdminAudit(admin.id, "admin_user_updated", {
+      targetUserId: userId,
+      previousRole: target.role,
+      newRole: nextRole,
+      updatedName: Boolean(cleanName),
+      updatedPhone: input.phone !== undefined,
+      timestamp: new Date().toISOString(),
+    });
+
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/clients");
+    revalidatePath("/admin/workers");
+    return {
+      success: true,
+      user: {
+        id: userId,
+        fullName: cleanName,
+        phone: nextPhone,
+        role: nextRole,
+      },
+    };
+  } catch (err) {
+    console.error("[SA_UPDATE_USER_ERROR]", err);
+    return { success: false, error: "Failed to update user details." };
+  }
+}
+
+// ─── Create Public User (Client / Worker) by Super Admin ──────────────────────
+export async function createPublicUserByAdmin(input: {
+  email: string;
+  fullName: string;
+  phone: string;
+  password: string;
+  role: "client" | "worker";
+}) {
+  const admin = await requireAdminPermission("admin_accounts.create");
+
+  const email = input.email.trim().toLowerCase();
+  const fullName = sanitizeText(input.fullName || "").trim();
+  const digits = (input.phone || "").replace(/\D/g, "");
+  const normalizedPhone = digits.length === 10 && digits.startsWith("0") ? digits.slice(1) : digits;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { success: false, error: "Enter a valid email address." };
+  }
+  if (fullName.length < 2) {
+    return { success: false, error: "Full name must be at least 2 characters." };
+  }
+  if (!/^\d{9}$/.test(normalizedPhone)) {
+    return { success: false, error: "Phone must be 9 Ethiopian digits (e.g. 911223344)." };
+  }
+  if (!input.password || input.password.length < 8) {
+    return { success: false, error: "Password must be at least 8 characters." };
+  }
+
+  try {
+    await purgeUnverifiedSignupByEmailOrPhone({ email, phone: normalizedPhone });
+    await purgeIncompleteNeonAuthUser({ email, allowSocialOnlyWithoutAppUser: true });
+
+    const dupEmail = await sql`SELECT id FROM users WHERE lower(email) = ${email} LIMIT 1`;
+    if (dupEmail.length > 0) {
+      return { success: false, error: "An account with this email already exists." };
+    }
+    const dupPhone = await sql`
+      SELECT id FROM users WHERE phone = ${normalizedPhone} OR phone = ${`0${normalizedPhone}`} LIMIT 1
+    `;
+    if (dupPhone.length > 0) {
+      return { success: false, error: "An account with this phone number already exists." };
+    }
+    const dupNeon = await sql`SELECT id FROM neon_auth.user WHERE lower(email) = ${email} LIMIT 1`;
+    if (dupNeon.length > 0) {
+      return { success: false, error: "A verified auth record already exists with this email." };
+    }
+
+    const userId = randomUUID();
+    const accountId = randomUUID();
+    const hashedPassword = hashCredentialPassword(input.password);
+
+    await sql.transaction([
+      sql`
+        INSERT INTO neon_auth.user (id, name, email, "emailVerified", "createdAt", "updatedAt", role, banned)
+        VALUES (${userId}, ${fullName}, ${email}, true, NOW(), NOW(), 'user', false)
+      `,
+      sql`
+        INSERT INTO neon_auth.account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+        VALUES (${accountId}, ${userId}, 'credential', ${userId}, ${hashedPassword}, NOW(), NOW())
+      `,
+      sql`
+        INSERT INTO users (id, email, password_hash, role, phone)
+        VALUES (${userId}, ${email}, 'managed_by_neon_auth', ${input.role}, ${normalizedPhone})
+      `,
+      input.role === "worker"
+        ? sql`
+            INSERT INTO worker_profiles (user_id, full_name, is_verified, verification_status)
+            VALUES (${userId}, ${fullName}, false, 'pending')
+          `
+        : sql`
+            INSERT INTO client_profiles (user_id, full_name, is_verified, verification_status)
+            VALUES (${userId}, ${fullName}, false, 'not_started')
+          `,
+    ]);
+
+    await writeAdminAudit(admin.id, "admin_public_user_created", {
+      targetUserId: userId,
+      role: input.role,
+      timestamp: new Date().toISOString(),
+    });
+
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/clients");
+    revalidatePath("/admin/workers");
+
+    return {
+      success: true,
+      user: {
+        id: userId,
+        email,
+        phone: normalizedPhone,
+        role: input.role,
+        isSuspended: false,
+        emailVerified: true,
+        isIncompleteAuth: false,
+        authProviders: "credential",
+        workerIsVerified: input.role === "worker" ? false : null,
+        workerVerificationStatus: input.role === "worker" ? "pending" : null,
+        clientIsVerified: input.role === "client" ? false : null,
+        clientVerificationStatus: input.role === "client" ? "not_started" : null,
+        createdAt: new Date().toISOString(),
+        fullName,
+        avatarUrl: null,
+        adminRole: null,
+        adminStatus: null,
+        adminActivationRequired: null,
+        adminUsername: null,
+        adminFullName: null,
+        adminCreatedByEmail: null,
+        adminCreatedAt: null,
+      },
+    };
+  } catch (err) {
+    console.error("[SA_CREATE_PUBLIC_USER_ERROR]", err);
+    return { success: false, error: "Failed to create user account." };
   }
 }

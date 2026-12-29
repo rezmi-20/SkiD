@@ -490,6 +490,7 @@ export default function WorkerRegisterPage() {
               email: cleanEmail,
               password: formData.password,
               neonUserId: resolvedUserId || undefined,
+              registrationSignInPass: preflightData.registrationSignInPass,
             }),
           }).catch(() => undefined);
           createdFreshAuthAccount = false;
@@ -516,6 +517,7 @@ export default function WorkerRegisterPage() {
               email: cleanEmail,
               password: formData.password,
               neonUserId: resolvedUserId || undefined,
+              registrationSignInPass: preflightData.registrationSignInPass,
             }),
           }).catch(() => undefined);
           setError("We could not send your email verification code. No partial account was saved—please check your email and try again.");

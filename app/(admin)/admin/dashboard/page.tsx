@@ -132,32 +132,107 @@ export default async function AdminDashboardPage() {
     };
   });
 
-  // ── 4. Real Recent Activity (Payments & Contracts) ───────────────────
-  const recentPaymentsRaw = await sql`
-    SELECT 
-      p.id,
-      COALESCE(j.title, 'Milestone Payment') AS title,
-      p.amount,
-      p.status,
-      p.created_at,
-      COALESCE(wp.full_name, 'Artisan') AS worker_name
-    FROM payments p
-    LEFT JOIN jobs j ON j.id = p.job_id
-    LEFT JOIN worker_profiles wp ON wp.user_id = j.worker_id
-    ORDER BY p.created_at DESC
-    LIMIT 5
-  `;
+  // ── 4. Real Recent System Activity (Payments, Jobs, Contracts, Disputes, Signups) ──
+  const [recentPaymentsRaw, recentJobsRaw, recentDisputesRaw, recentSignupsRaw] = await Promise.all([
+    sql`
+      SELECT
+        p.id,
+        COALESCE(j.title, 'Milestone Payment') AS title,
+        p.amount,
+        p.status,
+        p.created_at,
+        COALESCE(wp.full_name, 'Artisan') AS actor_name
+      FROM payments p
+      LEFT JOIN jobs j ON j.id = p.job_id
+      LEFT JOIN worker_profiles wp ON wp.user_id = j.worker_id
+      ORDER BY p.created_at DESC
+      LIMIT 4
+    `,
+    sql`
+      SELECT
+        j.id,
+        j.title,
+        j.budget,
+        j.status,
+        j.created_at,
+        COALESCE(cp.full_name, cu.email, 'Client') AS actor_name
+      FROM jobs j
+      LEFT JOIN users cu ON cu.id = j.client_id
+      LEFT JOIN client_profiles cp ON cp.user_id = j.client_id
+      ORDER BY j.created_at DESC
+      LIMIT 4
+    `,
+    sql`
+      SELECT
+        d.id,
+        COALESCE(j.title, 'Dispute Case') AS title,
+        d.status,
+        d.created_at,
+        COALESCE(cp.full_name, 'Participant') AS actor_name
+      FROM disputes d
+      LEFT JOIN jobs j ON j.id = d.job_id
+      LEFT JOIN client_profiles cp ON cp.user_id = d.client_id
+      ORDER BY d.created_at DESC
+      LIMIT 3
+    `,
+    sql`
+      SELECT
+        u.id,
+        u.role,
+        u.email,
+        u.created_at,
+        COALESCE(wp.full_name, cp.full_name, u.email) AS actor_name
+      FROM users u
+      LEFT JOIN worker_profiles wp ON wp.user_id = u.id
+      LEFT JOIN client_profiles cp ON cp.user_id = u.id
+      WHERE u.email NOT LIKE 'archived-%@direskill.invalid'
+      ORDER BY u.created_at DESC
+      LIMIT 4
+    `,
+  ]);
 
-  const recentActivities: RecentActivityItem[] = recentPaymentsRaw.map((p: any) => ({
-    id: String(p.id),
-    trade: String(p.title || "Milestone Payment"),
-    value: `ETB ${Number(p.amount || 0).toLocaleString()}`,
-    status: (p.status as any) || "released",
-    date: p.created_at
-      ? new Date(p.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-      : "Recent",
-    artisan: String(p.worker_name || "Artisan"),
-  }));
+  const combinedActivity = [
+    ...recentPaymentsRaw.map((p: any) => ({
+      id: `pay-${p.id}`,
+      trade: String(p.title || "Milestone Payment"),
+      value: `ETB ${Number(p.amount || 0).toLocaleString()}`,
+      status: (p.status as any) || "released",
+      ts: p.created_at ? new Date(p.created_at).getTime() : 0,
+      date: p.created_at ? new Date(p.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
+      artisan: String(p.actor_name || "Artisan"),
+    })),
+    ...recentJobsRaw.map((j: any) => ({
+      id: `job-${j.id}`,
+      trade: `Job: ${String(j.title || "Service Request")}`,
+      value: j.budget ? `ETB ${Number(j.budget).toLocaleString()}` : "Negotiable",
+      status: (j.status === "disputed" ? "disputed" : j.status === "completed" ? "released" : "active") as any,
+      ts: j.created_at ? new Date(j.created_at).getTime() : 0,
+      date: j.created_at ? new Date(j.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
+      artisan: String(j.actor_name || "Client"),
+    })),
+    ...recentDisputesRaw.map((d: any) => ({
+      id: `disp-${d.id}`,
+      trade: `Dispute: ${String(d.title || "Case")}`,
+      value: String(d.status || "open"),
+      status: (d.status === "resolved" ? "released" : "disputed") as any,
+      ts: d.created_at ? new Date(d.created_at).getTime() : 0,
+      date: d.created_at ? new Date(d.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
+      artisan: String(d.actor_name || "Participant"),
+    })),
+    ...recentSignupsRaw.map((u: any) => ({
+      id: `usr-${u.id}`,
+      trade: `New ${String(u.role || "user")} signup`,
+      value: String(u.role || "user").toUpperCase(),
+      status: "active" as any,
+      ts: u.created_at ? new Date(u.created_at).getTime() : 0,
+      date: u.created_at ? new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
+      artisan: String(u.actor_name || u.email || "User"),
+    })),
+  ]
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 8);
+
+  const recentActivities: RecentActivityItem[] = combinedActivity.map(({ ts: _ts, ...item }) => item);
 
   // ── 5. Real Top Performing Artisans ──────────────────────────────────
   const topArtisansRaw = await sql`

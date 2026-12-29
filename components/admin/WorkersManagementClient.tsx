@@ -49,6 +49,8 @@ export interface WorkerData {
   isSuspended?: boolean | null;
   identityComplete?: boolean | null;
   hasDocument: boolean;
+  hasProfile?: boolean;
+  emailVerified?: boolean;
   lastReminderAt?: string | null;
   reminderCount?: number;
   createdAt: string;
@@ -399,22 +401,29 @@ export function WorkersManagementClient({
                       </div>
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
-                        isApproved
-                          ? "bg-success/10 text-success border-success/20"
-                          : worker.isSuspended
-                          ? "bg-destructive/10 text-destructive border-destructive/20"
-                          : "bg-warning/10 text-warning border-warning/20"
-                      }`}
-                    >
+                    <div className="flex flex-col items-end gap-1 shrink-0">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isApproved ? "bg-success" : worker.isSuspended ? "bg-destructive" : "bg-warning"
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
+                          isApproved
+                            ? "bg-success/10 text-success border-success/20"
+                            : worker.isSuspended
+                            ? "bg-destructive/10 text-destructive border-destructive/20"
+                            : "bg-warning/10 text-warning border-warning/20"
                         }`}
-                      />
-                      <span className="capitalize">{worker.isSuspended ? "Suspended" : status}</span>
-                    </span>
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isApproved ? "bg-success" : worker.isSuspended ? "bg-destructive" : "bg-warning"
+                          }`}
+                        />
+                        <span className="capitalize">{worker.isSuspended ? "Suspended" : status}</span>
+                      </span>
+                      {(worker.emailVerified === false || worker.hasProfile === false) && (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                          {worker.emailVerified === false ? "Email Unverified" : "No Profile"}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Trade Skills Chips */}
@@ -549,22 +558,29 @@ export function WorkersManagementClient({
                       </td>
 
                       <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                            isApproved
-                              ? "bg-success/10 text-success border-success/20"
-                              : worker.isSuspended
-                              ? "bg-destructive/10 text-destructive border-destructive/20"
-                              : "bg-warning/10 text-warning border-warning/20"
-                          }`}
-                        >
+                        <div className="flex flex-wrap items-center gap-1">
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isApproved ? "bg-success" : worker.isSuspended ? "bg-destructive" : "bg-warning"
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                              isApproved
+                                ? "bg-success/10 text-success border-success/20"
+                                : worker.isSuspended
+                                ? "bg-destructive/10 text-destructive border-destructive/20"
+                                : "bg-warning/10 text-warning border-warning/20"
                             }`}
-                          />
-                          <span className="capitalize">{worker.isSuspended ? t("adminExtra.common.suspended") : status}</span>
-                        </span>
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isApproved ? "bg-success" : worker.isSuspended ? "bg-destructive" : "bg-warning"
+                              }`}
+                            />
+                            <span className="capitalize">{worker.isSuspended ? t("adminExtra.common.suspended") : status}</span>
+                          </span>
+                          {(worker.emailVerified === false || worker.hasProfile === false) && (
+                            <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                              {worker.emailVerified === false ? "Email Unverified" : "No Profile"}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-xs text-muted-foreground font-mono">

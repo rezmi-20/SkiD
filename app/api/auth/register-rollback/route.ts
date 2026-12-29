@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
+import { verifyRegistrationSignInPass } from "@/lib/human-verification";
 
 const rollbackSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(1),
+  password: z.string().optional().default(""),
   neonUserId: z.string().uuid().optional(),
+  registrationSignInPass: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -20,10 +22,12 @@ export async function POST(req: NextRequest) {
     const normalizedEmail = parsed.data.email.trim().toLowerCase();
     const session = await auth();
     let authorized = Boolean(
-      session?.user?.email && session.user.email.trim().toLowerCase() === normalizedEmail
+      (session?.user?.email && session.user.email.trim().toLowerCase() === normalizedEmail) ||
+      (parsed.data.registrationSignInPass &&
+        verifyRegistrationSignInPass(parsed.data.registrationSignInPass, normalizedEmail))
     );
 
-    if (!authorized && process.env.NEON_AUTH_BASE_URL) {
+    if (!authorized && parsed.data.password && process.env.NEON_AUTH_BASE_URL) {
       const origin =
         req.nextUrl.origin ||
         process.env.NEXT_PUBLIC_APP_URL ||

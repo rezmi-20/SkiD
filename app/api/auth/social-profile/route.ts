@@ -80,6 +80,7 @@ export async function DELETE() {
     userId: session.user.id,
     email: session.user.email,
     allowSocialOnlyWithoutAppUser: true,
+    allowCredentialWithoutAppUser: true,
   }).catch(() => false);
 
   return NextResponse.json({ cleared });

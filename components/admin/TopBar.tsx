@@ -113,6 +113,14 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
   const [searchQuery, setSearchQuery] = useState("");
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [liveSearchResults, setLiveSearchResults] = useState<Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    category: string;
+    href: string;
+  }>>([]);
+  const [isSearchingLive, setIsSearchingLive] = useState(false);
   const commandInputRef = useRef<HTMLInputElement>(null);
 
   // Profile Dropdown state
@@ -171,8 +179,40 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
       setTimeout(() => commandInputRef.current?.focus(), 20);
     } else {
       setSearchQuery("");
+      setLiveSearchResults([]);
     }
   }, [isCommandOpen]);
+
+  useEffect(() => {
+    if (!isCommandOpen) return;
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveSearchResults([]);
+      setIsSearchingLive(false);
+      return;
+    }
+    let active = true;
+    setIsSearchingLive(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/admin/search?q=${encodeURIComponent(trimmed)}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (active && Array.isArray(data?.results)) {
+          setLiveSearchResults(data.results);
+        }
+      } finally {
+        if (active) setIsSearchingLive(false);
+      }
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isCommandOpen, searchQuery]);
 
   const allowedItems = SEARCH_DATABASE.filter((item) => {
     if (item.superAdminOnly && adminRole !== "super_admin") return false;
@@ -199,7 +239,18 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
     }))
     .filter((g) => g.items.length > 0);
 
-  const flattenedResults = groupedCommandResults.flatMap((g) => g.items);
+  const liveCommandItems: SearchResultItem[] = liveSearchResults.map((r) => ({
+    id: `live-${r.id}`,
+    title: `${r.title} — ${r.subtitle}`,
+    category: "Operations & Reviews",
+    href: r.href,
+    keywords: [],
+  }));
+
+  const flattenedResults = [
+    ...liveCommandItems,
+    ...groupedCommandResults.flatMap((g) => g.items),
+  ];
 
   const executeCommandItem = (item: SearchResultItem) => {
     setIsCommandOpen(false);
@@ -466,6 +517,44 @@ export function TopBar({ adminName, adminRole, permissions = [] }: TopBarProps) 
           </div>
 
           <div className="max-h-80 overflow-y-auto p-2 space-y-3">
+            {liveSearchResults.length > 0 && (
+              <div className="space-y-1">
+                <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+                  Live Platform Records
+                </p>
+                {liveSearchResults.map((item, idx) => {
+                  const isSelected = idx === selectedIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseEnter={() => setSelectedIndex(idx)}
+                      onClick={() => {
+                        setIsCommandOpen(false);
+                        setSearchQuery("");
+                        router.push(item.href);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer ${
+                        isSelected
+                          ? "bg-secondary text-foreground font-semibold"
+                          : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground">{item.title}</p>
+                        <p className="truncate text-[10px] text-muted-foreground">{item.subtitle}</p>
+                      </div>
+                      <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                        {item.category} ↵
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {isSearchingLive && liveSearchResults.length === 0 && (
+              <p className="px-2.5 py-1 text-[11px] text-muted-foreground">Searching platform records...</p>
+            )}
             {groupedCommandResults.length > 0 ? (
               groupedCommandResults.map((group) => (
                 <div key={group.group} className="space-y-1">

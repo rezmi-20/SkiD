@@ -8,10 +8,12 @@ export async function purgeIncompleteNeonAuthUser({
   userId,
   email,
   allowSocialOnlyWithoutAppUser = false,
+  allowCredentialWithoutAppUser = false,
 }: {
   userId?: string | null;
   email?: string | null;
   allowSocialOnlyWithoutAppUser?: boolean;
+  allowCredentialWithoutAppUser?: boolean;
 }) {
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
   const cleanUserId = typeof userId === "string" && userId !== "00000000-0000-4000-8000-000000000000"
@@ -48,7 +50,7 @@ export async function purgeIncompleteNeonAuthUser({
   }
 
   const targetId = String(target.id);
-  let canPurge = !target.emailVerified;
+  let canPurge = !target.emailVerified || allowCredentialWithoutAppUser;
   if (!canPurge && allowSocialOnlyWithoutAppUser) {
     const providerRows = await sql`
       SELECT "providerId"
@@ -92,13 +94,21 @@ export async function hardDeleteUserAcrossAuthAndApp({
     sql`DELETE FROM community_comments WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
     sql`DELETE FROM community_likes WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
     sql`DELETE FROM community_flags WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
+    sql`DELETE FROM community_post_votes WHERE post_id IN (SELECT id FROM community_posts WHERE user_id = ${userId})`,
     sql`DELETE FROM community_comments WHERE user_id = ${userId}`,
     sql`DELETE FROM community_likes WHERE user_id = ${userId}`,
     sql`DELETE FROM community_flags WHERE user_id = ${userId}`,
+    sql`DELETE FROM community_post_votes WHERE user_id = ${userId}`,
     sql`DELETE FROM community_posts WHERE user_id = ${userId}`,
     sql`DELETE FROM saved_workers WHERE client_id = ${userId} OR worker_id = ${userId}`,
     sql`DELETE FROM notifications WHERE user_id = ${userId}`,
     sql`DELETE FROM contract_setups WHERE user_id = ${userId}`,
+    sql`DELETE FROM verification_attempts WHERE account_user_id = ${userId}`,
+    sql`DELETE FROM worker_avatar_change_requests WHERE worker_user_id = ${userId}`,
+    sql`DELETE FROM admin_user_messages WHERE sender_user_id = ${userId}`,
+    sql`DELETE FROM admin_user_threads WHERE user_id = ${userId}`,
+    sql`DELETE FROM support_attachments WHERE uploaded_by = ${userId}`,
+    sql`DELETE FROM support_tickets WHERE owner_id = ${userId}`,
     sql`DELETE FROM worker_training_certificates WHERE worker_user_id = ${userId}`,
     sql`DELETE FROM worker_profiles WHERE user_id = ${userId}`,
     sql`DELETE FROM client_profiles WHERE user_id = ${userId}`,
@@ -139,35 +149,41 @@ export async function purgeUnverifiedSignupByEmailOrPhone({
   if (!cleanUserId && !normalizedEmail && !normalizedPhone) return false;
 
   const candidates = await sql`
-    SELECT u.id, u.email, nu."emailVerified" AS email_verified
+    SELECT u.id, u.email, nu.id AS neon_id, nu."emailVerified" AS email_verified
     FROM users u
-    JOIN neon_auth.user nu ON nu.id = u.id
+    LEFT JOIN neon_auth.user nu ON nu.id = u.id OR lower(nu.email) = lower(u.email)
     WHERE (
       (${cleanUserId || null}::uuid IS NOT NULL AND u.id = ${cleanUserId || null}::uuid)
       OR (${normalizedEmail || null}::text IS NOT NULL AND lower(u.email) = ${normalizedEmail || null})
       OR (${normalizedPhone || null}::text IS NOT NULL AND (u.phone = ${normalizedPhone || null} OR u.phone = ${normalizedPhone ? `0${normalizedPhone}` : null}))
     )
-      AND nu."emailVerified" = false
+      AND (nu.id IS NULL OR nu."emailVerified" = false)
     LIMIT 2
   `;
 
   let purgedAny = false;
   for (const candidate of candidates) {
-    const userId = String(candidate.id);
+    const candidateUserId = String(candidate.id);
     const counts = await sql`
       SELECT
-        (SELECT COUNT(*)::int FROM verification_events WHERE account_user_id = ${userId}) AS ve,
-        (SELECT COUNT(*)::int FROM jobs WHERE client_id = ${userId} OR worker_id = ${userId}) AS jobs,
-        (SELECT COUNT(*)::int FROM contract_signatures WHERE user_id = ${userId}) AS sigs,
-        (SELECT COUNT(*)::int FROM ratings WHERE rater_id = ${userId} OR rated_id = ${userId}) AS ratings,
-        (SELECT COUNT(*)::int FROM conversations WHERE client_id = ${userId} OR worker_id = ${userId}) AS convs,
-        (SELECT COUNT(*)::int FROM messages WHERE sender_id = ${userId}) AS msgs,
-        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${userId} OR worker_id = ${userId}) AS disputes
+        (SELECT COUNT(*)::int FROM verification_events WHERE account_user_id = ${candidateUserId}) AS ve,
+        (SELECT COUNT(*)::int FROM jobs WHERE client_id = ${candidateUserId} OR worker_id = ${candidateUserId}) AS jobs,
+        (SELECT COUNT(*)::int FROM contract_signatures WHERE user_id = ${candidateUserId}) AS sigs,
+        (SELECT COUNT(*)::int FROM ratings WHERE rater_id = ${candidateUserId} OR rated_id = ${candidateUserId}) AS ratings,
+        (SELECT COUNT(*)::int FROM conversations WHERE client_id = ${candidateUserId} OR worker_id = ${candidateUserId}) AS convs,
+        (SELECT COUNT(*)::int FROM messages WHERE sender_id = ${candidateUserId}) AS msgs,
+        (SELECT COUNT(*)::int FROM disputes WHERE client_id = ${candidateUserId} OR worker_id = ${candidateUserId}) AS disputes
     `;
     const c = counts[0] || {};
     const hasRecords = Object.values(c).some((v) => Number(v) > 0);
     if (!hasRecords) {
-      await hardDeleteUserAcrossAuthAndApp({ userId, email: String(candidate.email || "") });
+      await hardDeleteUserAcrossAuthAndApp({ userId: candidateUserId, email: String(candidate.email || "") });
+      if (candidate.neon_id && String(candidate.neon_id) !== candidateUserId) {
+        await purgeIncompleteNeonAuthUser({
+          userId: String(candidate.neon_id),
+          email: String(candidate.email || ""),
+        });
+      }
       purgedAny = true;
     }
   }

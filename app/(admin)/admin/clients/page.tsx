@@ -45,7 +45,8 @@ export default async function ClientsPage() {
            AND ve.new_status = 'approved'
        ) AS has_approved_history,
        reminder.last_reminder_at,
-       COALESCE(reminder.reminder_count, 0) AS reminder_count
+       COALESCE(reminder.reminder_count, 0) AS reminder_count,
+       COALESCE(nu."emailVerified", true) AS email_verified
      FROM users u
      LEFT JOIN neon_auth.user nu ON nu.id = u.id
      LEFT JOIN client_profiles cp ON cp.user_id = u.id
@@ -61,11 +62,27 @@ export default async function ClientsPage() {
          AND n.link_href = '/client/profile/settings?verify=1'
      ) reminder ON true
      WHERE u.role = 'client'
-       AND (nu.id IS NULL OR nu."emailVerified" = true)
        AND u.email NOT LIKE 'archived-%@direskill.invalid'
      ORDER BY COALESCE(cp.created_at, u.created_at) DESC`,
     [],
   );
+
+  // Also surface abandoned / incomplete auth-only signups so admins can inspect & clean them up
+  const orphanAuthClients = await sql`
+    SELECT
+      nu.id AS user_id,
+      nu.email,
+      COALESCE(nu.name, nu.email) AS full_name,
+      nu."emailVerified" AS email_verified,
+      nu."createdAt" AS created_at
+    FROM neon_auth.user nu
+    LEFT JOIN users u ON u.id = nu.id OR lower(u.email) = lower(nu.email)
+    LEFT JOIN admin_employees ae ON lower(ae.work_email) = lower(nu.email)
+    WHERE u.id IS NULL
+      AND ae.id IS NULL
+      AND nu.email NOT LIKE 'archived-%@direskill.invalid'
+    ORDER BY nu."createdAt" DESC
+  `;
 
   const formattedClients = (clients || []).map((client: any) => {
     const rawStatus = toClientDisplayStatus(client.verification_status, client.is_verified);
@@ -89,6 +106,8 @@ export default async function ClientsPage() {
       hasDocument: Boolean(client.has_document),
       maskedFin: maskFinLast4(client.fin_last4),
       hasProfile: Boolean(client.profile_user_id),
+      emailVerified: Boolean(client.email_verified),
+      isIncompleteAuth: false,
       createdAt: String(client.created_at),
       lastReminderAt: client.last_reminder_at ? String(client.last_reminder_at) : null,
       reminderCount: Number(client.reminder_count || 0),
@@ -96,9 +115,28 @@ export default async function ClientsPage() {
     };
   });
 
+  const formattedOrphans = (orphanAuthClients || []).map((o: any) => ({
+    userId: String(o.user_id),
+    fullName: String(o.full_name || o.email || "Incomplete Signup"),
+    email: String(o.email),
+    phone: null,
+    verificationStatus: "not_started",
+    isVerified: false,
+    isSuspended: false,
+    hasDocument: false,
+    maskedFin: null,
+    hasProfile: false,
+    emailVerified: Boolean(o.email_verified),
+    isIncompleteAuth: true,
+    createdAt: String(o.created_at || new Date().toISOString()),
+    lastReminderAt: null,
+    reminderCount: 0,
+    invalidApprovedReasons: [],
+  }));
+
   return (
     <ClientsManagementClient
-      initialClients={formattedClients}
+      initialClients={[...formattedOrphans, ...formattedClients]}
       canOpenDetails={hasAdminPermission(admin, "verification.read")}
       canReview={hasAdminPermission(admin, "verification.review")}
       canSendReminder={admin.role === "content_verification_admin" && hasAdminPermission(admin, "verification.review")}

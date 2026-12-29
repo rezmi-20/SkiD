@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
   Search,
@@ -23,6 +24,9 @@ import {
   MoreHorizontal,
   TrendingUp,
   Filter,
+  Plus,
+  Edit3,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,10 +34,16 @@ import { Button } from "@/components/ui/button";
 import FadeContent from "@/components/ui/fade-content";
 import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { useLanguage } from "@/context/LanguageContext";
+import { createAdminJob, deleteAdminJob, updateAdminJob } from "@/lib/actions/admin-jobs";
+import { useFeedback } from "@/components/ui/feedback";
 
 export interface JobData {
   id: string;
   title: string;
+  description?: string | null;
+  location?: string | null;
+  clientId?: string;
+  workerId?: string | null;
   clientName: string;
   workerName: string | null;
   budget: number | null;
@@ -41,8 +51,16 @@ export interface JobData {
   createdAt: string;
 }
 
+interface PartyOption {
+  id: string;
+  name: string;
+  email: string;
+}
+
 interface Props {
   initialJobs: JobData[];
+  clients?: PartyOption[];
+  workers?: PartyOption[];
 }
 
 function formatDate(dateStr: string) {
@@ -96,13 +114,154 @@ function statusBadge(status: string) {
   }
 }
 
-export function JobsQueueClient({ initialJobs }: Props) {
+export function JobsQueueClient({ initialJobs, clients = [], workers = [] }: Props) {
   const { t } = useLanguage();
-  const [jobs] = useState<JobData[]>(initialJobs);
+  const { toast, confirmDialog } = useFeedback();
+  const router = useRouter();
+  const [jobs, setJobs] = useState<JobData[]>(initialJobs);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"pipeline" | "table">("pipeline");
   const [selectedJob, setSelectedJob] = useState<JobData | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  // Create Job Modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    clientId: clients[0]?.id || "",
+    workerId: "",
+    title: "",
+    description: "",
+    location: "",
+    budget: "",
+    status: "pending",
+  });
+
+  // Edit Job State inside Drawer
+  const [isEditingJob, setIsEditingJob] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    description: "",
+    location: "",
+    budget: "",
+    status: "pending",
+    workerId: "",
+  });
+
+  const openJobDrawer = (job: JobData) => {
+    setSelectedJob(job);
+    setIsEditingJob(false);
+    setEditForm({
+      title: job.title,
+      description: job.description || "",
+      location: job.location || "",
+      budget: job.budget != null ? String(job.budget) : "",
+      status: job.status,
+      workerId: job.workerId || "",
+    });
+  };
+
+  const handleCreateJob = (e: React.FormEvent) => {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await createAdminJob({
+        clientId: createForm.clientId,
+        workerId: createForm.workerId || null,
+        title: createForm.title,
+        description: createForm.description,
+        location: createForm.location,
+        budget: createForm.budget ? Number(createForm.budget) : null,
+        status: createForm.status,
+      });
+      if (res.success && res.job) {
+        const clientName = clients.find((c) => c.id === createForm.clientId)?.name || "Client";
+        const workerName = workers.find((w) => w.id === createForm.workerId)?.name || null;
+        setJobs((prev) => [
+          {
+            ...res.job!,
+            clientId: createForm.clientId,
+            workerId: createForm.workerId || null,
+            clientName,
+            workerName,
+          },
+          ...prev,
+        ]);
+        setShowCreateModal(false);
+        setCreateForm({
+          clientId: clients[0]?.id || "",
+          workerId: "",
+          title: "",
+          description: "",
+          location: "",
+          budget: "",
+          status: "pending",
+        });
+        toast.success("Job created successfully.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not create job.");
+      }
+    });
+  };
+
+  const handleUpdateJob = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedJob) return;
+    startTransition(async () => {
+      const res = await updateAdminJob(selectedJob.id, {
+        title: editForm.title,
+        description: editForm.description || null,
+        location: editForm.location || null,
+        budget: editForm.budget ? Number(editForm.budget) : null,
+        status: editForm.status,
+        workerId: editForm.workerId || null,
+      });
+      if (res.success && res.job) {
+        const workerName = editForm.workerId
+          ? workers.find((w) => w.id === editForm.workerId)?.name || selectedJob.workerName
+          : null;
+        const updated: JobData = {
+          ...selectedJob,
+          title: res.job.title,
+          description: res.job.description,
+          location: res.job.location,
+          budget: res.job.budget,
+          status: res.job.status,
+          workerId: res.job.workerId,
+          workerName,
+        };
+        setJobs((prev) => prev.map((j) => (j.id === selectedJob.id ? updated : j)));
+        setSelectedJob(updated);
+        setIsEditingJob(false);
+        toast.success("Job updated successfully.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not update job.");
+      }
+    });
+  };
+
+  const handleDeleteJob = async (job: JobData) => {
+    const confirmed = await confirmDialog({
+      title: `Delete "${job.title}"?`,
+      description: "Jobs without linked contracts, payments, or disputes can be deleted permanently.",
+      confirmLabel: "Delete Job",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    startTransition(async () => {
+      const res = await deleteAdminJob(job.id);
+      if (res.success) {
+        setJobs((prev) => prev.filter((j) => j.id !== job.id));
+        if (selectedJob?.id === job.id) setSelectedJob(null);
+        toast.success("Job deleted successfully.");
+        router.refresh();
+      } else {
+        toast.error(res.error || "Could not delete job.");
+      }
+    });
+  };
 
   const counts = useMemo(() => {
     return {
@@ -180,6 +339,15 @@ export function JobsQueueClient({ initialJobs }: Props) {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold shadow-xs transition cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Create Job</span>
+          </button>
+
           {/* View Toggle */}
           <div className="flex items-center rounded-lg border border-border bg-secondary p-0.5">
             <button
@@ -348,7 +516,7 @@ export function JobsQueueClient({ initialJobs }: Props) {
                     return (
                       <div
                         key={job.id}
-                        onClick={() => setSelectedJob(job)}
+                        onClick={() => openJobDrawer(job)}
                         className="group bg-card border border-border rounded-xl p-4 hover:border-accent/50 cursor-pointer transition-all duration-200 shadow-xs hover:shadow-md animate-in fade-in"
                       >
                         <div className="flex items-start justify-between gap-2 mb-2">
@@ -423,7 +591,7 @@ export function JobsQueueClient({ initialJobs }: Props) {
                   return (
                     <tr
                       key={j.id}
-                      onClick={() => setSelectedJob(j)}
+                      onClick={() => openJobDrawer(j)}
                       className="hover:bg-secondary/30 transition-colors cursor-pointer group"
                     >
                       {/* Job Title */}
@@ -639,10 +807,107 @@ export function JobsQueueClient({ initialJobs }: Props) {
                   </Link>
                 </div>
               </div>
+
+              {/* Admin Update Job Form */}
+              {isEditingJob && (
+                <form onSubmit={handleUpdateJob} className="space-y-3 pt-4 border-t border-border">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    Update Job Details
+                  </span>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-foreground">Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.title}
+                      onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
+                      className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Status</label>
+                      <select
+                        value={editForm.status}
+                        onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value }))}
+                        className="w-full h-9 px-2.5 rounded-lg bg-secondary border border-border text-xs text-foreground"
+                      >
+                        <option value="pending">pending</option>
+                        <option value="accepted">accepted</option>
+                        <option value="in_progress">in_progress</option>
+                        <option value="completed">completed</option>
+                        <option value="disputed">disputed</option>
+                        <option value="cancelled">cancelled</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Budget (ETB)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editForm.budget}
+                        onChange={(e) => setEditForm((f) => ({ ...f, budget: e.target.value }))}
+                        className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
+                      />
+                    </div>
+                  </div>
+                  {workers.length > 0 && (
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-foreground">Assigned Worker</label>
+                      <select
+                        value={editForm.workerId}
+                        onChange={(e) => setEditForm((f) => ({ ...f, workerId: e.target.value }))}
+                        className="w-full h-9 px-2.5 rounded-lg bg-secondary border border-border text-xs text-foreground"
+                      >
+                        <option value="">Unassigned</option>
+                        {workers.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.name} ({w.email})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-foreground">Location</label>
+                    <input
+                      type="text"
+                      value={editForm.location}
+                      onChange={(e) => setEditForm((f) => ({ ...f, location: e.target.value }))}
+                      className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-foreground">Description</label>
+                    <textarea
+                      rows={2}
+                      value={editForm.description}
+                      onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+                      className="w-full p-2.5 rounded-lg bg-secondary border border-border text-xs text-foreground resize-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={isPending}
+                      className="px-3 py-1.5 rounded-lg bg-accent text-accent-foreground text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {isPending ? "Saving..." : "Save Changes"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingJob(false)}
+                      className="px-3 py-1.5 rounded-lg bg-secondary text-muted-foreground text-xs font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-border flex items-center justify-between gap-3">
+            <div className="p-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -651,16 +916,157 @@ export function JobsQueueClient({ initialJobs }: Props) {
               >
                 {t("admin.jobs.drawer.close")}
               </Button>
-              {selectedJob.status === "disputed" && (
-                <Link
-                  href="/admin/disputes"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500 text-white font-bold text-xs hover:bg-rose-600 transition"
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingJob((v) => !v)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-foreground text-xs font-semibold cursor-pointer"
                 >
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>{t("admin.jobs.drawer.arbitrate")}</span>
-                </Link>
-              )}
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>{isEditingJob ? "Hide Edit" : "Edit"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleDeleteJob(selectedJob)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+                {selectedJob.status === "disputed" && (
+                  <Link
+                    href="/admin/disputes"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500 text-white font-bold text-xs hover:bg-rose-600 transition"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>{t("admin.jobs.drawer.arbitrate")}</span>
+                  </Link>
+                )}
+              </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Create Job Modal ── */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-foreground">Create Marketplace Job</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateJob} className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Job Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={createForm.title}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="e.g. Kitchen Wiring Repair"
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Client *</label>
+                <select
+                  required
+                  value={createForm.clientId}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, clientId: e.target.value }))}
+                  className="w-full h-9 px-2.5 rounded-lg bg-secondary border border-border text-foreground"
+                >
+                  <option value="">Select client...</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Assign Worker (Optional)</label>
+                <select
+                  value={createForm.workerId}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, workerId: e.target.value }))}
+                  className="w-full h-9 px-2.5 rounded-lg bg-secondary border border-border text-foreground"
+                >
+                  <option value="">Unassigned</option>
+                  {workers.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground">Budget (ETB)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={createForm.budget}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, budget: e.target.value }))}
+                    placeholder="2500"
+                    className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-foreground">Initial Status</label>
+                  <select
+                    value={createForm.status}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, status: e.target.value }))}
+                    className="w-full h-9 px-2.5 rounded-lg bg-secondary border border-border text-foreground"
+                  >
+                    <option value="pending">pending</option>
+                    <option value="accepted">accepted</option>
+                    <option value="in_progress">in_progress</option>
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Location</label>
+                <input
+                  type="text"
+                  value={createForm.location}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, location: e.target.value }))}
+                  placeholder="Kezira, Dire Dawa"
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Description</label>
+                <textarea
+                  rows={2}
+                  value={createForm.description}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, description: e.target.value }))}
+                  className="w-full p-2.5 rounded-lg bg-secondary border border-border text-foreground resize-none"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="px-3 py-1.5 rounded-lg bg-secondary text-muted-foreground font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="px-4 py-1.5 rounded-lg bg-accent text-accent-foreground font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Creating..." : "Create Job"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

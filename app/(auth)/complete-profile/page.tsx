@@ -68,13 +68,13 @@ export default function CompleteProfilePage() {
 
         <div className="mb-6 text-center">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-green-400">
-            Google Account Connected
+            Account Connected
           </p>
           <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight">
             Choose Your Account Type
           </h1>
           <p className="mt-2 text-sm text-zinc-400">
-            Your email and name will be pre-filled automatically on the registration form.
+            Finish setting up your DireSkill profile — your verified email and name will be pre-filled automatically.
           </p>
         </div>
 

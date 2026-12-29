@@ -35,8 +35,8 @@ export default async function WorkersPage() {
   const [workersData, topArtisansRaw] = await Promise.all([
     sql`
       SELECT
-        wp.user_id AS "userId",
-        wp.full_name AS "fullName",
+        u.id AS "userId",
+        COALESCE(wp.full_name, u.email, 'Unfinished Worker') AS "fullName",
         wp.skills,
         CASE
           WHEN wp.fayda_doc_url IS NOT NULL
@@ -49,25 +49,28 @@ export default async function WorkersPage() {
         wp.bio,
         wp.fin_last4 AS "finLast4",
         wp.verification_status AS "verificationStatus",
-        wp.is_verified AS "isVerified",
-        wp.created_at AS "createdAt",
+        COALESCE(wp.is_verified, false) AS "isVerified",
+        COALESCE(wp.created_at, u.created_at) AS "createdAt",
+        (wp.user_id IS NOT NULL) AS "hasProfile",
+        COALESCE(nu."emailVerified", true) AS "emailVerified",
         u.email,
         u.phone,
         u.is_suspended AS "isSuspended",
         reminder.last_reminder_at AS "lastReminderAt",
         COALESCE(reminder.reminder_count, 0) AS "reminderCount"
-      FROM worker_profiles wp
-      JOIN users u ON wp.user_id = u.id
+      FROM users u
+      LEFT JOIN worker_profiles wp ON wp.user_id = u.id
       LEFT JOIN neon_auth.user nu ON nu.id = u.id
       LEFT JOIN LATERAL (
         SELECT MAX(created_at) AS last_reminder_at, COUNT(*)::int AS reminder_count
         FROM notifications n
-        WHERE n.user_id = wp.user_id
+        WHERE n.user_id = u.id
           AND n.type = 'identity_verification_required'
           AND n.link_href = '/worker/pending-verification'
       ) reminder ON true
-      WHERE nu.id IS NULL OR nu."emailVerified" = true
-      ORDER BY wp.created_at DESC
+      WHERE u.role = 'worker'
+        AND u.email NOT LIKE 'archived-%@direskill.invalid'
+      ORDER BY COALESCE(wp.created_at, u.created_at) DESC
     `,
     sql`
       SELECT 
@@ -112,6 +115,8 @@ export default async function WorkersPage() {
       isSuspended: w.isSuspended,
       identityComplete,
       hasDocument: w.hasDocument,
+      hasProfile: Boolean(w.hasProfile),
+      emailVerified: Boolean(w.emailVerified),
       lastReminderAt: w.lastReminderAt ? String(w.lastReminderAt) : null,
       reminderCount: Number(w.reminderCount || 0),
       createdAt: String(w.createdAt),
@@ -132,8 +137,8 @@ export default async function WorkersPage() {
       specialty: skillsList,
       district: String(wp.district || "Dire Dawa"),
       avatar_url: wp.avatar_url || null,
-      jobs: Math.max(jobs, 2 + (4 - idx)),
-      revenue: Math.max(earnings, (5 - idx) * 4500),
+      jobs,
+      revenue: earnings,
       rating: Number(wp.avg_rating || 5.0),
       rank: idx + 1,
     };

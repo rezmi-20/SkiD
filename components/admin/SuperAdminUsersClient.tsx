@@ -27,6 +27,8 @@ import {
   setSuspendedStatus,
   setUserRole,
   deleteUser,
+  updatePublicUserAccount,
+  createPublicUserByAdmin,
 } from "@/lib/actions/super-admin";
 import {
   createAdminAccount,
@@ -539,8 +541,22 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"all" | "client" | "worker" | "admin">("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "verified" | "pending" | "suspended">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "verified" | "pending" | "unverified" | "suspended">("all");
   const [showCreateDrawer, setShowCreateDrawer] = useState(false);
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [createUserForm, setCreateUserForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    password: "",
+    role: "client" as "client" | "worker",
+  });
+  const [editingUser, setEditingUser] = useState<UserRow | null>(null);
+  const [editUserForm, setEditUserForm] = useState({
+    fullName: "",
+    phone: "",
+    role: "client" as "client" | "worker",
+  });
   const [resetCredentials, setResetCredentials] = useState<null | {
     employeeId: string;
     password: string;
@@ -551,6 +567,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
 
   const matchesUserStatus = (u: UserRow, filter: typeof statusFilter) => {
     if (filter === "all") return true;
+    if (filter === "unverified") return Boolean(u.isIncompleteAuth || u.emailVerified === false);
     if (filter === "suspended") return Boolean(u.isSuspended);
     if (u.isSuspended) return false;
     if (u.isIncompleteAuth || u.emailVerified === false) {
@@ -584,6 +601,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
     all: roleScopedUsers.length,
     verified: roleScopedUsers.filter((u) => matchesUserStatus(u, "verified")).length,
     pending: roleScopedUsers.filter((u) => matchesUserStatus(u, "pending")).length,
+    unverified: roleScopedUsers.filter((u) => matchesUserStatus(u, "unverified")).length,
     suspended: roleScopedUsers.filter((u) => matchesUserStatus(u, "suspended")).length,
   };
 
@@ -617,6 +635,56 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
     });
   };
 
+  const handleCreatePublicUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await createPublicUserByAdmin(createUserForm);
+      if (res.success && res.user) {
+        setUsers((prev) => [res.user as UserRow, ...prev]);
+        setShowCreateUserModal(false);
+        setCreateUserForm({ fullName: "", email: "", phone: "", password: "", role: "client" });
+        toast.success("User account created successfully.");
+      } else {
+        toast.error(res.error || "Failed to create user account.");
+      }
+    });
+  };
+
+  const openEditUser = (u: UserRow) => {
+    setEditingUser(u);
+    setEditUserForm({
+      fullName: u.fullName || "",
+      phone: u.phone || "",
+      role: u.role === "worker" ? "worker" : "client",
+    });
+  };
+
+  const handleUpdatePublicUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    startTransition(async () => {
+      const res = await updatePublicUserAccount(editingUser.id, editUserForm);
+      if (res.success && res.user) {
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === editingUser.id
+              ? {
+                  ...u,
+                  fullName: res.user!.fullName ?? u.fullName,
+                  phone: res.user!.phone,
+                  role: res.user!.role,
+                }
+              : u,
+          ),
+        );
+        setEditingUser(null);
+        toast.success("User updated successfully.");
+      } else {
+        toast.error(res.error || "Failed to update user.");
+      }
+    });
+  };
+
   const handleResetPassword = (userId: string) => {
     startTransition(async () => {
       const res = await resetAdminEmployeePassword(userId);
@@ -642,6 +710,162 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
         onClose={() => setShowCreateDrawer(false)}
         onCreated={(newUser) => setUsers((prev) => [newUser, ...prev])}
       />
+
+      {/* ── Create Public User Modal (Client / Worker) ── */}
+      {showCreateUserModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-card border border-border rounded-xl w-full max-w-md shadow-xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-foreground text-sm">Create Client / Worker Account</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateUserModal(false)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreatePublicUser} className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Account Role</label>
+                <select
+                  value={createUserForm.role}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, role: e.target.value as "client" | "worker" }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                >
+                  <option value="client">Client</option>
+                  <option value="worker">Worker</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={createUserForm.fullName}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, fullName: e.target.value }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={createUserForm.email}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, email: e.target.value }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Phone (9 digits, e.g. 911223344)</label>
+                <input
+                  type="text"
+                  required
+                  value={createUserForm.phone}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, phone: e.target.value }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Initial Password (min 8 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={createUserForm.password}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, password: e.target.value }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateUserModal(false)}
+                  className="flex-1 py-2 text-xs font-semibold text-muted-foreground bg-secondary rounded-lg cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="flex-1 py-2 text-xs font-bold bg-accent text-accent-foreground rounded-lg cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Creating..." : "Create User"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Edit Public User Modal ── */}
+      {editingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-card border border-border rounded-xl w-full max-w-md shadow-xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-foreground text-sm">Edit User Account</h3>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground font-mono truncate">{editingUser.email}</p>
+            <form onSubmit={handleUpdatePublicUser} className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editUserForm.fullName}
+                  onChange={(e) => setEditUserForm((f) => ({ ...f, fullName: e.target.value }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Phone</label>
+                <input
+                  type="text"
+                  value={editUserForm.phone}
+                  onChange={(e) => setEditUserForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="911223344"
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-foreground">Account Role</label>
+                <select
+                  value={editUserForm.role}
+                  onChange={(e) => setEditUserForm((f) => ({ ...f, role: e.target.value as "client" | "worker" }))}
+                  className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
+                >
+                  <option value="client">Client</option>
+                  <option value="worker">Worker</option>
+                </select>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="flex-1 py-2 text-xs font-semibold text-muted-foreground bg-secondary rounded-lg cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="flex-1 py-2 text-xs font-bold bg-accent text-accent-foreground rounded-lg cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ── Delete Confirmation Modal ── */}
       {confirmDelete && (
@@ -720,13 +944,22 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             </p>
           </div>
 
-          <button
-            onClick={() => setShowCreateDrawer(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold rounded-lg shadow-xs transition active:scale-95 shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t("admin.users.createAdmin")}</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setShowCreateUserModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-secondary hover:bg-secondary/80 text-foreground border border-border text-xs font-bold rounded-lg transition active:scale-95 shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create User</span>
+            </button>
+            <button
+              onClick={() => setShowCreateDrawer(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold rounded-lg shadow-xs transition active:scale-95 shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t("admin.users.createAdmin")}</span>
+            </button>
+          </div>
         </div>
 
         {/* ── 2. KPI Summary Cards (customers.tsx & deals.tsx pattern) ── */}
@@ -837,6 +1070,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                 { id: "all", label: "All Status", count: statusCounts.all },
                 { id: "verified", label: "Approved", count: statusCounts.verified },
                 { id: "pending", label: "Pending", count: statusCounts.pending },
+                { id: "unverified", label: "Incomplete / Unverified", count: statusCounts.unverified },
                 { id: "suspended", label: "Suspended", count: statusCounts.suspended },
               ].map((chip) => (
                 <button
@@ -1008,6 +1242,18 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                         {/* Actions */}
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {/* Edit Public User */}
+                            {u.role !== "admin" && !u.isIncompleteAuth && (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => openEditUser(u)}
+                                className="text-[11px] px-2.5 py-1 rounded-lg font-semibold border bg-secondary text-foreground border-border hover:bg-secondary/80 transition cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                            )}
+
                             {/* Suspend / Unsuspend */}
                             {!u.isIncompleteAuth && (
                               <button

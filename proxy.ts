@@ -1,5 +1,6 @@
 import { getNeonSessionFromCookies } from "@/lib/auth/session-cookie";
 import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
+import { exchangeNeonOAuthSession, needsOAuthSessionExchange } from "@/lib/auth/oauth-exchange";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionCookieValue } from "@/lib/admin-session";
 import { NextResponse, NextRequest } from "next/server";
 import { sql } from "@/lib/db";
@@ -223,6 +224,8 @@ function clearAuthCookiesOnResponse(req: NextRequest, res: NextResponse) {
     "neon-auth.local.session_data",
     "__Secure-neon-auth.session_data",
     "neon-auth.session_data",
+    "neon-auth.session_challange",
+    "__Secure-neon-auth.session_challange",
     "neon-auth.session_challenge",
     "__Secure-neon-auth.session_challenge",
     "better-auth.session_token",
@@ -340,6 +343,13 @@ export default async function proxy(req: NextRequest) {
   const pageSecurity = createPageSecurity(req);
 
   try {
+    if (!pathname.startsWith("/admin") && needsOAuthSessionExchange(req)) {
+      const oauthRedirect = await exchangeNeonOAuthSession(req);
+      if (oauthRedirect) {
+        return pageSecurity.apply(oauthRedirect);
+      }
+    }
+
     const session = await getNeonSessionFromCookies(req.cookies);
     let isLoggedIn = !!session?.user;
     const user = session?.user as any;

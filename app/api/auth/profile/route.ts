@@ -662,7 +662,10 @@ export async function POST(req: NextRequest) {
           `,
         ];
         await sql.transaction(clientUpdateTx);
-        if (protectedClientFin && submittedClientDocument) {
+        const neonVerifiedRows = await sql`
+          SELECT "emailVerified" FROM neon_auth.user WHERE id = ${userId} LIMIT 1
+        `;
+        if (protectedClientFin && submittedClientDocument && neonVerifiedRows[0]?.emailVerified) {
           await recordVerificationSubmission("client", userId, submittedClientDocument, protectedClientFin.finLast4).catch((error) => {
             console.error("[REGISTER_VERIFICATION_SUBMISSION_ERROR]", error);
           });

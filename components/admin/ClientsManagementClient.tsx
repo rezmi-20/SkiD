@@ -48,6 +48,8 @@ interface ClientData {
   hasDocument: boolean;
   maskedFin: string | null;
   hasProfile: boolean;
+  emailVerified?: boolean;
+  isIncompleteAuth?: boolean;
   lastReminderAt: string | null;
   reminderCount: number;
   invalidApprovedReasons: string[];
@@ -78,7 +80,7 @@ export function ClientsManagementClient({
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [statusFilter, setStatusFilter] = useState<
-    "all" | "approved" | "pending" | "rejected" | "revoked" | "suspended" | "not_started"
+    "all" | "approved" | "pending" | "rejected" | "revoked" | "suspended" | "not_started" | "unverified"
   >("all");
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -108,6 +110,7 @@ export function ClientsManagementClient({
         return s === "rejected" || s === "revoked" || s === "resubmission_requested";
       }).length,
       not_started: clients.filter((c) => displayStatus(c) === "not_started").length,
+      unverified: clients.filter((c) => c.emailVerified === false || c.isIncompleteAuth || !c.hasProfile).length,
       suspended: clients.filter((c) => c.isSuspended).length,
     };
   }, [clients]);
@@ -131,9 +134,11 @@ export function ClientsManagementClient({
         const status = displayStatus(client);
         const matchesStatus =
           statusFilter === "all" ||
-          (statusFilter === "rejected"
-            ? status === "rejected" || status === "revoked" || status === "resubmission_requested"
-            : status === statusFilter);
+          (statusFilter === "unverified"
+            ? client.emailVerified === false || client.isIncompleteAuth || !client.hasProfile
+            : statusFilter === "rejected"
+              ? status === "rejected" || status === "revoked" || status === "resubmission_requested"
+              : status === statusFilter);
         const matchesSearch =
           !query ||
           [client.fullName, client.email, client.phone, status, client.maskedFin]
@@ -434,6 +439,7 @@ export function ClientsManagementClient({
             { id: "pending", label: t("admin.clients.filter.pending"), count: counts.pending },
             { id: "rejected", label: "Needs Review", count: counts.rejected },
             { id: "not_started", label: t("admin.clients.filter.notStarted"), count: counts.not_started },
+            { id: "unverified", label: "Incomplete / Unverified", count: counts.unverified },
             { id: "suspended", label: t("admin.clients.filter.suspended"), count: counts.suspended },
           ].map((chip) => (
             <button
@@ -493,12 +499,19 @@ export function ClientsManagementClient({
                       </div>
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${statusInfo.class}`}
-                    >
-                      <StatusIcon className="w-3 h-3" />
-                      <span>{statusInfo.label}</span>
-                    </span>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${statusInfo.class}`}
+                      >
+                        <StatusIcon className="w-3 h-3" />
+                        <span>{statusInfo.label}</span>
+                      </span>
+                      {(client.isIncompleteAuth || client.emailVerified === false || !client.hasProfile) && (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                          {client.isIncompleteAuth ? "Incomplete Auth" : client.emailVerified === false ? "Email Unverified" : "No Profile"}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Card Middle: Fayda Status & Registration details */}
@@ -636,12 +649,19 @@ export function ClientsManagementClient({
                       </td>
 
                       <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusInfo.class}`}
-                        >
-                          <StatusIcon className="w-3 h-3" />
-                          <span>{statusInfo.label}</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusInfo.class}`}
+                          >
+                            <StatusIcon className="w-3 h-3" />
+                            <span>{statusInfo.label}</span>
+                          </span>
+                          {(client.isIncompleteAuth || client.emailVerified === false || !client.hasProfile) && (
+                            <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                              {client.isIncompleteAuth ? "Incomplete Auth" : client.emailVerified === false ? "Email Unverified" : "No Profile"}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-xs font-mono text-muted-foreground">

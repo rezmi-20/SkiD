@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
 import { sql } from "@/lib/db";
@@ -28,8 +29,30 @@ export default async function AuthCallbackPage({
     if (!session?.user) {
       if (hasAuthCookies) {
         return (
-          <div className="min-h-screen bg-background p-6 text-on-background">
-            Login succeeded, but the session could not be initialized. Please try again.
+          <div className="min-h-[100dvh] bg-[#09090b] text-white flex items-center justify-center p-6">
+            <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-7 text-center space-y-4 shadow-2xl">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-lg">
+                !
+              </div>
+              <h1 className="text-xl font-bold tracking-tight">Google Sign-In Did Not Finish</h1>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Google verification returned, but the browser session expired or was interrupted before initialization.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                <Link
+                  href="/login?logout=1"
+                  className="flex-1 inline-flex items-center justify-center rounded-full bg-green-400 hover:bg-green-300 text-black font-bold text-sm py-2.5 px-4 transition"
+                >
+                  Try Google Sign-In Again
+                </Link>
+                <Link
+                  href="/register/client?logout=1"
+                  className="flex-1 inline-flex items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm py-2.5 px-4 transition"
+                >
+                  Register with Email
+                </Link>
+              </div>
+            </div>
           </div>
         );
       }

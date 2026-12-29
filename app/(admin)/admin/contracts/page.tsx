@@ -34,13 +34,15 @@ export default async function ContractsPage() {
       c.client_signed_at AS "clientSignedAt",
       c.worker_signed_at AS "workerSignedAt",
       c.signed_at AS "signedAt",
-      j.title AS "jobTitle",
-      cp.full_name AS "clientName",
-      wp.full_name AS "workerName"
+      COALESCE(j.title, 'Job #' || SUBSTRING(c.job_id::text, 1, 8)) AS "jobTitle",
+      COALESCE(cp.full_name, cu.email, 'Unknown Client') AS "clientName",
+      COALESCE(wp.full_name, wu.email, 'Unknown Worker') AS "workerName"
     FROM contracts c
-    JOIN jobs j ON c.job_id = j.id
-    JOIN client_profiles cp ON j.client_id = cp.user_id
-    JOIN worker_profiles wp ON j.worker_id = wp.user_id
+    LEFT JOIN jobs j ON c.job_id = j.id
+    LEFT JOIN users cu ON j.client_id = cu.id
+    LEFT JOIN client_profiles cp ON j.client_id = cp.user_id
+    LEFT JOIN users wu ON j.worker_id = wu.id
+    LEFT JOIN worker_profiles wp ON j.worker_id = wp.user_id
     ORDER BY c.created_at DESC
   `;
 
