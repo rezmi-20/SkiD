@@ -64,12 +64,14 @@ export async function GET(
     const threadRows = await sql`
       SELECT
         t.*,
-        u.name AS user_name,
+        COALESCE(cp.full_name, wp.full_name, u.email) AS user_name,
         u.email AS user_email,
         u.role AS user_role,
-        u.avatar_url AS user_avatar
+        COALESCE(cp.avatar_url, wp.avatar_url) AS user_avatar
       FROM admin_user_threads t
       JOIN users u ON u.id = t.user_id
+      LEFT JOIN client_profiles cp ON cp.user_id = u.id
+      LEFT JOIN worker_profiles wp ON wp.user_id = u.id
       WHERE t.id = ${threadId}
         AND t.admin_role = ${admin.role}
       LIMIT 1

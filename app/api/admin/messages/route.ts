@@ -44,10 +44,10 @@ export async function GET(req: NextRequest) {
         t.status,
         t.last_message_at,
         t.created_at,
-        u.name AS user_name,
+        COALESCE(cp.full_name, wp.full_name, u.email) AS user_name,
         u.email AS user_email,
         u.role AS user_role,
-        u.avatar_url AS user_avatar,
+        COALESCE(cp.avatar_url, wp.avatar_url) AS user_avatar,
         last_msg.body AS last_body,
         last_msg.sender_type AS last_sender_type,
         last_msg.media_type AS last_media_type,
@@ -60,6 +60,8 @@ export async function GET(req: NextRequest) {
         ) AS unread_count
       FROM admin_user_threads t
       JOIN users u ON u.id = t.user_id
+      LEFT JOIN client_profiles cp ON cp.user_id = u.id
+      LEFT JOIN worker_profiles wp ON wp.user_id = u.id
       LEFT JOIN LATERAL (
         SELECT aum.body, aum.sender_type, aum.media_type
         FROM admin_user_messages aum
@@ -75,16 +77,23 @@ export async function GET(req: NextRequest) {
     if (includeUsers || userQuery.length > 0) {
       const pattern = `%${userQuery}%`;
       candidateUsers = await sql`
-        SELECT id, name, email, role, avatar_url
-        FROM users
-        WHERE role IN ('client', 'worker')
-          AND is_suspended = FALSE
+        SELECT
+          u.id,
+          COALESCE(cp.full_name, wp.full_name, u.email) AS name,
+          u.email,
+          u.role,
+          COALESCE(cp.avatar_url, wp.avatar_url) AS avatar_url
+        FROM users u
+        LEFT JOIN client_profiles cp ON cp.user_id = u.id
+        LEFT JOIN worker_profiles wp ON wp.user_id = u.id
+        WHERE u.role IN ('client', 'worker')
+          AND u.is_suspended = FALSE
           AND (
             ${userQuery} = ''
-            OR COALESCE(name, '') ILIKE ${pattern}
-            OR COALESCE(email, '') ILIKE ${pattern}
+            OR COALESCE(cp.full_name, wp.full_name, '') ILIKE ${pattern}
+            OR COALESCE(u.email, '') ILIKE ${pattern}
           )
-        ORDER BY created_at DESC
+        ORDER BY u.created_at DESC
         LIMIT 25
       `;
     }
@@ -127,10 +136,16 @@ export async function POST(req: NextRequest) {
     const initialBody = parsed.data.body?.trim() || "";
 
     const userRows = await sql`
-      SELECT id, name, email, role
-      FROM users
-      WHERE id = ${userId}
-        AND role IN ('client', 'worker')
+      SELECT
+        u.id,
+        COALESCE(cp.full_name, wp.full_name, u.email) AS name,
+        u.email,
+        u.role
+      FROM users u
+      LEFT JOIN client_profiles cp ON cp.user_id = u.id
+      LEFT JOIN worker_profiles wp ON wp.user_id = u.id
+      WHERE u.id = ${userId}
+        AND u.role IN ('client', 'worker')
       LIMIT 1
     `;
     const targetUser = userRows[0];

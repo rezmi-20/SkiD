@@ -9,13 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   FileText,
   Download,
   Calendar,
@@ -422,16 +415,16 @@ export function AdminReportsClient({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Select value={timeframe} onValueChange={setTimeframe}>
-            <SelectTrigger className="w-[130px] bg-secondary border-border text-xs font-semibold">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="monthly">{t("admin.reports.timeframe.monthly")}</SelectItem>
-              <SelectItem value="quarterly">{t("admin.reports.timeframe.quarterly")}</SelectItem>
-              <SelectItem value="annual">{t("admin.reports.timeframe.annual")}</SelectItem>
-            </SelectContent>
-          </Select>
+          <select
+            aria-label={t("admin.reports.title")}
+            value={timeframe}
+            onChange={(e) => setTimeframe(e.target.value)}
+            className="h-9 w-[130px] rounded-md border border-border bg-secondary px-3 text-xs font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
+          >
+            <option value="monthly">{t("admin.reports.timeframe.monthly")}</option>
+            <option value="quarterly">{t("admin.reports.timeframe.quarterly")}</option>
+            <option value="annual">{t("admin.reports.timeframe.annual")}</option>
+          </select>
 
           <Button
             variant="outline"
