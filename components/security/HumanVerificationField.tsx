@@ -353,15 +353,40 @@ export const HumanVerificationField = forwardRef<
         <p className="text-[11px] opacity-75">{fallbackNotice}</p>
       ) : null}
 
+      {mode === "recaptcha" || mode === "turnstile" ? (
+        <div className="space-y-2">
+          {mode === "recaptcha" ? (
+            <div ref={recaptchaBoxRef} className="min-h-[78px] overflow-x-auto" />
+          ) : (
+            <div ref={turnstileBoxRef} className="min-h-[65px]" />
+          )}
+          {!recaptchaToken && !turnstileToken && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("builtin");
+                setFallbackNotice(null);
+                emitChange({
+                  token,
+                  answer,
+                  recaptchaToken: "",
+                  turnstileToken: "",
+                  honeypot,
+                  mode: "builtin",
+                });
+              }}
+              className="text-[11px] font-medium underline underline-offset-2 opacity-75 hover:opacity-100 cursor-pointer"
+            >
+              Having trouble with the widget? Use backup security question
+            </button>
+          )}
+        </div>
+      ) : null}
       {loadError ? (
         <p className="text-xs text-red-400">{loadError}</p>
       ) : loading ? (
         <p className="text-xs opacity-70">{copy.loading}</p>
-      ) : mode === "recaptcha" ? (
-        <div ref={recaptchaBoxRef} className="min-h-[78px] overflow-x-auto" />
-      ) : mode === "turnstile" ? (
-        <div ref={turnstileBoxRef} className="min-h-[65px]" />
-      ) : (
+      ) : mode === "builtin" ? (
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs sm:text-sm font-medium">
             <span className="opacity-80 me-1.5">{copy.prompt}</span>
@@ -384,7 +409,7 @@ export const HumanVerificationField = forwardRef<
             className={inputCls}
           />
         </div>
-      )}
+      ) : null}
     </div>
   );
 });

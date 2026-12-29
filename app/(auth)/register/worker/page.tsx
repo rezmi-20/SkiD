@@ -196,7 +196,9 @@ export default function WorkerRegisterPage() {
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.74));
       if (!blob || blob.size > 250 * 1024) throw new Error("Choose a smaller or clearer profile photo (maximum 250 KB after compression).");
-      const compressed = new File([blob], "profile-photo.jpg", { type: "image/jpeg" });
+      const outType = blob.type === "image/png" || blob.type === "image/webp" ? blob.type : "image/jpeg";
+      const outExt = outType === "image/png" ? "png" : outType === "image/webp" ? "webp" : "jpg";
+      const compressed = new File([blob], `profile-photo.${outExt}`, { type: outType });
       setProfilePhoto(compressed);
       setProfilePhotoPreview(URL.createObjectURL(compressed));
       setError("");

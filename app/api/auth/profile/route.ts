@@ -323,35 +323,37 @@ export async function POST(req: NextRequest) {
       if (!validateFin(parsed.data.faydaFinNumber)) {
         return failJson({ error: "Worker registration requires a 12-digit Fayda FIN." }, 400);
       }
-      if (!profilePhoto || !PROFILE_PHOTO_MIME_TYPES.has(profilePhoto.type) || profilePhoto.size === 0 || profilePhoto.size > MAX_PROFILE_PHOTO_SIZE) {
+      if (!profilePhoto || profilePhoto.size === 0 || profilePhoto.size > MAX_PROFILE_PHOTO_SIZE) {
         return failJson({ error: "A valid profile photo under 250 KB is required." }, 400);
       }
-      if (detectFileType(Buffer.from(await profilePhoto.arrayBuffer())) !== profilePhoto.type) {
-        return failJson({ error: "Profile photo content does not match its declared format." }, 400);
+      const detectedPhotoType = detectFileType(Buffer.from(await profilePhoto.arrayBuffer()));
+      if (!detectedPhotoType || !PROFILE_PHOTO_MIME_TYPES.has(detectedPhotoType)) {
+        return failJson({ error: "Profile photo must be a valid JPG, PNG, or WEBP image." }, 400);
       }
       if (certificateFiles.length > MAX_CERTIFICATES) {
         return failJson({ error: "Upload up to 5 learning certificates." }, 400);
       }
       let certificatesSize = 0;
       for (const file of certificateFiles) {
-        if (!CERTIFICATE_MIME_TYPES.has(file.type) || file.size === 0 || file.size > MAX_CERTIFICATE_SIZE) {
+        if (file.size === 0 || file.size > MAX_CERTIFICATE_SIZE) {
           return failJson({ error: "Each certificate must be a PDF, JPG, PNG, or WEBP file no larger than 1 MB." }, 400);
         }
-        if (detectFileType(Buffer.from(await file.arrayBuffer())) !== file.type) {
-          return failJson({ error: "A certificate's content does not match its declared format." }, 400);
+        const detectedCertType = detectFileType(Buffer.from(await file.arrayBuffer()));
+        if (!detectedCertType || !CERTIFICATE_MIME_TYPES.has(detectedCertType)) {
+          return failJson({ error: "Each certificate must be a valid PDF, JPG, PNG, or WEBP file." }, 400);
         }
         certificatesSize += file.size;
         certificateDataUrls.push({
           name: file.name.replace(/[\\/\0-\x1f]/g, "_").slice(0, 180) || "certificate",
-          mimeType: file.type,
-          dataUrl: await toDataUrl(file),
+          mimeType: detectedCertType,
+          dataUrl: `data:${detectedCertType};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`,
           size: file.size,
         });
       }
       if (certificatesSize > MAX_CERTIFICATES_TOTAL) {
         return failJson({ error: "All certificates together must be no larger than 2 MB." }, 400);
       }
-      profilePhotoDataUrl = await toDataUrl(profilePhoto);
+      profilePhotoDataUrl = `data:${detectedPhotoType};base64,${Buffer.from(await profilePhoto.arrayBuffer()).toString("base64")}`;
     }
 
     const sanitizedFullName = sanitizeText(fullName);

@@ -99,7 +99,6 @@ const PROTECTED_API_PREFIXES = [
   "/api/admin",
   "/api/ai",
   "/api/appeals",
-  "/api/auth/profile",
   "/api/auth/social-profile",
   "/api/clients",
   "/api/contracts",

@@ -131,7 +131,8 @@ async function proxySignInWithRateLimit(
   const forwardedRequest = createRewrittenAuthRequest(req, body, email);
   const trustedProxyIp = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-real-ip");
   const forwardedFor = process.env.VERCEL ? "" : req.headers.get("x-forwarded-for") || "";
-  const ipAddress = (trustedProxyIp || forwardedFor).split(",")[0]?.trim() || "127.0.0.1";
+  const rawIp = (trustedProxyIp || forwardedFor).split(",")[0]?.trim() || "127.0.0.1";
+  const ipAddress = rawIp.startsWith("::ffff:") ? rawIp.slice(7) : rawIp;
   const userAgent = req.headers.get("user-agent") || "unknown";
 
   let isLockedOut: boolean;
@@ -140,14 +141,22 @@ async function proxySignInWithRateLimit(
   } catch {
     console.error("[LOGIN_RATE_LIMIT_UNAVAILABLE]");
     return NextResponse.json(
-      { error: "Sign-in is temporarily unavailable. Please retry shortly." },
+      {
+        message: "Sign-in is temporarily unavailable. Please retry shortly.",
+        error: "Sign-in is temporarily unavailable. Please retry shortly.",
+        code: "RATE_LIMIT_UNAVAILABLE",
+      },
       { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } },
     );
   }
 
   if (isLockedOut) {
     return NextResponse.json(
-      { error: "Too many failed attempts. Try again in 15 minutes." },
+      {
+        message: "Too many failed attempts. Try again in 15 minutes.",
+        error: "Too many failed attempts. Try again in 15 minutes.",
+        code: "TOO_MANY_ATTEMPTS",
+      },
       { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } },
     );
   }
@@ -191,7 +200,8 @@ export async function GET(req: NextRequest, context: any) {
 function getClientIp(req: NextRequest): string {
   const trustedProxyIp = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-real-ip");
   const forwardedFor = process.env.VERCEL ? "" : req.headers.get("x-forwarded-for") || "";
-  return (trustedProxyIp || forwardedFor).split(",")[0]?.trim() || "127.0.0.1";
+  const raw = (trustedProxyIp || forwardedFor).split(",")[0]?.trim() || "127.0.0.1";
+  return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
 }
 
 function readHumanVerificationHeader(req: NextRequest) {

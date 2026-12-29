@@ -36,6 +36,24 @@ export async function GET(req: NextRequest) {
     : "login";
 
   const challenge = issueHumanChallenge(purpose);
+  const host = (req.headers.get("host") || req.nextUrl.hostname || "").toLowerCase();
+  const isLocalHost =
+    host.startsWith("localhost") ||
+    host.startsWith("127.0.0.1") ||
+    host.startsWith("[::1]");
+
+  if (isLocalHost && challenge.mode !== "builtin") {
+    return NextResponse.json(
+      {
+        ...challenge,
+        mode: "builtin",
+        recaptchaSiteKey: undefined,
+        turnstileSiteKey: undefined,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   return NextResponse.json(challenge, {
     headers: { "Cache-Control": "no-store" },
   });
