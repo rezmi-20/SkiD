@@ -56,6 +56,7 @@ import dynamic from "next/dynamic";
 import { cx } from "@/utils/cx";
 import AiAssistPanel from "@/components/ai/AiAssistPanel";
 import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
+import { ContractTermsLink } from "@/components/legal/ContractTermsModal";
 
 const JobSiteMap = dynamic(() => import("@/components/contract/JobSiteMap"), {
   ssr: false,
@@ -1749,6 +1750,8 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
                             </label>
                           ))}
                         </div>
+
+                        <ContractTermsLink className="px-1" />
 
                         <button
                           type="button"

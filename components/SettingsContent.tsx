@@ -12,6 +12,7 @@ import { authClient } from "@/lib/auth/client";
 import { useLanguage } from "@/context/LanguageContext";
 import AiAssistPanel from "@/components/ai/AiAssistPanel";
 import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
+import { ContractTermsLink } from "@/components/legal/ContractTermsModal";
 import {
   User,
   Wrench,
@@ -1198,9 +1199,12 @@ export default function SettingsContent({ initialData, role }: Props) {
 
                           {activeSecurityPanel === "pin" && (
                             <form onSubmit={handlePinSubmit} className="p-6 border-t border-border-button-default bg-background-secondary-default/50 space-y-4 animate-in fade-in duration-200">
-                              <p className="text-xs text-text-secondary leading-relaxed">
-                                {t("settings.pin.desc")}
-                              </p>
+                              <div className="space-y-2">
+                                <p className="text-xs text-text-secondary leading-relaxed">
+                                  {t("settings.pin.desc")}
+                                </p>
+                                <ContractTermsLink />
+                              </div>
 
                               {pinError && (
                                 <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold flex items-center gap-2">

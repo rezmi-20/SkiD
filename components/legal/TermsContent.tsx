@@ -95,7 +95,7 @@ export default function TermsContent() {
         </section>
 
         {/* Section 4 */}
-        <section className="space-y-3">
+        <section id="contract-terms" className="space-y-3 scroll-mt-24">
           <h2 className="text-xl font-semibold text-white flex items-center gap-2.5">
             <span className="w-6 h-6 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-xs text-emerald-400 font-mono">4</span>
             {t("terms.sec4.title")}

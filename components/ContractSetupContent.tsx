@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { completeContractSetup } from "@/lib/actions/contract-setup";
 import { submitClientIdentityVerification } from "@/lib/actions/profile";
 import { prepareFaydaDocumentUpload } from "@/lib/fayda-client-upload";
+import { ContractTermsLink } from "@/components/legal/ContractTermsModal";
 import {
   RiCheckDoubleLine,
   RiLock2Fill,
@@ -521,6 +522,8 @@ export default function ContractSetupContent({
             {t("contractSetup.agree2")}
           </span>
         </label>
+
+        <ContractTermsLink className="px-1" />
 
         {/* 4-digit PIN Inputs */}
         <div className="grid gap-4 sm:grid-cols-2 pt-2">
