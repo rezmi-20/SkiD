@@ -369,7 +369,7 @@ export default function UserDisputeDetails({
             {evidence.map((item: any) => (
               <a
                 key={item.id}
-                href={item.url}
+                href={isDemoMode && item.url ? item.url : `/api/disputes/${dispute.id}/evidence/${item.id}`}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="flex items-center justify-between gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-3.5 hover:border-accent-500/50 transition-colors group"

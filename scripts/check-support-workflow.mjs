@@ -10,9 +10,13 @@ const constants = read("lib/support-constants.ts");
 const schema = read("lib/schema.ts");
 const migration = read("scripts/migrate-support-workflow.mjs");
 const adminAuth = read("lib/admin-authorization.ts");
-const adminQueue = read("app/(admin)/admin/support/page.tsx");
-const adminDetails = read("app/(admin)/admin/support/[id]/page.tsx");
+const adminQueue = `${read("app/(admin)/admin/support/page.tsx")}\n${read("components/admin/support/AdminSupportQueueClient.tsx")}`;
+const adminDetails = `${read("app/(admin)/admin/support/[id]/page.tsx")}\n${read("components/admin/support/AdminSupportDetailClient.tsx")}`;
+const userCreateForm = read("components/support/SupportCreateForm.tsx");
 const userDetails = read("components/support/UserSupportDetails.tsx");
+const i18nUserSupport = read("lib/i18n/disputes-governance-support.ts");
+const i18nTranslations = read("lib/translations.ts");
+const i18nAdminExtra = read("lib/i18n/admin-extra.ts");
 const attachmentRoute = read("app/api/support/[ticketId]/attachments/[attachmentId]/route.ts");
 const notifications = read("lib/actions/notifications.ts");
 
@@ -80,7 +84,13 @@ check("support admin has explicit support permissions", ["support.claim", "suppo
 check("support admin operations role-limited", actions.includes('admin.role !== "user_support_admin"') && actions.includes("Only User Support Admins"));
 check("verification admin denied ordinary support operations", !roleBlock("content_verification_admin").includes("support.reply"));
 check("dispute admin denied ordinary support operations", !roleBlock("dispute_payment_admin").includes("support.reply"));
-check("super admin read-only support oversight", actions.includes("canReadOnly") && actions.includes('admin.role === "super_admin"') && adminDetails.includes("Super admin oversight mode"));
+check(
+  "super admin read-only support oversight",
+  actions.includes("canReadOnly") &&
+    actions.includes('admin.role === "super_admin"') &&
+    adminDetails.includes("adminExtra.supportDet.readOnlySuper") &&
+    i18nAdminExtra.includes("Super admin oversight mode."),
+);
 check("public user cannot read another ticket", actions.includes("WHERE t.id = ${ticketId}") && actions.includes("t.owner_id = ${session.user.id}"));
 
 check("claim uses versioned conditional update", actions.includes("assignment_version = ${expectedVersion}") && actions.includes("assignment_version = assignment_version + 1"));
@@ -103,13 +113,34 @@ check("reopen policy centralized and conditional", constants.includes("SUPPORT_R
 check("closed ticket cannot normally reopen", actions.includes("Closed tickets require a new support request"));
 
 check("notifications use support update type", notifications.includes("support_update") && actions.includes("notifyUser"));
-check("privacy warnings in user/admin UI", userDetails.includes("Do not include passwords") && adminDetails.includes("Never request or record passwords"));
+check(
+  "privacy warnings in user/admin UI",
+  userCreateForm.includes("support.privacyWarning") &&
+    userDetails.includes("support.privacyWarning") &&
+    adminDetails.includes("adminExtra.supportDet.privacyNotice") &&
+    i18nUserSupport.includes("Do not include passwords") &&
+    i18nAdminExtra.includes("Never request or record passwords"),
+);
 check("event metadata sanitizer blocks secrets", actions.includes("SENSITIVE_KEY") && actions.includes("safeMetadata"));
 check("queue avoids attachment payloads", adminQueue.includes("attachment_count") && !adminQueue.includes("file_url") && !adminQueue.includes("final_pdf_base64") && !adminQueue.includes("fayda"));
 check("attachment route is protected no-store", attachmentRoute.includes("hasAdminPermission(admin, \"support.read\")") && attachmentRoute.includes("Cache-Control") && attachmentRoute.includes("no-store"));
-check("raw attachment URL not exposed in details", !userDetails.includes("file_url") && !adminDetails.includes("file_url"));
+check("raw attachment URL not exposed in details", userDetails.includes("/api/support/") && adminDetails.includes("/api/support/") && !userDetails.includes("file_url") && !adminDetails.includes("file_url"));
 
-check("admin queue has required filters", ["Open", "Assigned", "Awaiting", "In Progress", "Escalated", "Resolved", "Closed", "all"].every((term) => adminQueue.toLowerCase().includes(term.toLowerCase().replace(" ", "_")) || adminQueue.includes(term)));
-check("admin queue search fields present", adminQueue.includes("Search reference, name, email, subject") && actions.includes("owner_email") && actions.includes("owner_name"));
+check(
+  "admin queue has required filters",
+  ["open", "assigned", "awaiting_user", "in_progress", "escalated", "resolved", "closed", "all"].every((term) =>
+    adminQueue.includes(`"${term}"`),
+  ),
+);
+check(
+  "admin queue search fields present",
+  i18nTranslations.includes("Search by ticket ID, subject, email, or user name...") &&
+    adminQueue.includes("tk.reference") &&
+    adminQueue.includes("tk.subject") &&
+    adminQueue.includes("tk.customer_name") &&
+    adminQueue.includes("tk.customer_email") &&
+    actions.includes("owner_email") &&
+    actions.includes("owner_name"),
+);
 
 process.exit(failed ? 1 : 0);

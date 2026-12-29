@@ -11,15 +11,17 @@ const governance = read("lib/actions/governance.ts");
 const adminAuth = read("lib/admin-authorization.ts");
 const sidebar = read("components/admin/Sidebar.tsx");
 const auditPage = read("app/(admin)/admin/audit/page.tsx");
-const reportsPage = read("app/(admin)/admin/reports/page.tsx");
+const reportsPage = `${read("app/(admin)/admin/reports/page.tsx")}\n${read("components/admin/reports/AdminReportsClient.tsx")}`;
 const appealsPage = read("app/(admin)/admin/appeals/page.tsx");
-const appealDetailsPage = read("app/(admin)/admin/appeals/[id]/page.tsx");
+const appealDetailsPage = `${read("app/(admin)/admin/appeals/[id]/page.tsx")}\n${read("components/admin/governance/AdminAppealReviewClient.tsx")}`;
 const clientAppeals = read("app/(client)/client/appeals/page.tsx");
 const workerAppeals = read("app/(worker)/worker/appeals/page.tsx");
-const clientAppealDetails = read("app/(client)/client/appeals/[id]/page.tsx");
-const workerAppealDetails = read("app/(worker)/worker/appeals/[id]/page.tsx");
+const clientAppealDetails = `${read("app/(client)/client/appeals/[id]/page.tsx")}\n${read("components/governance/UserAppealDetails.tsx")}`;
+const workerAppealDetails = `${read("app/(worker)/worker/appeals/[id]/page.tsx")}\n${read("components/governance/UserAppealDetails.tsx")}`;
 const misconductPage = read("app/(admin)/admin/misconduct/page.tsx");
-const misconductDetailsPage = read("app/(admin)/admin/misconduct/[id]/page.tsx");
+const misconductDetailsPage = `${read("app/(admin)/admin/misconduct/[id]/page.tsx")}\n${read("components/admin/governance/AdminMisconductDetailClient.tsx")}`;
+const i18nAdminExtra = read("lib/i18n/admin-extra.ts");
+const i18nGovSupport = read("lib/i18n/disputes-governance-support.ts");
 const financialActions = read("lib/actions/dispute-financial-actions.ts");
 const supportActions = read("lib/actions/support.ts");
 const superAdminActions = read("lib/actions/super-admin.ts");
@@ -53,21 +55,55 @@ check("audit migration adds structured audit columns and indexes", migration.inc
 check("governance audit writer sanitizes sensitive data", governance.includes("SENSITIVE_KEY") && governance.includes("sanitizeAuditValue") && governance.includes("writeGovernanceAudit"));
 check("audit UI is super-admin read-only with search/filter", auditPage.includes("getAuditLogEntries") && auditPage.includes("highRiskOnly") && auditPage.includes("module") && auditPage.includes("targetType") && !auditPage.includes("deleteAudit") && !auditPage.includes("updateAudit"));
 check("application does not expose audit deletion", !/DELETE\s+FROM\s+audit_logs/i.test(governance + auditPage + reportsPage + appealsPage + appealDetailsPage + misconductPage + misconductDetailsPage));
-check("user deletion no longer rewrites audit history", superAdminActions.includes("audit_history") && !superAdminActions.includes("UPDATE audit_logs SET user_id = NULL"));
+check(
+  "user deletion no longer rewrites audit history",
+  superAdminActions.includes("blockerRows") &&
+    superAdminActions.includes("admin_user_deleted") &&
+    !superAdminActions.includes("DELETE FROM audit_logs") &&
+    !superAdminActions.includes("UPDATE audit_logs SET user_id = NULL"),
+);
 
-check("reports route uses global governance report permission", reportsPage.includes('requireAdminPermission("reports.read")') && governance.includes("getGovernanceReport") && governance.includes('admin.role !== "super_admin"'));
-check("reports are aggregate and date-filtered", governance.includes("periodRange") && governance.includes("Invalid custom date range") && reportsPage.includes("Read-only System Reports") && reportsPage.includes("Neutral Admin Operation Metrics"));
+check("reports route uses global governance report permission", reportsPage.includes('authorizeAdminPermissionPage("reports.read")') && governance.includes("getGovernanceReport") && governance.includes('admin.role !== "super_admin"'));
+check(
+  "reports are aggregate and date-filtered",
+  governance.includes("periodRange") &&
+    governance.includes("Invalid custom date range") &&
+    reportsPage.includes("adminExtra.govReports.neutralMetrics") &&
+    i18nAdminExtra.includes("Neutral Admin Operation Metrics"),
+);
 check("reports avoid raw payload columns", !/chapa_response|provider_action_response|document_file|file_url|password_hash|raw_/i.test(reportsPage));
 
 check("appeal tables and append-only events exist", schema.includes("appeals") && schema.includes("appealEvents") && migration.includes("CREATE TABLE IF NOT EXISTS appeals") && migration.includes("CREATE TABLE IF NOT EXISTS appeal_events"));
-check("participants can create and view appeal history", governance.includes("createAppeal") && governance.includes("getUserAppeals") && governance.includes("getUserAppealDetails") && clientAppeals.includes("UserAppealsList") && workerAppeals.includes("UserAppealsList") && clientAppealDetails.includes("Appeal History") && workerAppealDetails.includes("Appeal History"));
+check(
+  "participants can create and view appeal history",
+  governance.includes("createAppeal") &&
+    governance.includes("getUserAppeals") &&
+    governance.includes("getUserAppealDetails") &&
+    clientAppeals.includes("UserAppealsList") &&
+    workerAppeals.includes("UserAppealsList") &&
+    clientAppealDetails.includes("appeals.details.auditTimeline") &&
+    workerAppealDetails.includes("appeals.details.auditTimeline") &&
+    i18nGovSupport.includes("Procedural Audit Timeline"),
+);
 check("appeals validate ownership, duplicate, expiry, and target IDs", governance.includes("Only affected clients or workers may appeal") && governance.includes("Appealable dispute decision not found") && governance.includes("active appeal already exists") && governance.includes("appeal window has expired") && governance.includes("Invalid original decision identifier"));
 check("appeal review separates original admin and super admin", governance.includes("Original decision administrator cannot review this appeal") && governance.includes("Only super admin may resolve appeals") && appealDetailsPage.includes("reviewAppeal"));
-check("appeals record events rather than direct unrelated mutations", governance.includes("recordAppealEvent") && governance.includes("correctiveEventOnly") && appealDetailsPage.includes("does not directly mutate unrelated payment/provider records"));
+check(
+  "appeals record events rather than direct unrelated mutations",
+  governance.includes("recordAppealEvent") &&
+    governance.includes("correctiveEventOnly") &&
+    governance.includes("noDirectPaymentMutation") &&
+    !appealDetailsPage.includes("UPDATE payments") &&
+    appealDetailsPage.includes("adminExtra.appealRev.timeline"),
+);
 
 check("misconduct review tables and events exist", schema.includes("adminMisconductReviews") && schema.includes("adminMisconductEvents") && migration.includes("CREATE TABLE IF NOT EXISTS admin_misconduct_reviews") && migration.includes("CREATE TABLE IF NOT EXISTS admin_misconduct_events"));
 check("misconduct reviews are super-admin only and self-protected", governance.includes("Only super admin may open misconduct reviews") && governance.includes("Super admin cannot open a self-review") && governance.includes("assertCanModifyAdminAccount"));
-check("misconduct references immutable audit IDs", governance.includes("referenced_audit_ids") && governance.includes("Referenced audit IDs must be valid immutable audit identifiers") && misconductDetailsPage.includes("Append-only History"));
+check(
+  "misconduct references immutable audit IDs",
+  governance.includes("referenced_audit_ids") &&
+    governance.includes("Referenced audit IDs must be valid immutable audit identifiers") &&
+    misconductDetailsPage.includes("adminExtra.appealRev.auditLedger"),
+);
 check("misconduct outcomes use secured employee status actions", governance.includes('requireAdminPermission("admin_accounts.suspend")') && governance.includes("session_version = session_version + 1") && governance.includes("admin_role <> 'super_admin'"));
 
 check("ethical controls keep super admin out of routine operations", operationalPermissions.every((permission) => !superAdminBlock.includes(`"${permission}"`)));

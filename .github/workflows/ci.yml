@@ -20,6 +20,12 @@ jobs:
       - run: npm run check:auth
       - run: npm run check:workflow
       - run: npm run check:payment
+      - run: npm run check:admin-authorization
+      - run: npm run check:identity-lifecycle
+      - run: npm run check:fin
+      - run: npm run check:dispute-workflow
+      - run: npm run check:support-workflow
+      - run: npm run check:governance-controls
       - run: npm run build
         env:
           # Build-time placeholders only. Real secrets belong in the

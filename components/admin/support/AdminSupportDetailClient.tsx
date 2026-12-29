@@ -302,6 +302,9 @@ export function AdminSupportDetailClient({
                 >
                   {t("common.submit")}
                 </button>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {t("adminExtra.supportDet.privacyNotice")}
+                </p>
               </form>
             )}
           </div>

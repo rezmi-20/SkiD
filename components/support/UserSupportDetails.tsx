@@ -259,7 +259,7 @@ export default function UserSupportDetails({
             {attachments.map((item: any) => (
               <a
                 key={item.id}
-                href={item.url}
+                href={isDemoMode && item.url ? item.url : `/api/support/${ticket.id}/attachments/${item.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-1.5 text-caption-1-semibold text-accent-600 hover:border-accent-500 transition"
@@ -357,22 +357,25 @@ export default function UserSupportDetails({
 
         {/* Reply Input Form */}
         {canReply && (
-          <form onSubmit={handleReply} className="flex items-center gap-2 pt-2 border-t border-separator-border">
-            <input
-              type="text"
-              value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              placeholder={t("support.details.replyPlaceholder")}
-              className="flex-1 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
-            />
-            <button
-              type="submit"
-              disabled={isPending || !replyText.trim()}
-              className="size-12 rounded-2xl bg-accent-600 text-white flex items-center justify-center shrink-0 hover:bg-accent-700 disabled:opacity-40 transition active:scale-95"
-            >
-              <RiSendPlane2Fill className="size-5" />
-            </button>
-          </form>
+          <div className="space-y-2 pt-2 border-t border-separator-border">
+            <form onSubmit={handleReply} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder={t("support.details.replyPlaceholder")}
+                className="flex-1 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                disabled={isPending || !replyText.trim()}
+                className="size-12 rounded-2xl bg-accent-600 text-white flex items-center justify-center shrink-0 hover:bg-accent-700 disabled:opacity-40 transition active:scale-95"
+              >
+                <RiSendPlane2Fill className="size-5" />
+              </button>
+            </form>
+            <p className="text-[11px] text-text-tertiary px-1">{t("support.privacyWarning")}</p>
+          </div>
         )}
       </div>
     </div>

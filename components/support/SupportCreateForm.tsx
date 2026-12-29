@@ -248,6 +248,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
             placeholder={t("support.form.descriptionPlaceholder")}
             className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default p-4 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors leading-relaxed"
           />
+          <p className="text-[11px] text-text-tertiary">{t("support.privacyWarning")}</p>
         </div>
 
         {/* Link to Related Record */}

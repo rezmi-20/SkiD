@@ -26,6 +26,7 @@ const contractDetails = read("components/ContractDetails.tsx");
 const courtCopy = read("app/api/admin/contracts/[id]/court-copy/route.ts");
 const workerVerification = read("components/WorkerVerificationContent.tsx");
 const finReveal = read("components/admin/VerificationFinReveal.tsx");
+const i18nAdminExtra = read("lib/i18n/admin-extra.ts");
 const verificationOps = read("lib/verification-operations.ts");
 const packageJson = JSON.parse(read("package.json"));
 
@@ -45,7 +46,15 @@ pass("Contract page displays masked FIN only", contractDetails.includes("client_
 pass("Ordinary contract PDF masks FIN", contractDocuments.includes("maskFinLast4(contract.client_fin_last4)") && contractDocuments.includes("maskFinLast4(contract.worker_fin_last4)"));
 pass("Contract activation stores immutable identity snapshot", contractDocuments.includes("identityVerificationSnapshot") && contractDocuments.includes("finalized_snapshot"));
 pass("Admin verification UI uses masked FIN", workerVerification.includes("masked_fin") && !workerVerification.includes("fayda_fan_number"));
-pass("Controlled verification FIN reveal is temporary and audited", finReveal.includes("Reveal FIN for verification") && finReveal.includes("setTimeout") && verificationOps.includes("verification_fin_revealed") && verificationOps.includes('"content_verification_admin"'));
+pass(
+  "Controlled verification FIN reveal is temporary and audited",
+  finReveal.includes("adminExtra.fin.reveal") &&
+    i18nAdminExtra.includes("Reveal") &&
+    finReveal.includes("/reveal-fin") &&
+    finReveal.includes("setTimeout") &&
+    verificationOps.includes("verification_fin_revealed") &&
+    verificationOps.includes('"content_verification_admin"'),
+);
 pass("Controlled reveal does not persist or log FIN", !finReveal.includes("localStorage") && !finReveal.includes("sessionStorage") && !finReveal.includes("console."));
 pass("Court copy route requires legal export allowlist", courtCopy.includes("LEGAL_DOCUMENT_EXPORT_ADMIN_IDS"));
 pass("Court copy route is disabled by default", courtCopy.includes("COURT_COPY_EXPORT_ENABLED") && courtCopy.includes("Court copy export is temporarily disabled."));
