@@ -5,6 +5,7 @@ import { getAdminDisputeDetails } from "@/lib/actions/disputes";
 import { getDisputeFinancialCase } from "@/lib/actions/dispute-financial-actions";
 import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
 import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
+import AiAssistPanel from "@/components/ai/AiAssistPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,11 @@ export default async function AdminDisputeCasePage({
         isDisputePaymentAdmin={isDisputePaymentAdmin}
         isTerminal={isTerminal}
         actionError={actionError}
+      />
+
+      <AiAssistPanel
+        mode="admin"
+        initialText={[`Status: ${dispute.status ?? "unknown"}`, dispute.reason ? `Reason: ${dispute.reason}` : "", dispute.description ? `Description: ${dispute.description}` : "", `Evidence items: ${evidence?.length ?? 0}`, `Responses: ${responses?.length ?? 0}`].filter(Boolean).join(". ").slice(0, 2000)}
       />
 
       {/* 2. Unified Case Tabs Component */}

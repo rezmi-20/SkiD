@@ -33,6 +33,8 @@ import {
 } from "@remixicon/react";
 import { playNotificationSound } from "@/lib/sound";
 import { filterContactInfo } from "@/lib/filterContactInfo";
+import { detectChatSafety } from "@/lib/chat-safety";
+import AiAssistPanel from "@/components/ai/AiAssistPanel";
 import { shareJobMeetingLocation, revokeJobMeetingLocation } from "@/lib/actions/jobs";
 
 interface Conversation {
@@ -189,6 +191,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [safetyWarnedFor, setSafetyWarnedFor] = useState<string | null>(null);
+  const [showTranslate, setShowTranslate] = useState(false);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -590,6 +594,12 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       const check = filterContactInfo(pendingBody);
       if (check.blocked) {
         setError(check.reason || t("chat.errProhibitedLinks"));
+        return;
+      }
+      const safetyFlags = detectChatSafety(pendingBody);
+      if (safetyFlags.length > 0 && safetyWarnedFor !== pendingBody) {
+        setSafetyWarnedFor(pendingBody);
+        setError(`${safetyFlags[0].message} Press send again if you still want to send it.`);
         return;
       }
     }
@@ -1700,6 +1710,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     </div>
                   </div>
                 ) : (
+                  <>
+                  {showTranslate ? <div className="mb-3"><AiAssistPanel mode="chat" /></div> : null}
                   <div className="flex items-center gap-2 sm:gap-3">
                     {/* + Attachment Button (Toggles Slide-out Menu) */}
                     <button
@@ -1713,6 +1725,16 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       title={t("chat.attachTitle")}
                     >
                       <RiAddLine className="w-5 h-5 transition-transform" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowTranslate((prev) => !prev)}
+                      className="w-11 h-11 rounded-full border border-border-button-default bg-background-primary-default text-text-primary flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer"
+                      title="Translate a message"
+                      aria-label="Translate a message"
+                    >
+                      <RiSparklingFill className="w-5 h-5" />
                     </button>
 
                     {/* Wide Rounded Pill Input Field */}
@@ -1753,6 +1775,7 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                       </button>
                     )}
                   </div>
+                  </>
                 )}
               </div>
             </div>
