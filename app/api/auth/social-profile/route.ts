@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { sanitizeText } from "@/lib/sanitize";
 import { getWorkerAccessRoute } from "@/lib/worker-routing";
+import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
 
 export const dynamic = "force-dynamic";
 
@@ -61,10 +62,27 @@ export async function GET() {
   return NextResponse.json({
     completed: Boolean(route),
     route,
+    id: session.user.id,
     email: session.user.email ?? "",
     name: session.user.name ?? "",
     avatarUrl: typeof (session.user as any).image === "string" ? (session.user as any).image : "",
+    emailVerified: Boolean(session.user.emailVerified),
   });
+}
+
+export async function DELETE() {
+  const session = await auth();
+  if (!session?.user?.id || !session.user.email) {
+    return NextResponse.json({ cleared: false });
+  }
+
+  const cleared = await purgeIncompleteNeonAuthUser({
+    userId: session.user.id,
+    email: session.user.email,
+    allowSocialOnlyWithoutAppUser: true,
+  }).catch(() => false);
+
+  return NextResponse.json({ cleared });
 }
 
 export async function POST(req: NextRequest) {

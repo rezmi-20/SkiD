@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
 import { sql } from "@/lib/db";
+import { getUserNeedsOnboarding } from "@/lib/onboarding";
 import { getWorkerAccessRoute } from "@/lib/worker-routing";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { redirect } from "next/navigation";
@@ -8,8 +9,18 @@ import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
-export default async function AuthCallbackPage() {
+export default async function AuthCallbackPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ intent?: string }>;
+}) {
   try {
+    const resolvedSearchParams = searchParams ? await searchParams : {};
+    const intent =
+      resolvedSearchParams?.intent === "client" || resolvedSearchParams?.intent === "worker"
+        ? resolvedSearchParams.intent
+        : null;
+
     const cookieStore = await cookies();
     const hasAuthCookies = cookieStore.getAll().some((cookie) => cookie.name.includes("neon-auth"));
     const session = await auth();
@@ -53,18 +64,39 @@ export default async function AuthCallbackPage() {
       `;
 
       const worker = workerRows[0];
+      const targetRoute = getWorkerAccessRoute({
+        role,
+        isSuspended: worker?.is_suspended ?? false,
+        isVerified: Boolean(worker?.is_verified && worker?.identity_complete),
+        verificationStatus:
+          worker?.identity_complete === false && worker?.verification_status === "approved"
+            ? "incomplete"
+            : worker?.verification_status ?? null,
+        identityComplete: worker?.identity_complete ?? null,
+      });
+      const needsOnboarding = await getUserNeedsOnboarding(session.user.id);
       redirect(
-        getWorkerAccessRoute({
-          role,
-          isSuspended: worker?.is_suspended ?? false,
-          isVerified: Boolean(worker?.is_verified && worker?.identity_complete),
-          verificationStatus: worker?.identity_complete === false && worker?.verification_status === "approved" ? "incomplete" : worker?.verification_status ?? null,
-          identityComplete: worker?.identity_complete ?? null,
-        })
+        needsOnboarding
+          ? `${targetRoute}${targetRoute.includes("?") ? "&" : "?"}onboarding=1`
+          : targetRoute
       );
     }
+
     if (role === "client") {
-      redirect("/client/search");
+      const needsOnboarding = await getUserNeedsOnboarding(session.user.id);
+      redirect(needsOnboarding ? "/client/search?onboarding=1" : "/client/search");
+    }
+
+    // Any existing non-public role (or unknown non-default role) must never enter public registration
+    if (role && role !== "user") {
+      redirect("/login?logout=1");
+    }
+
+    if (intent === "client") {
+      redirect("/register/client?provider=google");
+    }
+    if (intent === "worker") {
+      redirect("/register/worker?provider=google");
     }
 
     redirect("/complete-profile");

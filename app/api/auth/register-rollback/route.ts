@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
+import { purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
 
 const rollbackSchema = z.object({
   email: z.string().trim().email(),
@@ -49,12 +49,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const purged = await purgeIncompleteNeonAuthUser({
+    const purgedFull = await purgeUnverifiedSignupByEmailOrPhone({
+      userId: parsed.data.neonUserId,
+      email: normalizedEmail,
+    });
+    const purgedAuth = await purgeIncompleteNeonAuthUser({
       userId: parsed.data.neonUserId,
       email: normalizedEmail,
     });
 
-    return NextResponse.json({ purged });
+    return NextResponse.json({ purged: purgedFull || purgedAuth });
   } catch (error) {
     console.error("[REGISTER_ROLLBACK_ERROR]", error instanceof Error ? error.message : "UnknownError");
     return NextResponse.json({ error: "Rollback failed" }, { status: 500 });

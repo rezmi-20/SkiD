@@ -6,9 +6,16 @@ import { useLanguage } from "@/context/LanguageContext";
 interface StepIdentityProps {
   formData: any;
   setFormData: (data: any) => void;
+  isGoogleSignup?: boolean;
+  onSwitchGoogleAccount?: () => void;
 }
 
-export default function StepIdentity({ formData, setFormData }: StepIdentityProps) {
+export default function StepIdentity({
+  formData,
+  setFormData,
+  isGoogleSignup = false,
+  onSwitchGoogleAccount,
+}: StepIdentityProps) {
   const { t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -29,13 +36,38 @@ export default function StepIdentity({ formData, setFormData }: StepIdentityProp
 
       {/* Email */}
       <div className="space-y-1.5">
-        <label className="text-[13px] font-medium text-zinc-300 ml-1">{t("register.fields.email")}</label>
+        <div className="flex items-center justify-between ml-1">
+          <label className="text-[13px] font-medium text-zinc-300">{t("register.fields.email")}</label>
+          {isGoogleSignup && (
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-green-400/30 bg-green-400/10 px-2 py-0.5 text-[10px] font-bold text-green-400">
+                ✓ Google Verified
+              </span>
+              {onSwitchGoogleAccount && (
+                <button
+                  type="button"
+                  onClick={onSwitchGoogleAccount}
+                  className="text-[11px] font-semibold text-zinc-400 hover:text-white underline underline-offset-2 cursor-pointer"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         <input
           type="email"
           required
+          readOnly={isGoogleSignup}
           value={formData.email}
-          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          className="w-full h-12 px-4 bg-zinc-900/80 border border-zinc-800 rounded-xl focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none transition-all placeholder:text-zinc-500 font-medium text-sm text-white shadow-inner"
+          onChange={(e) => {
+            if (!isGoogleSignup) setFormData({ ...formData, email: e.target.value });
+          }}
+          className={`w-full h-12 px-4 border rounded-xl outline-none transition-all placeholder:text-zinc-500 font-medium text-sm shadow-inner ${
+            isGoogleSignup
+              ? "bg-zinc-900/50 border-green-400/30 text-zinc-300 cursor-not-allowed"
+              : "bg-zinc-900/80 border-zinc-800 focus:border-green-400 focus:ring-1 focus:ring-green-400 text-white"
+          }`}
           placeholder={t("register.fields.email.placeholder")}
         />
       </div>
@@ -105,15 +137,22 @@ export default function StepIdentity({ formData, setFormData }: StepIdentityProp
 
       {/* Password with Eye Toggle */}
       <div className="space-y-1.5">
-        <label className="text-[13px] font-medium text-zinc-300 ml-1">{t("register.fields.password")}</label>
+        <label className="text-[13px] font-medium text-zinc-300 ml-1">
+          {t("register.fields.password")}
+          {isGoogleSignup && (
+            <span className="ml-1.5 text-[11px] font-normal text-zinc-400">
+              (Optional — add one to also sign in with email &amp; password)
+            </span>
+          )}
+        </label>
         <div className="relative">
           <input
             type={showPassword ? "text" : "password"}
-            required
+            required={!isGoogleSignup}
             value={formData.password}
             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
             className="w-full h-12 pl-4 pr-12 bg-zinc-900/80 border border-zinc-800 rounded-xl focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none transition-all placeholder:text-zinc-500 font-medium text-sm text-white shadow-inner"
-            placeholder={t("register.fields.password.placeholder")}
+            placeholder={isGoogleSignup ? "Leave blank to sign in with Google, or set a password" : t("register.fields.password.placeholder")}
           />
           <button
             type="button"

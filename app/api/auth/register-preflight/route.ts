@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
 import { validateFin } from "@/lib/fin-protection";
@@ -17,18 +18,21 @@ const humanVerificationSchema = z.object({
   honeypot: z.string().optional(),
 });
 
+const strongPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters.")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter.")
+  .regex(/[a-z]/, "Password must contain at least one lowercase letter.")
+  .regex(/[0-9]/, "Password must contain at least one number.")
+  .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character.");
+
 const preflightSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
   phone: z.string().trim().min(9),
   role: z.enum(["client", "worker"]),
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters."),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters.")
-    .regex(/[A-Z]/, "Password must contain at least one uppercase letter.")
-    .regex(/[a-z]/, "Password must contain at least one lowercase letter.")
-    .regex(/[0-9]/, "Password must contain at least one number.")
-    .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character."),
+  password: z.string().optional().default(""),
+  isSocialRegistration: z.boolean().optional(),
   wantsVerification: z.boolean().optional(),
   faydaFinNumber: z.string().optional(),
   humanVerification: humanVerificationSchema.optional(),
@@ -71,6 +75,39 @@ export async function POST(req: NextRequest) {
     }
 
     const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    const isSocialRegistration = Boolean(parsed.data.isSocialRegistration);
+    if (isSocialRegistration) {
+      const session = await auth();
+      if (
+        !session?.user?.id ||
+        !session.user.email ||
+        !session.user.emailVerified ||
+        session.user.email.trim().toLowerCase() !== normalizedEmail
+      ) {
+        return NextResponse.json(
+          { error: "Your Google session expired. Please sign in with Google again." },
+          { status: 401 },
+        );
+      }
+      if (parsed.data.password && parsed.data.password.length > 0) {
+        const pwCheck = strongPasswordSchema.safeParse(parsed.data.password);
+        if (!pwCheck.success) {
+          return NextResponse.json(
+            { error: pwCheck.error.issues[0]?.message || "Password does not meet complexity requirements." },
+            { status: 400 },
+          );
+        }
+      }
+    } else {
+      const pwCheck = strongPasswordSchema.safeParse(parsed.data.password);
+      if (!pwCheck.success) {
+        return NextResponse.json(
+          { error: pwCheck.error.issues[0]?.message || "Password does not meet complexity requirements." },
+          { status: 400 },
+        );
+      }
+    }
+
     const digits = parsed.data.phone.replace(/\D/g, "");
     const normalizedPhone = digits.length === 10 && digits.startsWith("0") ? digits.slice(1) : digits;
     if (!/^\d{9}$/.test(normalizedPhone)) {
@@ -118,6 +155,13 @@ export async function POST(req: NextRequest) {
         { error: "An account already exists with this phone number." },
         { status: 409 },
       );
+    }
+
+    if (isSocialRegistration) {
+      return NextResponse.json({
+        ok: true,
+        isSocialRegistration: true,
+      });
     }
 
     // If an earlier aborted signup left an unverified Neon Auth row — or an

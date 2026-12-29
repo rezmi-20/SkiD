@@ -11,6 +11,7 @@ import { protectFaydaDocument, protectFin, revealFaydaDocument, validateFin } fr
 import { getClientIdentityColumns, validateClientIdentityDocument } from "@/lib/client-verification";
 import { recordVerificationSubmission } from "@/lib/verification-operations";
 import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
+import { hashCredentialPassword } from "@/lib/auth/credential-password";
 import { markUserOnboardingPending } from "@/lib/onboarding";
 
 const passwordSchema = z
@@ -23,7 +24,7 @@ const passwordSchema = z
 
 const registerSchema = z.object({
   email: z.string().email().nullable().or(z.literal("")).optional(),
-  password: passwordSchema,
+  password: z.string().optional(),
   role: z.enum(["client", "worker"]),
   fullName: z.string().min(2),
   phone: z.string().min(9).regex(/^\+?[0-9\-() ]{9,16}$/, 'Invalid phone number format'),
@@ -159,6 +160,21 @@ export async function POST(req: NextRequest) {
     };
 
     const session = await auth();
+    const isVerifiedSocialSession = Boolean(
+      session?.user?.id &&
+      session.user.id === neonUserId &&
+      session.user.emailVerified
+    );
+    const rawPassword = typeof parsed.data.password === "string" ? parsed.data.password : "";
+    let verifiedNewPassword: string | null = null;
+    if (!isVerifiedSocialSession || rawPassword.length > 0) {
+      const pwResult = passwordSchema.safeParse(rawPassword);
+      if (!pwResult.success) {
+        return failJson({ error: pwResult.error.issues[0]?.message || "Password does not meet requirements." }, 400);
+      }
+      verifiedNewPassword = pwResult.data;
+    }
+
     if (session?.user?.id && session.user.id === neonUserId) {
       if (!session.user.email || !email) {
         return NextResponse.json({ error: "A login email is required to finish registration." }, { status: 400 });
@@ -166,7 +182,10 @@ export async function POST(req: NextRequest) {
       if (session.user.email.trim().toLowerCase() !== normalizedEmail) {
         return NextResponse.json({ error: "The registration email does not match the signed-in account." }, { status: 403 });
       }
-      if (session.user.role && session.user.role !== role) {
+      if (
+        (session.user.role === "client" || session.user.role === "worker" || session.user.role === "admin") &&
+        session.user.role !== role
+      ) {
         return NextResponse.json({ error: "The selected role does not match this account." }, { status: 409 });
       }
       normalizedEmail = session.user.email.trim().toLowerCase();
@@ -305,6 +324,10 @@ export async function POST(req: NextRequest) {
     }
 
     stage = "validate_registration_uploads";
+    const sessionAvatarUrl =
+      isVerifiedSocialSession && typeof (session?.user as any)?.image === "string"
+        ? String((session?.user as any).image).trim()
+        : "";
     let profilePhotoDataUrl: string | null = null;
     const certificateDataUrls: Array<{ name: string; mimeType: string; dataUrl: string; size: number }> = [];
     if (role === "worker") {
@@ -324,12 +347,24 @@ export async function POST(req: NextRequest) {
       if (!validateFin(parsed.data.faydaFinNumber)) {
         return failJson({ error: "Worker registration requires a 12-digit Fayda FIN." }, 400);
       }
-      if (!profilePhoto || profilePhoto.size === 0 || profilePhoto.size > MAX_PROFILE_PHOTO_SIZE) {
+      if (profilePhoto && profilePhoto.size > 0) {
+        if (profilePhoto.size > MAX_PROFILE_PHOTO_SIZE) {
+          return failJson({ error: "A valid profile photo under 250 KB is required." }, 400);
+        }
+        const detectedPhotoType = detectFileType(Buffer.from(await profilePhoto.arrayBuffer()));
+        if (!detectedPhotoType || !PROFILE_PHOTO_MIME_TYPES.has(detectedPhotoType)) {
+          return failJson({ error: "Profile photo must be a valid JPG, PNG, or WEBP image." }, 400);
+        }
+        profilePhotoDataUrl = `data:${detectedPhotoType};base64,${Buffer.from(await profilePhoto.arrayBuffer()).toString("base64")}`;
+      } else if (
+        isVerifiedSocialSession &&
+        parsed.data.avatarDataUrl &&
+        /^https:\/\//i.test(parsed.data.avatarDataUrl) &&
+        parsed.data.avatarDataUrl === sessionAvatarUrl
+      ) {
+        profilePhotoDataUrl = sessionAvatarUrl;
+      } else {
         return failJson({ error: "A valid profile photo under 250 KB is required." }, 400);
-      }
-      const detectedPhotoType = detectFileType(Buffer.from(await profilePhoto.arrayBuffer()));
-      if (!detectedPhotoType || !PROFILE_PHOTO_MIME_TYPES.has(detectedPhotoType)) {
-        return failJson({ error: "Profile photo must be a valid JPG, PNG, or WEBP image." }, 400);
       }
       if (certificateFiles.length > MAX_CERTIFICATES) {
         return failJson({ error: "Upload up to 5 learning certificates." }, 400);
@@ -354,7 +389,6 @@ export async function POST(req: NextRequest) {
       if (certificatesSize > MAX_CERTIFICATES_TOTAL) {
         return failJson({ error: "All certificates together must be no larger than 2 MB." }, 400);
       }
-      profilePhotoDataUrl = `data:${detectedPhotoType};base64,${Buffer.from(await profilePhoto.arrayBuffer()).toString("base64")}`;
     }
 
     const sanitizedFullName = sanitizeText(fullName);
@@ -367,8 +401,13 @@ export async function POST(req: NextRequest) {
 
     if (role === "client") {
       const avatarDataUrl = parsed.data.avatarDataUrl || "";
+      const isGoogleAvatar = Boolean(
+        isVerifiedSocialSession &&
+        /^https:\/\//i.test(avatarDataUrl) &&
+        avatarDataUrl === sessionAvatarUrl
+      );
       const avatarMatch = avatarDataUrl.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/);
-      if (!avatarMatch || avatarMatch[2].length > 341_336) {
+      if (!isGoogleAvatar && (!avatarMatch || avatarMatch[2].length > 341_336)) {
         return failJson({ error: "A JPG, PNG, or WEBP profile photo under 250 KB is required." }, 400);
       }
       const { faydaFinNumber, faydaDocDataUrl } = parsed.data;
@@ -436,6 +475,29 @@ export async function POST(req: NextRequest) {
       `;
       if (existingPhoneRows.length > 0) {
         return failJson({ error: "An account already exists with this phone number." }, 409);
+      }
+    }
+
+    const storedPasswordHashMarker =
+      isVerifiedSocialSession && !verifiedNewPassword
+        ? "managed_by_neon_auth_google"
+        : "managed_by_neon_auth";
+
+    let optionalCredentialInsertQueries: any[] = [];
+    if (isVerifiedSocialSession && verifiedNewPassword) {
+      const existingCred = await sql`
+        SELECT id FROM neon_auth.account
+        WHERE "userId" = ${userId} AND "providerId" = 'credential'
+        LIMIT 1
+      `;
+      if (existingCred.length === 0) {
+        const hashedPassword = hashCredentialPassword(verifiedNewPassword);
+        optionalCredentialInsertQueries = [
+          sql`
+            INSERT INTO neon_auth.account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+            VALUES (${randomUUID()}, ${userId}, 'credential', ${userId}, ${hashedPassword}, NOW(), NOW())
+          `,
+        ];
       }
     }
 
@@ -511,10 +573,11 @@ export async function POST(req: NextRequest) {
           ? [
               sql`
                 INSERT INTO users (id, email, password_hash, role, phone)
-                VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
+                VALUES (${effectiveUserId}, ${normalizedEmail}, ${storedPasswordHashMarker}, ${role}, ${normalizedPhone})
               `,
             ]
           : []),
+        ...optionalCredentialInsertQueries,
         existingIdentity
           ? sql`
               UPDATE worker_profiles
@@ -669,10 +732,11 @@ export async function POST(req: NextRequest) {
           ? [
               sql`
                 INSERT INTO users (id, email, password_hash, role, phone)
-                VALUES (${effectiveUserId}, ${normalizedEmail}, 'managed_by_neon_auth', ${role}, ${normalizedPhone})
+                VALUES (${effectiveUserId}, ${normalizedEmail}, ${storedPasswordHashMarker}, ${role}, ${normalizedPhone})
               `,
             ]
           : []),
+        ...optionalCredentialInsertQueries,
         clientInsertQuery,
       ]);
       if (shouldCreateUserRow) {

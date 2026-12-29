@@ -120,22 +120,31 @@ export async function hardDeleteUserAcrossAuthAndApp({
  * immutable verification events or platform business records.
  */
 export async function purgeUnverifiedSignupByEmailOrPhone({
+  userId,
   email,
   phone,
 }: {
+  userId?: string | null;
   email?: string | null;
   phone?: string | null;
 }) {
+  const cleanUserId =
+    typeof userId === "string" &&
+    userId !== "00000000-0000-4000-8000-000000000000" &&
+    /^[0-9a-f-]{36}$/i.test(userId)
+      ? userId
+      : "";
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
   const normalizedPhone = typeof phone === "string" ? phone.replace(/\D/g, "").replace(/^0(?=\d{9}$)/, "") : "";
-  if (!normalizedEmail && !normalizedPhone) return false;
+  if (!cleanUserId && !normalizedEmail && !normalizedPhone) return false;
 
   const candidates = await sql`
     SELECT u.id, u.email, nu."emailVerified" AS email_verified
     FROM users u
     JOIN neon_auth.user nu ON nu.id = u.id
     WHERE (
-      (${normalizedEmail || null}::text IS NOT NULL AND lower(u.email) = ${normalizedEmail || null})
+      (${cleanUserId || null}::uuid IS NOT NULL AND u.id = ${cleanUserId || null}::uuid)
+      OR (${normalizedEmail || null}::text IS NOT NULL AND lower(u.email) = ${normalizedEmail || null})
       OR (${normalizedPhone || null}::text IS NOT NULL AND (u.phone = ${normalizedPhone || null} OR u.phone = ${normalizedPhone ? `0${normalizedPhone}` : null}))
     )
       AND nu."emailVerified" = false

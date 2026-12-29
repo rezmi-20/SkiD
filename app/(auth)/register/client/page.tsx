@@ -28,6 +28,8 @@ export default function ClientRegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [authAccount, setAuthAccount] = useState<{ id: string; email: string; emailVerified: boolean } | null>(null);
+  const [googleSession, setGoogleSession] = useState<{ id: string; email: string; name: string; avatarUrl: string } | null>(null);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
@@ -36,7 +38,69 @@ export default function ClientRegisterPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("provider") !== "google") return;
+
+    fetch("/api/auth/social-profile", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (data.completed && data.route) {
+          router.replace(data.route);
+          return;
+        }
+        if (data.id && data.email && data.emailVerified) {
+          setGoogleSession({
+            id: String(data.id),
+            email: String(data.email),
+            name: String(data.name || ""),
+            avatarUrl: typeof data.avatarUrl === "string" ? data.avatarUrl : "",
+          });
+          setFormData((prev) => ({
+            ...prev,
+            email: String(data.email),
+            fullName: prev.fullName || String(data.name || ""),
+          }));
+          if (typeof data.avatarUrl === "string" && /^https:\/\//i.test(data.avatarUrl)) {
+            setAvatarDataUrl((prev) => prev || data.avatarUrl);
+            setAvatarFileName((prev) => prev || "Google profile photo");
+          }
+        }
+      })
+      .catch(() => undefined);
+  }, [router]);
+
+  const handleGoogleContinue = async () => {
+    setIsGoogleLoading(true);
+    setError("");
+    try {
+      const { authClient } = await import("@/lib/auth/client");
+      const { error: signInError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/auth/callback?intent=client`,
+        errorCallbackURL: `${window.location.origin}/register/client?error=google`,
+      });
+      if (signInError) {
+        setError(signInError.message || "Google sign-in failed.");
+        setIsGoogleLoading(false);
+      }
+    } catch (err) {
+      setError(explainRegistrationException(err));
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const handleSwitchGoogleAccount = async () => {
+    await fetch("/api/auth/social-profile", { method: "DELETE", credentials: "include" }).catch(() => undefined);
+    const { authClient } = await import("@/lib/auth/client");
+    await authClient.signOut().catch(() => undefined);
+    await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" }).catch(() => undefined);
+    setGoogleSession(null);
+    setFormData((prev) => ({ ...prev, email: "", fullName: "" }));
+    setAvatarDataUrl("");
+    setAvatarFileName("");
+    router.replace("/register/client?logout=1");
+  };
 
   useEffect(() => {
     if (error && typeof window !== "undefined") {
@@ -136,16 +200,22 @@ export default function ClientRegisterPage() {
       return;
     }
 
+    const isSocialRegistration = Boolean(
+      googleSession &&
+      googleSession.email.trim().toLowerCase() === formData.email.trim().toLowerCase()
+    );
     const password = formData.password;
-    const hasUppercase = /[A-Z]/.test(password);
-    const hasLowercase = /[a-z]/.test(password);
-    const hasDigit = /[0-9]/.test(password);
-    const hasSpecial = /[^A-Za-z0-9]/.test(password);
+    if (!isSocialRegistration || password.length > 0) {
+      const hasUppercase = /[A-Z]/.test(password);
+      const hasLowercase = /[a-z]/.test(password);
+      const hasDigit = /[0-9]/.test(password);
+      const hasSpecial = /[^A-Za-z0-9]/.test(password);
 
-    if (password.length < 8 || !hasUppercase || !hasLowercase || !hasDigit || !hasSpecial) {
-      setError(t("auth.register.client.errPassword"));
-      setIsLoading(false);
-      return;
+      if (password.length < 8 || !hasUppercase || !hasLowercase || !hasDigit || !hasSpecial) {
+        setError(t("auth.register.client.errPassword"));
+        setIsLoading(false);
+        return;
+      }
     }
 
     if (wantsVerification) {
@@ -194,6 +264,7 @@ export default function ClientRegisterPage() {
           email: cleanEmail,
           phone: normalizedPhone,
           password: formData.password,
+          isSocialRegistration,
           fullName: formData.fullName.trim(),
           role: "client",
           wantsVerification,
@@ -221,8 +292,12 @@ export default function ClientRegisterPage() {
       const matchingAccount = !preflightData.purgedIncompleteAccount && authAccount?.email === normalizedEmailKey
         ? authAccount
         : null;
-      resolvedUserId = matchingAccount?.id || "";
-      let resolvedEmailVerified = matchingAccount?.emailVerified || false;
+      resolvedUserId = isSocialRegistration
+        ? googleSession!.id
+        : matchingAccount?.id || "";
+      let resolvedEmailVerified = isSocialRegistration
+        ? true
+        : matchingAccount?.emailVerified || false;
       const { authClient } = await import("@/lib/auth/client");
 
       if (!resolvedUserId) {
@@ -337,10 +412,24 @@ export default function ClientRegisterPage() {
           .catch((otpErr: any) => ({ error: otpErr || { message: "send_failed" } }));
         if (otpResult?.error) {
           console.error("[CLIENT_REGISTRATION_OTP_SEND_ERROR]", otpResult.error);
+          setAuthAccount(null);
+          await fetch("/api/auth/register-rollback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: cleanEmail,
+              password: formData.password,
+              neonUserId: resolvedUserId || undefined,
+            }),
+          }).catch(() => undefined);
+          setError("We could not send your email verification code. No partial account was saved—please verify your email and try again.");
+          return;
         }
-        window.location.href = `/otp-verification?email=${encodeURIComponent(cleanEmail)}&registered=true${otpResult?.error ? "&sendFailed=1" : ""}`;
+        window.location.assign(`/otp-verification?email=${encodeURIComponent(cleanEmail)}&role=client&registered=true`);
+      } else if (isSocialRegistration) {
+        window.location.assign("/client/search?onboarding=1");
       } else {
-        window.location.href = "/login?registered=true";
+        window.location.assign("/login?registered=true");
       }
     } catch (err: any) {
       if (createdFreshAuthAccount) {
@@ -451,6 +540,30 @@ export default function ClientRegisterPage() {
             )}
           </AnimatePresence>
 
+          {!googleSession && (
+            <div className="w-full mb-5 space-y-3">
+              <button
+                type="button"
+                onClick={handleGoogleContinue}
+                disabled={isGoogleLoading}
+                className="w-full h-11 bg-zinc-900 border border-zinc-700/70 hover:border-zinc-500 text-white rounded-full font-semibold text-sm flex items-center justify-center gap-3 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                </svg>
+                {isGoogleLoading ? "Connecting Google..." : "Continue with Google"}
+              </button>
+              <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-zinc-600">
+                <div className="h-px flex-1 bg-zinc-800" />
+                <span>or</span>
+                <div className="h-px flex-1 bg-zinc-800" />
+              </div>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4 w-full">
             {/* Profile Photo */}
             <div className="space-y-1.5">
@@ -511,14 +624,37 @@ export default function ClientRegisterPage() {
 
             {/* Email Input */}
             <div className="space-y-1.5">
-              <label className="text-[13px] font-medium text-zinc-300 ml-1">{t("auth.register.client.email")}</label>
+              <div className="flex items-center justify-between ml-1">
+                <label className="text-[13px] font-medium text-zinc-300">{t("auth.register.client.email")}</label>
+                {googleSession && (
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-green-400/30 bg-green-400/10 px-2 py-0.5 text-[10px] font-bold text-green-400">
+                      ✓ Google Verified
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSwitchGoogleAccount}
+                      className="text-[11px] font-semibold text-zinc-400 hover:text-white underline underline-offset-2 cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+                )}
+              </div>
               <div className="relative">
                 <input
                   type="email"
                   required
+                  readOnly={Boolean(googleSession)}
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full h-12 px-4 bg-zinc-900/80 border border-zinc-800 rounded-xl focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none transition-all placeholder:text-zinc-500 font-medium text-sm text-white shadow-inner"
+                  onChange={(e) => {
+                    if (!googleSession) setFormData({ ...formData, email: e.target.value });
+                  }}
+                  className={`w-full h-12 px-4 border rounded-xl outline-none transition-all placeholder:text-zinc-500 font-medium text-sm shadow-inner ${
+                    googleSession
+                      ? "bg-zinc-900/50 border-green-400/30 text-zinc-300 cursor-not-allowed"
+                      : "bg-zinc-900/80 border-zinc-800 focus:border-green-400 focus:ring-1 focus:ring-green-400 text-white"
+                  }`}
                   placeholder="name@email.com"
                 />
               </div>
@@ -555,15 +691,22 @@ export default function ClientRegisterPage() {
 
             {/* Password Input */}
             <div className="space-y-1.5">
-              <label className="text-[13px] font-medium text-zinc-300 ml-1">{t("admin.common.password")}</label>
+              <label className="text-[13px] font-medium text-zinc-300 ml-1">
+                {t("admin.common.password")}
+                {googleSession && (
+                  <span className="ml-1.5 text-[11px] font-normal text-zinc-400">
+                    (Optional — add one to also log in with email &amp; password)
+                  </span>
+                )}
+              </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  required
+                  required={!googleSession}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="w-full h-12 pl-4 pr-12 bg-zinc-900/80 border border-zinc-800 rounded-xl focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none transition-all placeholder:text-zinc-500 font-medium text-sm text-white shadow-inner"
-                  placeholder={t("auth.register.client.passwordPlaceholder")}
+                  placeholder={googleSession ? "Leave blank for Google sign-in, or set a password" : t("auth.register.client.passwordPlaceholder")}
                 />
                 <button
                   type="button"

@@ -18,6 +18,8 @@ export default function OTPVerificationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
+  const roleParam = searchParams.get("role");
+  const registerHref = roleParam === "worker" ? "/register/worker" : "/register/client";
   const sendFailed = searchParams.get("sendFailed") === "1";
   const [phone, setPhone] = useState<string | null>(null);
   const hasPhoneIdentifier = searchParams.get("phone") === "1";
@@ -284,6 +286,9 @@ export default function OTPVerificationPage() {
                 </>
               )}
             </button>
+            <Link href={registerHref} className="text-[13px] font-medium text-zinc-400 hover:text-white underline underline-offset-4 transition-colors">
+              Wrong email or need to edit details? Back to registration
+            </Link>
             <Link href="/login" className="text-[13px] font-medium text-zinc-600 hover:text-zinc-400 transition-colors">
               ← {t("auth.otp.back")}
             </Link>
