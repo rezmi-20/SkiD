@@ -96,17 +96,21 @@ test("human challenge: rate limiter blocks after threshold", () => {
   assert.equal(checkEndpointRateLimit("test:1.2.3.4", 3, 60_000), true);
 });
 
-test("human challenge: recaptcha mode activates when site/secret keys are set", () => {
+test("human challenge: recaptcha mode activates with RECAPTCHA_SITE_KEY or NEXT_PUBLIC alias", () => {
+  const prevPlain = process.env.RECAPTCHA_SITE_KEY;
   const prevSite = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
   const prevSec = process.env.RECAPTCHA_SECRET_KEY;
   try {
-    process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY = "site-key-test";
+    delete process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+    process.env.RECAPTCHA_SITE_KEY = "plain-site-key-test";
     process.env.RECAPTCHA_SECRET_KEY = "secret-key-test";
     const issued = issueHumanChallenge("login", 3_000_000);
     assert.equal(issued.mode, "recaptcha");
-    assert.equal(issued.recaptchaSiteKey, "site-key-test");
+    assert.equal(issued.recaptchaSiteKey, "plain-site-key-test");
     assert.ok(issued.token);
   } finally {
+    if (prevPlain === undefined) delete process.env.RECAPTCHA_SITE_KEY;
+    else process.env.RECAPTCHA_SITE_KEY = prevPlain;
     if (prevSite === undefined) delete process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
     else process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY = prevSite;
     if (prevSec === undefined) delete process.env.RECAPTCHA_SECRET_KEY;

@@ -64,18 +64,20 @@ const turnstileBreaker = new CircuitBreaker("Cloudflare Turnstile", {
   cooldownMs: 60_000,
 });
 
+export function getRecaptchaSiteKey(): string | undefined {
+  return (process.env.RECAPTCHA_SITE_KEY || process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY)?.trim() || undefined;
+}
+
+export function getTurnstileSiteKey(): string | undefined {
+  return (process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)?.trim() || undefined;
+}
+
 export function recaptchaConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() &&
-      process.env.RECAPTCHA_SECRET_KEY?.trim(),
-  );
+  return Boolean(getRecaptchaSiteKey() && process.env.RECAPTCHA_SECRET_KEY?.trim());
 }
 
 export function turnstileConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() &&
-      process.env.TURNSTILE_SECRET_KEY?.trim(),
-  );
+  return Boolean(getTurnstileSiteKey() && process.env.TURNSTILE_SECRET_KEY?.trim());
 }
 
 function getSigningSecret(): string {
@@ -146,8 +148,8 @@ export function issueHumanChallenge(
 
   return {
     mode: useRecaptcha ? "recaptcha" : useTurnstile ? "turnstile" : "builtin",
-    recaptchaSiteKey: useRecaptcha ? process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() : undefined,
-    turnstileSiteKey: useTurnstile ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() : undefined,
+    recaptchaSiteKey: useRecaptcha ? getRecaptchaSiteKey() : undefined,
+    turnstileSiteKey: useTurnstile ? getTurnstileSiteKey() : undefined,
     question,
     token: payload,
     issuedAt: nowMs,
