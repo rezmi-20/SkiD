@@ -32,6 +32,13 @@ interface Props {
     canApprove: boolean;
     canReject: boolean;
   };
+  dashboardCapabilities?: {
+    canReadDisputes: boolean;
+    canReadContracts: boolean;
+    canReadPayments: boolean;
+    canReadSupport: boolean;
+    canReadReports: boolean;
+  };
 }
 
 export function AdminDashboardClient({
@@ -50,6 +57,7 @@ export function AdminDashboardClient({
   topPerformers,
   unverifiedWorkers,
   verificationCapabilities,
+  dashboardCapabilities,
 }: Props) {
   const { t } = useLanguage();
   const [selectedTrade, setSelectedTrade] = useState("All");
@@ -59,9 +67,18 @@ export function AdminDashboardClient({
 
   const openDisputes = Math.max(0, disputeCount - resolvedDisputeCount);
   const queues = [
-    { href: "/admin/verify", label: t("uiux.admin.queueVerify"), count: pendingVerifCount },
-    { href: "/admin/disputes", label: t("uiux.admin.queueDisputes"), count: openDisputes },
-    { href: "/admin/contracts", label: t("uiux.admin.queueContracts"), count: activeContractCount },
+    ...(verificationCapabilities.canRead
+      ? [{ href: "/admin/verify", label: t("uiux.admin.queueVerify"), count: pendingVerifCount }]
+      : []),
+    ...(dashboardCapabilities?.canReadDisputes
+      ? [{ href: "/admin/disputes", label: t("uiux.admin.queueDisputes"), count: openDisputes }]
+      : []),
+    ...(dashboardCapabilities?.canReadContracts
+      ? [{ href: "/admin/contracts", label: t("uiux.admin.queueContracts"), count: activeContractCount }]
+      : []),
+    ...(dashboardCapabilities?.canReadSupport && !verificationCapabilities.canRead && !dashboardCapabilities?.canReadDisputes
+      ? [{ href: "/admin/support", label: t("admin.sidebar.support" as any) || "Support Tickets", count: 0 }]
+      : []),
   ];
 
   return (
@@ -108,7 +125,7 @@ export function AdminDashboardClient({
           icon={DollarSign}
           delay={0}
           highlight={true}
-          href="/admin/reports"
+          href={dashboardCapabilities?.canReadReports ? "/admin/reports" : undefined}
           sparkline={volumeSparkline}
         />
         <AdminMetricCard
@@ -127,7 +144,7 @@ export function AdminDashboardClient({
           changeType="positive"
           icon={FileText}
           delay={2}
-          href="/admin/contracts"
+          href={dashboardCapabilities?.canReadContracts ? "/admin/contracts" : undefined}
         />
         <AdminMetricCard
           title={t("admin.dashboard.kpi.kyc")}
@@ -157,7 +174,10 @@ export function AdminDashboardClient({
 
       {/* ── Row 3: Bottom row (Real Recent Activity & Top Performers) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RecentEscrowActivity activities={recentActivities} />
+        <RecentEscrowActivity
+          activities={recentActivities}
+          canReadPayments={Boolean(dashboardCapabilities?.canReadPayments)}
+        />
         <TopPerformers performers={topPerformers} />
       </div>
 

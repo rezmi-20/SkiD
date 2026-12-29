@@ -17,6 +17,16 @@ export default async function AdminDashboardPage() {
     canApprove: hasAdminPermission(admin, "verification.approve"),
     canReject: hasAdminPermission(admin, "verification.reject"),
   };
+  const dashboardCapabilities = {
+    canReadDisputes: hasAdminPermission(admin, "disputes.read"),
+    canReadContracts:
+      admin.role === "super_admin" ||
+      hasAdminPermission(admin, "reports.read") ||
+      hasAdminPermission(admin, "disputes.read"),
+    canReadPayments: hasAdminPermission(admin, "payment_cases.read"),
+    canReadSupport: hasAdminPermission(admin, "support.read"),
+    canReadReports: admin.role === "super_admin" && hasAdminPermission(admin, "reports.read"),
+  };
 
   // ── 1. Live Aggregate Metrics from DB ────────────────────────────────
   const [paymentsSum, workersCount, contractsCount, disputesCount] = await Promise.all([
@@ -266,6 +276,7 @@ export default async function AdminDashboardPage() {
       topPerformers={topPerformers}
       unverifiedWorkers={pendingWorkers}
       verificationCapabilities={verificationCapabilities}
+      dashboardCapabilities={dashboardCapabilities}
     />
   );
 }

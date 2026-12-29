@@ -14,25 +14,6 @@ export interface RecentActivityItem {
   artisan: string;
 }
 
-const defaultDeals: RecentActivityItem[] = [
-  {
-    id: "1",
-    trade: "testing live",
-    value: "ETB 1,000",
-    status: "released",
-    date: "Oct 23, 2026",
-    artisan: "Remedan seid",
-  },
-  {
-    id: "2",
-    trade: "Dipute 2 test",
-    value: "ETB 1,000",
-    status: "released",
-    date: "Aug 20, 2026",
-    artisan: "Remzi manual test",
-  },
-];
-
 const statusConfig: Record<string, { icon: any; color: string; bg: string; labelKey: string }> = {
   released: {
     icon: CheckCircle2,
@@ -68,11 +49,12 @@ const statusConfig: Record<string, { icon: any; color: string; bg: string; label
 
 interface RecentEscrowActivityProps {
   activities?: RecentActivityItem[];
+  canReadPayments?: boolean;
 }
 
-export function RecentEscrowActivity({ activities }: RecentEscrowActivityProps) {
+export function RecentEscrowActivity({ activities, canReadPayments = false }: RecentEscrowActivityProps) {
   const { t } = useLanguage();
-  const items = activities && activities.length > 0 ? activities : defaultDeals;
+  const items = Array.isArray(activities) ? activities : [];
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200">
@@ -81,15 +63,22 @@ export function RecentEscrowActivity({ activities }: RecentEscrowActivityProps) 
           <h3 className="text-base font-semibold text-foreground">{t("adminExtra.dash.recentTitle")}</h3>
           <p className="text-sm text-muted-foreground mt-0.5">{t("adminExtra.dash.recentSub")}</p>
         </div>
-        <Link
-          href="/admin/payments"
-          className="flex items-center gap-1 text-sm text-accent hover:text-accent/80 font-medium transition-colors group"
-        >
-          {t("adminExtra.dash.viewAll")}
-          <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Link>
+        {canReadPayments && (
+          <Link
+            href="/admin/payments"
+            className="flex items-center gap-1 text-sm text-accent hover:text-accent/80 font-medium transition-colors group"
+          >
+            {t("adminExtra.dash.viewAll")}
+            <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </Link>
+        )}
       </div>
 
+      {items.length === 0 ? (
+        <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
+          No recent escrow transactions recorded yet.
+        </div>
+      ) : (
       <div className="space-y-3">
         {items.map((deal, index) => {
           const status = statusConfig[deal.status] || statusConfig.released;
@@ -122,6 +111,7 @@ export function RecentEscrowActivity({ activities }: RecentEscrowActivityProps) 
           );
         })}
       </div>
+      )}
     </div>
   );
 }

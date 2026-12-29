@@ -195,7 +195,7 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
           href: "/admin/reports",
           icon: <BarChart2 className="w-4 h-4" />,
           label: t("admin.sidebar.reports" as any) || "Platform Analytics",
-          visible: can("reports.read"),
+          visible: can("reports.read") && isSuperAdmin,
         },
         {
           href: "/admin/users",
@@ -443,36 +443,43 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
           }
 
           if (group.id === "overview") {
-            const item = visibleItems[0];
-            const isActive = pathname === item.href || pathname === "/admin";
             return (
-              <div key={group.id} className="px-1">
-                <Link
-                  href={item.href}
-                  className={cn(
-                    "group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-                    isActive
-                      ? "bg-slate-900/[0.08] dark:bg-white/[0.08] text-sidebar-foreground font-semibold shadow-xs"
-                      : "text-muted-foreground hover:text-sidebar-foreground hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04]"
-                  )}
-                >
-                  {/* Active Left Indicator Bar */}
-                  <span
-                    className={cn(
-                      "absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-[#45BA50] transition-all duration-300",
-                      isActive ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "shrink-0 transition-transform duration-200 [&>svg]:w-5 [&>svg]:h-5",
-                      isActive ? "text-[#45BA50]" : "text-muted-foreground group-hover:scale-110 group-hover:text-foreground"
-                    )}
-                  >
-                    {item.icon}
-                  </span>
-                  <span className="truncate flex-1">{item.label}</span>
-                </Link>
+              <div key={group.id} className="px-1 space-y-0.5">
+                {visibleItems.map((item) => {
+                  const isActive =
+                    item.href === "/admin/dashboard"
+                      ? pathname === item.href || pathname === "/admin"
+                      : pathname === item.href || pathname?.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                        isActive
+                          ? "bg-slate-900/[0.08] dark:bg-white/[0.08] text-sidebar-foreground font-semibold shadow-xs"
+                          : "text-muted-foreground hover:text-sidebar-foreground hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04]"
+                      )}
+                    >
+                      {/* Active Left Indicator Bar */}
+                      <span
+                        className={cn(
+                          "absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-[#45BA50] transition-all duration-300",
+                          isActive ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "shrink-0 transition-transform duration-200 [&>svg]:w-5 [&>svg]:h-5",
+                          isActive ? "text-[#45BA50]" : "text-muted-foreground group-hover:scale-110 group-hover:text-foreground"
+                        )}
+                      >
+                        {item.icon}
+                      </span>
+                      <span className="truncate flex-1">{item.label}</span>
+                    </Link>
+                  );
+                })}
               </div>
             );
           }

@@ -15,18 +15,13 @@ export interface PerformerItem {
   avatar_url?: string | null;
 }
 
-const defaultPerformers: PerformerItem[] = [
-  { id: "1", name: "Remzi manual test", specialty: "House Finishing", contracts: 1, revenue: "ETB 1,000", rating: "5.0 ★", change: "100%", rank: 1 },
-  { id: "2", name: "Remedan seid", specialty: "Painter & Satellite", contracts: 1, revenue: "ETB 1,000", rating: "5.0 ★", change: "100%", rank: 2 },
-];
-
 interface TopPerformersProps {
   performers?: PerformerItem[];
 }
 
 export function TopPerformers({ performers }: TopPerformersProps) {
   const { t } = useLanguage();
-  const items = performers && performers.length > 0 ? performers : defaultPerformers;
+  const items = Array.isArray(performers) ? performers : [];
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
@@ -40,6 +35,11 @@ export function TopPerformers({ performers }: TopPerformersProps) {
         </div>
       </div>
 
+      {items.length === 0 ? (
+        <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
+          No completed artisan contracts recorded yet.
+        </div>
+      ) : (
       <div className="space-y-3">
         {items.map((person, index) => (
           <div
@@ -82,6 +82,7 @@ export function TopPerformers({ performers }: TopPerformersProps) {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }
