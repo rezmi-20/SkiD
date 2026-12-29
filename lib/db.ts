@@ -1,6 +1,5 @@
 import { neon } from "@neondatabase/serverless";
 import dns from "node:dns";
-import { Agent, setGlobalDispatcher } from "undici";
 import { validateProductionEnvironment } from "@/lib/env";
 
 validateProductionEnvironment();

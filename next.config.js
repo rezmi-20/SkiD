@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['10.235.92.15', '*.trycloudflare.com', '*.lhr.life'],
+  allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean),
   // PDFKit uses __dirname to locate font files. Next.js bundling breaks this
   // by resolving __dirname to C:\ROOT. Marking it as external fixes the path.
   serverExternalPackages: ['pdfkit'],
