@@ -191,7 +191,19 @@ export async function createCommunityPost(data: { title: string; content: string
   const content = sanitizeText(data.content).slice(0, 5000);
   const category = data.category.trim();
   const mediaUrl = typeof data.mediaUrl === "string" ? data.mediaUrl.trim() : "";
-  const allowedCategories = new Set(["Plumbing", "Electrical", "Painting", "DIY", "Gardening"]);
+  const allowedCategories = new Set([
+    "Plumbing",
+    "Electrical",
+    "Painting",
+    "DIY",
+    "Gardening",
+    "Woodwork & Finishing",
+    "Masonry & Tile",
+    "Painting & Decor",
+    "Solar & Energy",
+    "Tips & Q&A",
+    "General",
+  ]);
 
   if (!title || data.title.trim().length > 120 || !content || data.content.length > 5000 || !allowedCategories.has(category)) {
     return { success: false, error: "Check the title, content, and category, then try again." };
@@ -289,10 +301,42 @@ export async function removeCommunityPost(postId: string, isRemoved: boolean, re
       VALUES (${ "community_post" }, ${postId}, ${isRemoved ? "hide" : "restore"}, ${normalizedReason}, ${admin.id}, ${admin.role})
     `;
     revalidatePath("/admin/community");
+    revalidatePath("/admin/content");
     revalidatePath("/community/feed");
     return { success: true };
   } catch (error) {
     console.error("[REMOVE_POST_ERROR]", error);
+    return { success: false, error: "Database action failed" };
+  }
+}
+
+export async function deleteCommunityPostPermanently(postId: string, reason?: string) {
+  const admin = await requireAdminPermission("content.moderate");
+  const normalizedReason = typeof reason === "string" ? reason.trim().slice(0, 500) : "";
+  if (!normalizedReason) {
+    return { success: false, error: "A moderation reason is required." };
+  }
+  try {
+    const rows = await sql`
+      DELETE FROM community_posts
+      WHERE id = ${postId}
+      RETURNING id, title, category
+    `;
+    if (rows.length === 0) return { success: false, error: "Post not found." };
+    await sql`
+      INSERT INTO content_moderation_events (content_type, content_id, action, reason, admin_employee_id, admin_role)
+      VALUES (${"community_post"}, ${postId}, ${"delete_permanently"}, ${normalizedReason}, ${admin.id}, ${admin.role})
+    `;
+    await sql`
+      INSERT INTO audit_logs (admin_employee_id, actor_type, admin_role, action, module, target_type, target_id, details)
+      VALUES (${admin.id}, 'admin_employee', ${admin.role}, 'community_post_deleted', 'content', 'community_post', ${postId}, ${JSON.stringify({ title: rows[0].title, category: rows[0].category, reason: normalizedReason })})
+    `.catch(() => undefined);
+    revalidatePath("/admin/community");
+    revalidatePath("/admin/content");
+    revalidatePath("/community/feed");
+    return { success: true };
+  } catch (error) {
+    console.error("[DELETE_POST_PERMANENTLY_ERROR]", error);
     return { success: false, error: "Database action failed" };
   }
 }

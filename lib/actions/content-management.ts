@@ -59,6 +59,7 @@ export async function createLandingFaq(input: FaqInput) {
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true, id: row.id };
 }
 
@@ -97,6 +98,7 @@ export async function updateLandingFaq(id: string, input: FaqInput & { isActive?
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true };
 }
 
@@ -114,6 +116,7 @@ export async function deleteLandingFaq(id: string) {
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true };
 }
 
@@ -131,6 +134,7 @@ export async function toggleLandingFaq(id: string, isActive: boolean) {
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true };
 }
 
@@ -165,6 +169,7 @@ export async function createLandingTestimonial(input: TestimonialInput) {
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true, id: row.id };
 }
 
@@ -207,6 +212,7 @@ export async function updateLandingTestimonial(id: string, input: TestimonialInp
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true };
 }
 
@@ -224,6 +230,7 @@ export async function deleteLandingTestimonial(id: string) {
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true };
 }
 
@@ -241,6 +248,7 @@ export async function toggleLandingTestimonial(id: string, isActive: boolean) {
 
   revalidatePath("/");
   revalidatePath("/admin/community");
+  revalidatePath("/admin/content");
   return { success: true };
 }
 
@@ -278,9 +286,27 @@ export async function createOfficialAnnouncement(input: AnnouncementInput) {
     VALUES (${admin.id}, 'admin_employee', ${admin.role}, 'official_announcement_posted', 'content', 'community_post', ${post.id}, ${JSON.stringify({ title, category })})
   `;
 
+  revalidatePath("/");
   revalidatePath("/community");
+  revalidatePath("/community/feed");
   revalidatePath("/admin/community");
-  return { success: true, postId: post.id };
+  revalidatePath("/admin/content");
+  return {
+    success: true,
+    postId: post.id,
+    post: {
+      id: post.id as string,
+      title,
+      content,
+      category,
+      authorName: "DireSkill Community",
+      likesCount: 0,
+      flagsCount: 0,
+      isRemoved: false,
+      mediaUrl: null,
+      createdAt: new Date().toISOString(),
+    },
+  };
 }
 
 export async function broadcastOperationalNotification(input: {

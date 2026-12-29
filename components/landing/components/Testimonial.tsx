@@ -30,212 +30,51 @@ interface TestimonialProps {
 export const Testimonial: React.FC<TestimonialProps> = ({ customTestimonials = [] }) => {
   const { t, language } = useLanguage();
 
-  const langCustom = (customTestimonials || []).filter(
-    ct => ct.language === language || (!ct.language && language === 'EN')
-  ).map((ct, idx) => ({
+  const normalizedCustom = (customTestimonials || []).map((ct, idx) => ({
     id: ct.id || `custom-rev-${idx}`,
     initial: (ct.name || "U").charAt(0).toUpperCase(),
     name: ct.name,
     role: ct.role,
     trade: ct.trade,
     jobs: ct.jobs || "Verified Job",
+    language: ct.language || "EN",
     quote: ct.quote.startsWith("“") ? ct.quote : `“${ct.quote}”`,
     avatarBg: ct.avatarBg || 'bg-gradient-to-tr from-emerald-600 via-teal-400 to-emerald-200 text-white'
   }));
 
-  const reviews: ReviewCardItem[] = language === 'አማ' ? [
-    {
-      id: 'rev-1',
-      initial: 'M',
-      name: 'ሙና ኢብራሂም',
-      role: 'የቤት ባለቤት',
-      trade: 'ኤሌክትሪክ',
-      jobs: '7 ሥራዎች',
-      quote: '“ቀደም ሲል ሠራተኛ ወደ ቤት ሳስገባ ስለ ደህንነት እጨነቅ ነበር። አሁን ግን በዲጂታል ውልና በፋይዳ ማረጋገጫ ሙሉ በሙሉ እርግጠኛ ነኝ።”',
-      avatarBg: 'bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 text-white'
-    },
-    {
-      id: 'rev-2',
-      initial: 'D',
-      name: 'ዳዊት ብርሃኑ',
-      role: 'የንግድ ድርጅት ባለቤት',
-      trade: 'ቀለም ቀቢ',
-      jobs: '5 ሥራዎች',
-      quote: '“በዚህ መድረክ ያሉ ባለሙያዎች ጥራት ተወዳዳሪ የለውም። ፈጣን፣ የተረጋገጡ እና ሁልጊዜም ሙያዊ ናቸው።”',
-      avatarBg: 'bg-gradient-to-tr from-blue-600 via-indigo-400 to-sky-200 text-white'
-    },
-    {
-      id: 'rev-3',
-      initial: 'S',
-      name: 'ሰላማዊት ገ.',
-      role: 'የመደብር ኃላፊ',
-      trade: 'ኤሌክትሪሻን',
-      jobs: '3 ሥራዎች',
-      quote: '“በቀዚራ ኤሌክትሪሻን ለማግኘት በጣም ፈጣኑ መንገድ። የደረጃ አሰጣጥ ሥርዓቱ ትክክለኛውን ሰው ለመምረጥ በጣም ረድቶኛል።”',
-      avatarBg: 'bg-gradient-to-tr from-rose-600 via-rose-400 to-pink-200 text-white'
-    },
-    {
-      id: 'rev-4',
-      initial: 'Y',
-      name: 'ዮናስ ባ.',
-      role: 'የሬስቶራንት ባለቤት',
-      trade: 'የቤት ማጠናቀቂያ',
-      jobs: '4 ሥራዎች',
-      quote: '“በድሬስኪል በኩል ያገኘሁት የቤት ማጠናቀቂያ ሥራ ድንቅ ነበር። ንፁህ፣ ሙያዊ እና በሰዓቱ የተጠናቀቀ።”',
-      avatarBg: 'bg-gradient-to-tr from-emerald-600 via-teal-400 to-emerald-200 text-white'
-    },
-    {
-      id: 'rev-5',
-      initial: 'H',
-      name: 'ሃና ተ.',
-      role: 'የት/ቤት ዳይሬክተር',
-      trade: 'ጠቅላላ ጥገና',
-      jobs: '8 ሥራዎች',
-      quote: '“በመጨረሻም ባለሙያዎች የተረጋገጡበት አስተማማኝ የሥራ መድረክ። ለትምህርት ቤታችን ጥገና ትልቅ እፎይታ ሰጥቶናል።”',
-      avatarBg: 'bg-gradient-to-tr from-purple-600 via-violet-400 to-fuchsia-200 text-white'
-    },
-    {
-      id: 'rev-6',
-      initial: 'A',
-      name: 'አህመድ ተ.',
-      role: 'የሕንፃ አስተዳዳሪ',
-      trade: 'የቧንቧ ሠራተኛ',
-      jobs: '12 ሥራዎች',
-      quote: '“ድሬስኪል ሕንፃዎቼን የማስተዳድርበትን መንገድ ሙሉ በሙሉ ቀይሮታል። በደቂቃዎች ውስጥ የተረጋገጠ ቧንቧ ሠራተኛ ማግኘት ይቻላል።”',
-      avatarBg: 'bg-gradient-to-tr from-amber-700 via-orange-500 to-amber-300 text-white'
-    }
-  ] : language === 'ORO' ? [
-    {
-      id: 'rev-1',
-      initial: 'M',
-      name: 'Muunaa Ibraahiim',
-      role: 'Abbaa Manaa',
-      trade: 'Elektiriikii',
-      jobs: 'Hojii 7',
-      quote: '“Kanaan dura yeroo ogeessa qacaru nageenya nan sodaadha ture. Amma waliigaltee dijitaalaafi Faayidaan guutummatti amansiisaadha.”',
-      avatarBg: 'bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 text-white'
-    },
-    {
-      id: 'rev-2',
-      initial: 'D',
-      name: 'Daawwit Birhaanuu',
-      role: 'Abbaa Daldalaa',
-      trade: 'Halluu',
-      jobs: 'Hojii 5',
-      quote: '“Qulqullinni ogeessota waltajjii kanaa dorgomaa hin qabu. Saffisaa, mirkanaa\'aafi yeroo hunda ogummaa qaba.”',
-      avatarBg: 'bg-gradient-to-tr from-blue-600 via-indigo-400 to-sky-200 text-white'
-    },
-    {
-      id: 'rev-3',
-      initial: 'S',
-      name: 'Selaamawit G.',
-      role: 'Hogganaa Suuqii',
-      trade: 'Elektiriikii',
-      jobs: 'Hojii 3',
-      quote: '“Qaziraa keessatti ogeessa elektiriikii argachuuf karaa baay\'ee saffisaadha. Sirni sadarkaa nama sirrii filachuuf na gargaareera.”',
-      avatarBg: 'bg-gradient-to-tr from-rose-600 via-rose-400 to-pink-200 text-white'
-    },
-    {
-      id: 'rev-4',
-      initial: 'Y',
-      name: 'Yoonaas B.',
-      role: 'Abbaa Resteeraantii',
-      trade: 'Xumura Manaa',
-      jobs: 'Hojii 4',
-      quote: '“Hojiin xumura manaa DireSkill irraa argadhe baay\'ee kan nama gammachiisudha. Qulqulluu fi yeroo isaatti kan xumurame.”',
-      avatarBg: 'bg-gradient-to-tr from-emerald-600 via-teal-400 to-emerald-200 text-white'
-    },
-    {
-      id: 'rev-5',
-      initial: 'H',
-      name: 'Haanaa T.',
-      role: 'Daayireektara M/B',
-      trade: 'Suphaa Waliigalaa',
-      jobs: 'Hojii 8',
-      quote: '“Dhuma irratti waltijii ogeeyyiin itti qulqullaa\'an argame. Suphaa mana barumsaa keenyaaf tasgabbii guddaa nuuf kenneera.”',
-      avatarBg: 'bg-gradient-to-tr from-purple-600 via-violet-400 to-fuchsia-200 text-white'
-    },
-    {
-      id: 'rev-6',
-      initial: 'A',
-      name: 'Ahmad T.',
-      role: 'Bulchaa Gamoo',
-      trade: 'Ujummoo',
-      jobs: 'Hojii 12',
-      quote: '“DireSkill akkaataa ani gamoo koo itti bulchu guutummatti jijjiireera. Daqiiqaa muraasa keessatti ogeessa ujummoo argachuun baay\'ee salphaadha.”',
-      avatarBg: 'bg-gradient-to-tr from-amber-700 via-orange-500 to-amber-300 text-white'
-    }
-  ] : [
-    {
-      id: 'rev-1',
-      initial: 'M',
-      name: 'Muna Ibrahim',
-      role: 'Home Owner',
-      trade: 'Electrician',
-      jobs: '7 jobs',
-      quote: '“I used to worry about safety when hiring workers. Now with the digital contract and identity verification, I feel 100% secure.”',
-      avatarBg: 'bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 text-white'
-    },
-    {
-      id: 'rev-2',
-      initial: 'D',
-      name: 'Dawit Berhanu',
-      role: 'Business Owner',
-      trade: 'Painter',
-      jobs: '5 jobs',
-      quote: '“The quality of professionals on this platform is unmatched. Efficient, verified, and professional every time.”',
-      avatarBg: 'bg-gradient-to-tr from-blue-600 via-indigo-400 to-sky-200 text-white'
-    },
-    {
-      id: 'rev-3',
-      initial: 'S',
-      name: 'Selamawit G.',
-      role: 'Store Manager',
-      trade: 'Electrician',
-      jobs: '3 jobs',
-      quote: '“Fastest way to get an electrician in Kezira. The rating system really helps in choosing the right person.”',
-      avatarBg: 'bg-gradient-to-tr from-rose-600 via-rose-400 to-pink-200 text-white'
-    },
-    {
-      id: 'rev-4',
-      initial: 'Y',
-      name: 'Yonas B.',
-      role: 'Restaurant Owner',
-      trade: 'House Finishing',
-      jobs: '4 jobs',
-      quote: '“The house finishing work I got through DireSkill was exceptional. Clean, professional, and on time.”',
-      avatarBg: 'bg-gradient-to-tr from-emerald-600 via-teal-400 to-emerald-200 text-white'
-    },
-    {
-      id: 'rev-5',
-      initial: 'H',
-      name: 'Hana T.',
-      role: 'School Director',
-      trade: 'Maintenance',
-      jobs: '8 jobs',
-      quote: '“Finally, a marketplace where workers are verified. It gives me peace of mind for all our school maintenance.”',
-      avatarBg: 'bg-gradient-to-tr from-purple-600 via-violet-400 to-fuchsia-200 text-white'
-    },
-    {
-      id: 'rev-6',
-      initial: 'A',
-      name: 'Ahmed Tesfaye',
-      role: 'Property Manager',
-      trade: 'Plumber',
-      jobs: '12 jobs',
-      quote: '“DireSkill has completely changed how I manage my buildings. Finding a verified plumber in minutes is a lifesaver.”',
-      avatarBg: 'bg-gradient-to-tr from-amber-700 via-orange-500 to-amber-300 text-white'
-    }
-  ];
+  const exactLangMatches = normalizedCustom.filter(
+    ct => ct.language === language || (!ct.language && language === 'EN')
+  );
+  const combinedReviews: ReviewCardItem[] = exactLangMatches.length > 0 ? exactLangMatches : normalizedCustom;
 
-  const combinedReviews = langCustom.length > 0 ? [...langCustom, ...reviews] : reviews;
+  if (combinedReviews.length === 0) {
+    return (
+      <section id="reviews" className="py-16 sm:py-20 px-4 md:px-10 max-w-[1728px] mx-auto bg-[#FAF9F5] border-t border-[#E8E6DF]">
+        <div className="max-w-[1000px] mx-auto rounded-[28px] border border-dashed border-[#D9D7D0] bg-white/80 p-8 sm:p-12 text-center space-y-3">
+          <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[#FF416C] block">
+            {t.reviews.tag}
+          </span>
+          <h2 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1B1B]">
+            {t.reviews.quote}
+          </h2>
+          <p className="text-sm text-[#666] max-w-xl mx-auto leading-relaxed">
+            {t.reviews.subquote} Verified client and artisan stories published from Content Administration appear here live.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
-  // Duplicate for seamless infinite sliding animation
-  const infiniteReviewsTrack1 = [...combinedReviews, ...combinedReviews, ...combinedReviews];
+  // Duplicate for seamless marquee animation only when active DB testimonials exist
+  const baseTrack =
+    combinedReviews.length >= 3
+      ? combinedReviews
+      : [...combinedReviews, ...combinedReviews, ...combinedReviews];
+  const infiniteReviewsTrack1 = [...baseTrack, ...baseTrack];
   const infiniteReviewsTrack2 = [
-    ...combinedReviews.slice(Math.min(3, combinedReviews.length)),
-    ...combinedReviews,
-    ...combinedReviews
+    ...baseTrack.slice(Math.min(1, baseTrack.length)),
+    ...baseTrack.slice(0, Math.min(1, baseTrack.length)),
+    ...baseTrack,
   ];
 
   return (

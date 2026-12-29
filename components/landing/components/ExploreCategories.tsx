@@ -28,7 +28,7 @@ interface ScatteredCard {
 }
 
 interface ExploreCategoriesProps {
-  onFindWorker?: () => void;
+  onFindWorker?: (categoryName?: string) => void;
 }
 
 export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWorker }) => {
@@ -191,7 +191,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
                 <ArrowRight size={13} />
               </button>
               <span className="text-[10px] xs:text-[11px] font-mono text-white/70 ml-1">
-                {currentCat.workersCount} {t.categories.prosCount}
+                {currentCat.rate}
               </span>
             </div>
 
@@ -199,7 +199,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
             {onFindWorker && (
               <button
                 type="button"
-                onClick={onFindWorker}
+                onClick={() => onFindWorker(currentCat.name)}
                 className="bg-[#00E575] hover:bg-[#00C865] text-black font-extrabold text-[11px] xs:text-xs uppercase tracking-wider px-3.5 py-2 rounded-full inline-flex items-center gap-1 shadow-md active:scale-95 cursor-pointer"
               >
                 <span>{t.categories.hireNow}</span>
@@ -337,7 +337,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onFindWorker();
+                            onFindWorker(cat.name);
                           }}
                           className="font-bold text-white hover:text-[#00E575] uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
@@ -370,7 +370,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
                         {cat.name}
                       </h4>
                       <span className="text-[9px] text-white/70 block font-mono">
-                        {cat.workersCount} Pros
+                        Fayda Verified
                       </span>
                     </div>
                   </div>

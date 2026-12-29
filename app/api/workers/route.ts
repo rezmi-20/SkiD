@@ -91,14 +91,24 @@ export async function GET(req: NextRequest) {
 
     // Query filtering (Name, Skill, District/Kebele, or Bio)
     if (queryStr && queryStr.trim() !== "") {
-      params.push(`%${queryStr.trim().toLowerCase()}%`);
+      const normalized = queryStr.trim().toLowerCase();
+      let skillStem = normalized;
+      if (normalized.includes("electr") || normalized.includes("ኤሌክትሪ")) skillStem = "electr";
+      else if (normalized.includes("plumb") || normalized.includes("ቧንቧ") || normalized.includes("ujummoo")) skillStem = "plumb";
+      else if (normalized.includes("paint") || normalized.includes("ቀለም") || normalized.includes("halluu")) skillStem = "paint";
+      else if (normalized.includes("carpent") || normalized.includes("wood") || normalized.includes("አናጺ")) skillStem = "carpent";
+      else if (normalized.includes("finish") || normalized.includes("ማጠናቀቂያ") || normalized.includes("xumura")) skillStem = "finish";
+      else if (normalized.includes("dish") || normalized.includes("satellite")) skillStem = "dish";
+
+      const rawIdx = params.push(`%${normalized}%`);
+      const stemIdx = params.push(`%${skillStem}%`);
       query += ` AND (
-        LOWER(wp.full_name) LIKE $${params.length}
-        OR LOWER(COALESCE(wp.district, '')) LIKE $${params.length}
-        OR LOWER(COALESCE(wp.bio, '')) LIKE $${params.length}
+        LOWER(wp.full_name) LIKE $${rawIdx}
+        OR LOWER(COALESCE(wp.district, '')) LIKE $${rawIdx}
+        OR LOWER(COALESCE(wp.bio, '')) LIKE $${rawIdx}
         OR EXISTS (
           SELECT 1 FROM unnest(wp.skills) s 
-          WHERE LOWER(s) LIKE $${params.length}
+          WHERE LOWER(s) LIKE $${rawIdx} OR LOWER(s) LIKE $${stemIdx}
         )
       )`;
     }

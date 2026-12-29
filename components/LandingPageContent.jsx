@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 
 import Navbar from "./landing/Navbar";
 import { Hero } from "./landing/components/Hero";
+import { PublicWorkerSearchSection } from "./landing/components/PublicWorkerSearchSection";
 import { TrustMarquee } from "./landing/components/TrustMarquee";
 import { VisualCollage } from "./landing/components/VisualCollage";
 import { Manifesto } from "./landing/components/Manifesto";
@@ -30,6 +31,15 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+
+  // Public guest worker search state
+  const [guestSearchOpen, setGuestSearchOpen] = useState(false);
+  const [guestQuery, setGuestQuery] = useState("");
+  const [guestAvailableOnly, setGuestAvailableOnly] = useState(false);
+  const [guestWorkers, setGuestWorkers] = useState([]);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const [guestError, setGuestError] = useState(null);
+  const [guestSelectedWorker, setGuestSelectedWorker] = useState(null);
 
   useEffect(() => {
     // Only run smooth momentum scrolling on desktop non-touch devices.
@@ -87,6 +97,38 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
     }, 4200);
   };
 
+  const runGuestWorkerSearch = async (queryText = "", availableFlag = guestAvailableOnly) => {
+    setGuestSearchOpen(true);
+    setGuestQuery(queryText);
+    setGuestLoading(true);
+    setGuestError(null);
+
+    if (typeof window !== "undefined") {
+      setTimeout(() => {
+        document.getElementById("guest-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+
+    try {
+      const qs = new URLSearchParams();
+      if (queryText.trim()) qs.set("query", queryText.trim());
+      if (availableFlag) qs.set("availableOnly", "true");
+      const res = await fetch(`/api/workers?${qs.toString()}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGuestError(data.error || "Unable to load Dire Dawa artisans right now.");
+        setGuestWorkers([]);
+      } else {
+        setGuestWorkers(Array.isArray(data.workers) ? data.workers : []);
+      }
+    } catch {
+      setGuestError("Network error while searching artisans. Please try again.");
+      setGuestWorkers([]);
+    } finally {
+      setGuestLoading(false);
+    }
+  };
+
   const handleFindWorker = (queryOrTrade = "") => {
     if (userRole) {
       const dest =
@@ -95,11 +137,11 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
           : userRole === "worker"
           ? "/worker/dashboard"
           : queryOrTrade
-          ? `/client/search?trade=${encodeURIComponent(queryOrTrade)}`
+          ? `/client/search?query=${encodeURIComponent(queryOrTrade)}`
           : "/client/search";
       window.location.href = dest;
     } else {
-      window.location.href = "/register/client";
+      void runGuestWorkerSearch(queryOrTrade, guestAvailableOnly);
     }
   };
 
@@ -159,6 +201,28 @@ function LandingView({ userRole, initialFaqs = [], initialTestimonials = [] }) {
           onSearch={(query) => handleFindWorker(query)}
           onExploreStudio={handleJoinPro}
         />
+
+        {/* 1b. Public Live Artisan Search Results & Sign-Up/Login Prompt for Guests */}
+        {!userRole && (
+          <PublicWorkerSearchSection
+            isOpen={guestSearchOpen}
+            query={guestQuery}
+            availableOnly={guestAvailableOnly}
+            workers={guestWorkers}
+            loading={guestLoading}
+            error={guestError}
+            selectedWorker={guestSelectedWorker}
+            onQueryChange={setGuestQuery}
+            onSubmitSearch={(q) => void runGuestWorkerSearch(q, guestAvailableOnly)}
+            onToggleAvailableOnly={(next) => {
+              setGuestAvailableOnly(next);
+              void runGuestWorkerSearch(guestQuery, next);
+            }}
+            onCloseResults={() => setGuestSearchOpen(false)}
+            onSelectWorker={(worker) => setGuestSelectedWorker(worker)}
+            onCloseAuthModal={() => setGuestSelectedWorker(null)}
+          />
+        )}
 
         {/* 2. Trust Strip marquee */}
         <TrustMarquee />

@@ -153,167 +153,6 @@ export interface CraftItem {
   isDbPost?: boolean;
 }
 
-/* ── Fallback Curated Crafts for Dire Dawa Showcase (Yogi Glow style) ──────── */
-const CURATED_SHOWCASE_PROJECTS: CraftItem[] = [
-  {
-    id: "curated-1",
-    title: "CUSTOM TEAK CABINETRY",
-    category: "Woodwork & Finishing",
-    glassBadge: "28 MIN · KEBELE 02",
-    snippet:
-      "Hand-joined mortise-and-tenon teak storage tailored for historic Dire Dawa residence with brass hardware.",
-    views: 342,
-    likesCount: 48,
-    commentsCount: 9,
-    usefulCount: 32,
-    authorName: "Dawit Haile",
-    authorAvatar: "/images/worker_guide_avatar.jpg",
-    authorRole: "Master Carpenter",
-    authorLocation: "Kebele 02, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/worker_workbench_hero.jpg",
-    materials: ["Ethiopian Teak", "Brass Pulls", "Matte Polyurethane", "Dowels"],
-    tools: ["Table Saw", "Chisel Set", "Clamps", "Laser Guide"],
-    fullStory:
-      "This custom cabinetry project was designed for a historic colonial-style villa near Kebele 02. We selected kiln-dried Ethiopian teak to withstand seasonal humidity shifts. Every drawer features blind dovetail joinery for lifetime structural rigidity. The final finish was hand-rubbed with four coats of protective satin oil to highlight the rich natural grain.",
-  },
-  {
-    id: "curated-2",
-    title: "SOLAR ARRAY RETROFIT 5KVA",
-    category: "Solar & Energy",
-    glassBadge: "16 MIN · SABIAN",
-    snippet:
-      "Off-grid hybrid rooftop inverter system with lithium storage ensuring 24/7 power for Dire Dawa cold storage.",
-    views: 580,
-    likesCount: 76,
-    commentsCount: 14,
-    usefulCount: 54,
-    authorName: "Binyam Tadesse",
-    authorAvatar: "/images/worker-avatar-hero-transparent.png",
-    authorRole: "Solar & Electrical Tech",
-    authorLocation: "Sabian, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/client_project_hero.jpg",
-    materials: ["Tier-1 Monocrystalline Panels (550W)", "5kW Hybrid Inverter", "LiFePO4 48V Battery", "MC4 Connectors"],
-    tools: ["Multimeter", "MC4 Crimper", "Torque Wrench", "Angle Grinder"],
-    fullStory:
-      "Dire Dawa's strong solar irradiance makes it ideal for off-grid retrofits. We installed eight 550W high-efficiency panels mounted on reinforced aluminum roof rails pitched at 15 degrees south. The system ties directly into an automatic transfer switch, guaranteeing uninterrupted operation for temperature-sensitive cooling equipment.",
-  },
-  {
-    id: "curated-3",
-    title: "COPPER BRAZING MASTERCLASS",
-    category: "Plumbing",
-    glassBadge: "20 MIN · MEGALA",
-    snippet:
-      "High-pressure commercial water manifold jointing using silver phosphor alloy with zero capillary leak.",
-    views: 419,
-    likesCount: 62,
-    commentsCount: 11,
-    usefulCount: 43,
-    authorName: "Kassahun Mengistu",
-    authorAvatar: "/images/user_review_card.jpg",
-    authorRole: "Certified Hydraulic Plumber",
-    authorLocation: "Megala Market, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/diredawa_banner.jpg",
-    materials: ["Type L Copper Tubing", "Silver-Phosphor Rods", "Stay-Clean Flux", "Dielectric Unions"],
-    tools: ["Oxy-Acetylene Torch", "Deburring Tool", "Tubing Cutter", "Pressure Gauge"],
-    fullStory:
-      "Commercial kitchens in Megala require manifolds capable of withstanding 8 bar pressure without micro-fissures. In this installation, every copper fitting was reamed, acid-fluxed, and heated uniformly to 650°C before silver-phosphor brazing. Hydrostatic pressure testing held rock steady at 120 PSI for 24 hours.",
-  },
-  {
-    id: "curated-4",
-    title: "MARBLE TILE ACCENT ALIGNMENT",
-    category: "Masonry & Tile",
-    glassBadge: "12 MIN · GENDE KORE",
-    snippet:
-      "Laser-guided subfloor leveling and anti-fracture membrane laying for seamless large-format porcelain.",
-    views: 388,
-    likesCount: 51,
-    commentsCount: 7,
-    usefulCount: 35,
-    authorName: "Yohannes Bekele",
-    authorAvatar: "/images/user_contract_card.jpg",
-    authorRole: "Master Tile Mason",
-    authorLocation: "Gende Kore, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/diredawa_station.jpg",
-    materials: ["60x120cm Porcelain", "Polymer Modified Thin-Set", "Epoxy Grout", "Leveling Spacers"],
-    tools: ["Cross-Line Laser", "Notched Trowel 12mm", "Wet Tile Saw", "Rubber Mallet"],
-    fullStory:
-      "Large-format 60x120cm porcelain tiles require zero deflection. We poured a self-leveling underlayment with high-strength Portland mix, applied crack-isolation mesh, and back-buttered each tile to achieve 98% adhesive coverage. The result is a dead-flat plane with laser-aligned 1.5mm joints filled with stain-proof epoxy grout.",
-  },
-];
-
-const CURATED_KNOWLEDGE_POSTS: CraftItem[] = [
-  {
-    id: "curated-know-1",
-    title: "LEAK DETECT IN CONCRETE SLABS",
-    category: "Tips & Q&A",
-    glassBadge: "8 MIN · Q&A",
-    snippet:
-      "Non-destructive acoustic listening method to locate concealed under-slab pipe ruptures without excavating tiles.",
-    views: 612,
-    likesCount: 94,
-    commentsCount: 18,
-    usefulCount: 68,
-    authorName: "Mustafa Ahmed",
-    authorAvatar: "/landing/skilled-workers-hero.jpg",
-    authorRole: "Leak Diagnostics Specialist",
-    authorLocation: "Kebele 04, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/diredawa_city.jpg",
-    materials: ["Electronic Listening Rod", "Pressure Dampeners", "Thermal Probe"],
-    tools: ["Ground Microphone", "Acoustic Amplifier", "Digital Pressure Transducer"],
-    fullStory:
-      "Never start breaking concrete before isolating the exact pressure drop frequency! By pressurizing the domestic line with nitrogen to 60 PSI, escaping gas creates a distinct 300Hz-800Hz sound wave that our ground sensor pinpoints within a 10cm radius.",
-  },
-  {
-    id: "curated-know-2",
-    title: "CIRCUIT BREAKER SIZING FOR DRIERS",
-    category: "Electrical",
-    glassBadge: "10 MIN · TECHNICAL",
-    snippet:
-      "Why standard 16A miniature breakers trip under industrial motor starting inrush and how to select Type C curves.",
-    views: 450,
-    likesCount: 68,
-    commentsCount: 12,
-    usefulCount: 50,
-    authorName: "Sileshi Kebede",
-    authorAvatar: "/images/worker_holding_card.png",
-    authorRole: "Industrial Electrician",
-    authorLocation: "Industrial Zone, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/artisan-login-hero.jpg",
-    materials: ["Type C MCB (25A)", "6mm² Copper Wire", "DIN Rail Enclosure"],
-    tools: ["Clamp Meter", "Megohmmeter", "Insulated Screwdrivers"],
-    fullStory:
-      "Inductive motor loads like heavy compressors and sawmill motors draw 5x to 7x rated current for the first 300 milliseconds. Using standard Type B domestic breakers causes nuisance tripping. Switching to Type C allows that momentary magnetic burst while preserving reliable thermal overload protection.",
-  },
-  {
-    id: "curated-know-3",
-    title: "EXTERIOR STUCCO CURE IN DRY HEAT",
-    category: "Painting & Decor",
-    glassBadge: "14 MIN · WEATHER TIPS",
-    snippet:
-      "Techniques for hydrating cementitious render during Dire Dawa's peak sun to prevent shrinkage hairline cracking.",
-    views: 310,
-    likesCount: 42,
-    commentsCount: 8,
-    usefulCount: 29,
-    authorName: "Solomon Girma",
-    authorAvatar: "/images/user_fayda_card.jpg",
-    authorRole: "Finishing Specialist",
-    authorLocation: "Dechetu, Dire Dawa",
-    isVerified: true,
-    mediaUrl: "/images/diredawa_street.jpg",
-    materials: ["Hydrated Lime", "Sharp Silica Sand", "Polypropylene Microfibers", "Curing Spray"],
-    tools: ["Spray Gun", "Plasterer's Float", "Shade Cloth"],
-    fullStory:
-      "Direct afternoon sun pulls moisture out of fresh mortar before cement hydration is complete. We drape 70% shade netting over scaffolding and mist the wall three times daily for the first 72 hours. Adding 0.2% polypropylene microfibers eliminates shrinkage micro-cracking.",
-  },
-];
-
 type CommunityComment = {
   id: string;
   content: string;
@@ -393,18 +232,14 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
       [id]: { isLiked: nextLiked, count: nextCount },
     }));
 
-    if (item.id && !item.id.startsWith("curated-")) {
-      const res = await toggleLikePost(item.id);
-      if (!res.success) {
-        showToast(res.error || t("community.likeFailed"));
-        // Revert
-        setLikesState((prev) => ({
-          ...prev,
-          [id]: current,
-        }));
-      }
-    } else {
-      showToast(nextLiked ? t("community.likedToast") : t("community.likeRemovedToast"));
+    const res = await toggleLikePost(item.id);
+    if (!res.success) {
+      showToast(res.error || t("community.likeFailed"));
+      // Revert
+      setLikesState((prev) => ({
+        ...prev,
+        [id]: current,
+      }));
     }
   };
 
@@ -429,14 +264,10 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
       },
     }));
 
-    if (item.id && !item.id.startsWith("curated-")) {
-      const res = await votePostUseful(item.id, isNowUseful ? "useful" : null);
-      if (!res.success) {
-        showToast(res.error || t("community.voteFailed"));
-        setUsefulVotes((prev) => ({ ...prev, [id]: current }));
-      } else {
-        showToast(isNowUseful ? t("community.usefulToast") : t("community.voteRemovedToast"));
-      }
+    const res = await votePostUseful(item.id, isNowUseful ? "useful" : null);
+    if (!res.success) {
+      showToast(res.error || t("community.voteFailed"));
+      setUsefulVotes((prev) => ({ ...prev, [id]: current }));
     } else {
       showToast(isNowUseful ? t("community.usefulToast") : t("community.voteRemovedToast"));
     }
@@ -463,14 +294,10 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
       },
     }));
 
-    if (item.id && !item.id.startsWith("curated-")) {
-      const res = await votePostUseful(item.id, isNowNotUseful ? "not_useful" : null);
-      if (!res.success) {
-        showToast(res.error || t("community.feedbackFailed"));
-        setUsefulVotes((prev) => ({ ...prev, [id]: current }));
-      } else {
-        showToast(isNowNotUseful ? t("community.feedbackSavedToast") : t("community.dislikeRemovedToast"));
-      }
+    const res = await votePostUseful(item.id, isNowNotUseful ? "not_useful" : null);
+    if (!res.success) {
+      showToast(res.error || t("community.feedbackFailed"));
+      setUsefulVotes((prev) => ({ ...prev, [id]: current }));
     } else {
       showToast(isNowNotUseful ? t("community.feedbackSavedToast") : t("community.dislikeRemovedToast"));
     }
@@ -509,7 +336,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
   /* Open Project Details & fetch comments */
   const openProjectDetails = async (project: CraftItem) => {
     setSelectedProject(project);
-    if (project.id && !project.id.startsWith("curated-") && !commentsByPost[project.id]) {
+    if (project.id && !commentsByPost[project.id]) {
       const comments = await getCommunityComments(project.id);
       setCommentsByPost((prev) => ({ ...prev, [project.id]: comments as CommunityComment[] }));
     }
@@ -522,32 +349,14 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     setSubmittingComment(true);
 
     const postId = selectedProject.id;
-    if (postId && !postId.startsWith("curated-")) {
-      const res = await createCommunityComment(postId, commentDraft.trim());
-      if (res.success) {
-        setCommentDraft("");
-        const comments = await getCommunityComments(postId);
-        setCommentsByPost((prev) => ({ ...prev, [postId]: comments as CommunityComment[] }));
-        showToast(t("community.commentAddedToast"));
-      } else {
-        showToast(res.error || t("community.commentFailed"));
-      }
-    } else {
-      // Local addition for curated mock
-      const newComment: CommunityComment = {
-        id: `local-${Date.now()}`,
-        content: commentDraft.trim(),
-        created_at: new Date().toISOString(),
-        author_name: t("community.youArtisan"),
-        author_avatar: "/images/worker_guide_avatar.jpg",
-        role: "worker",
-      };
-      setCommentsByPost((prev) => ({
-        ...prev,
-        [postId]: [...(prev[postId] || []), newComment],
-      }));
+    const res = await createCommunityComment(postId, commentDraft.trim());
+    if (res.success) {
       setCommentDraft("");
-      showToast(t("community.commentPostedToast"));
+      const comments = await getCommunityComments(postId);
+      setCommentsByPost((prev) => ({ ...prev, [postId]: comments as CommunityComment[] }));
+      showToast(t("community.commentAddedToast"));
+    } else {
+      showToast(res.error || t("community.commentFailed"));
     }
     setSubmittingComment(false);
   };
@@ -561,7 +370,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         category: p.category || t("community.cat.general"),
         glassBadge: `${p.category?.toUpperCase() || "CRAFT"} · DIRE DAWA`,
         snippet: p.content || "",
-        views: Number(p.likes_count || 0) * 7 + 19,
+        views: Number(p.likes_count || 0) + Number(p.comments_count || 0),
         likesCount: Number(p.likes_count || 0),
         commentsCount: Number(p.comments_count || 0),
         usefulCount: Number(p.useful_count || 0),
@@ -572,20 +381,17 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         authorLocation: "Dire Dawa",
         isVerified: Boolean(p.is_verified),
         mediaUrl: p.media_url || "/images/worker_workbench_hero.jpg",
-        materials: [t("community.defaultMaterial1"), t("community.defaultMaterial2")],
-        tools: [t("community.defaultTool1")],
         fullStory: p.content || "",
         isLiked: Boolean(p.is_liked),
         currentUserVote: p.current_user_vote || null,
         isDbPost: true,
       };
     });
-  }, [dbPosts]);
+  }, [dbPosts, t]);
 
-  /* Combined lists filtered by category and search */
-  const allShowcaseItems: CraftItem[] = useMemo(() => {
-    const list = [...CURATED_SHOWCASE_PROJECTS, ...formattedDbPosts.filter((_, idx) => idx % 2 === 0)];
-    return list.filter((item) => {
+  /* Live DB lists split cleanly by announcement/Q&A vs trade showcase */
+  const filteredDbPosts = useMemo(() => {
+    return formattedDbPosts.filter((item) => {
       const matchesCat =
         selectedCategory === "ALL" ||
         item.category.toLowerCase().includes(selectedCategory.toLowerCase());
@@ -598,20 +404,28 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
     });
   }, [formattedDbPosts, selectedCategory, searchQuery]);
 
-  const allKnowledgeItems: CraftItem[] = useMemo(() => {
-    const list = [...CURATED_KNOWLEDGE_POSTS, ...formattedDbPosts.filter((_, idx) => idx % 2 === 1)];
-    return list.filter((item) => {
-      const matchesCat =
-        selectedCategory === "ALL" ||
-        item.category.toLowerCase().includes(selectedCategory.toLowerCase());
-      const matchesSearch =
-        !searchQuery ||
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.snippet.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.authorName.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCat && matchesSearch;
-    });
-  }, [formattedDbPosts, selectedCategory, searchQuery]);
+  const isKnowledgeOrAnnouncement = (category: string) => {
+    const lower = category.toLowerCase();
+    return (
+      lower.includes("tip") ||
+      lower.includes("q&a") ||
+      lower.includes("announcement") ||
+      lower.includes("safety") ||
+      lower.includes("policy") ||
+      lower.includes("system") ||
+      lower.includes("workshop")
+    );
+  };
+
+  const allShowcaseItems: CraftItem[] = useMemo(
+    () => filteredDbPosts.filter((item) => !isKnowledgeOrAnnouncement(item.category)),
+    [filteredDbPosts]
+  );
+
+  const allKnowledgeItems: CraftItem[] = useMemo(
+    () => filteredDbPosts.filter((item) => isKnowledgeOrAnnouncement(item.category)),
+    [filteredDbPosts]
+  );
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-6 pb-10 sm:pb-12">
@@ -649,16 +463,16 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
             {isSearchOpen ? <RiCloseLine className="w-5 h-5" /> : <RiSearch2Line className="w-5 h-5" />}
           </button>
 
-          {/* Notifications Bell */}
+          {/* Refresh Feed Button */}
           <button
             type="button"
-            onClick={() => showToast(t("community.toast.updates3"))}
-            className="w-11 h-11 rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover flex items-center justify-center transition-all active:scale-95 relative cursor-pointer"
+            onClick={() => fetchPosts()}
+            disabled={loading}
+            className="w-11 h-11 rounded-full border border-border-button-default bg-background-secondary-default text-text-primary hover:bg-background-secondary-hover flex items-center justify-center transition-all active:scale-95 relative cursor-pointer disabled:opacity-50"
             aria-label={t("community.notificationsAria")}
-            title={t("community.notifTitle")}
+            title="Refresh live feed"
           >
-            <RiNotification3Line className="w-5 h-5" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-background-primary-default" />
+            <RiNotification3Line className={`w-5 h-5 ${loading ? "animate-pulse text-emerald-500" : ""}`} />
           </button>
 
           {/* Profile Avatar */}
@@ -667,7 +481,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
             title={t("community.yourProfile")}
           >
             <img
-              src="/images/worker_guide_avatar.jpg"
+              src="/default-avatar.svg"
               alt={t("community.profileAlt")}
               className="w-full h-full object-cover"
             />
@@ -736,7 +550,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
         className="flex items-center gap-3 p-3 sm:p-3.5 rounded-2xl bg-background-secondary-default hover:bg-background-secondary-hover border border-border-button-default/80 cursor-pointer shadow-sm transition-all group active:scale-[0.99]"
       >
         <div className="w-9 h-9 rounded-full overflow-hidden bg-background-tertiary-default shrink-0 border border-border-button-default">
-          <img src="/images/worker_guide_avatar.jpg" alt="" className="w-full h-full object-cover" />
+          <img src="/default-avatar.svg" alt="" className="w-full h-full object-cover" />
         </div>
         <div className="flex-1 text-xs sm:text-sm text-text-placeholder font-medium truncate">
           {t("community.shareCraftLong")}
@@ -1392,7 +1206,7 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                         className="flex items-start gap-3 p-3.5 rounded-2xl bg-background-secondary-default border border-border-button-default/50"
                       >
                         <img
-                          src={comment.author_avatar || "/images/worker_guide_avatar.jpg"}
+                          src={comment.author_avatar || "/default-avatar.svg"}
                           alt={comment.author_name}
                           className="w-8 h-8 rounded-full object-cover border border-border-button-default"
                         />

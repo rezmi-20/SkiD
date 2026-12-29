@@ -4,7 +4,7 @@ import React, { useState, useTransition } from "react";
 import { 
   Megaphone, MessageSquare, HelpCircle, Star, Plus, 
   Trash2, Edit, Check, Eye, EyeOff, Search, AlertCircle, 
-  Sparkles, CheckCircle2, ChevronRight, X
+  Sparkles, CheckCircle2, ChevronRight, X, ExternalLink, Globe, LayoutGrid
 } from "lucide-react";
 import { 
   createLandingFaq, updateLandingFaq, deleteLandingFaq, toggleLandingFaq,
@@ -12,7 +12,7 @@ import {
   createOfficialAnnouncement,
   broadcastOperationalNotification,
 } from "@/lib/actions/content-management";
-import { removeCommunityPost } from "@/lib/actions/community";
+import { removeCommunityPost, deleteCommunityPostPermanently } from "@/lib/actions/community";
 import { useFeedback } from "@/components/ui/feedback";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -45,6 +45,8 @@ interface PostItem {
   title: string;
   content: string;
   category: string;
+  mediaUrl?: string | null;
+  createdAt?: string | null;
   authorName: string;
   likesCount: number;
   flagsCount: number;
@@ -66,7 +68,10 @@ export function ContentAdministrationHub({
 }: Props) {
   const { toast, confirmDialog, promptDialog } = useFeedback();
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState<"faqs" | "testimonials" | "feed" | "broadcast">("faqs");
+  const [activeTab, setActiveTab] = useState<
+    "live-landing" | "live-feed" | "faqs" | "testimonials" | "feed" | "broadcast"
+  >("live-landing");
+  const [previewLang, setPreviewLang] = useState<"ALL" | "EN" | "አማ" | "ORO">("ALL");
 
   // FAQ State
   const [faqs, setFaqs] = useState<FaqItem[]>(initialFaqs);
@@ -96,6 +101,10 @@ export function ContentAdministrationHub({
   const [posts, setPosts] = useState<PostItem[]>(initialPosts);
   const [postSearch, setPostSearch] = useState("");
   const [postFilter, setPostFilter] = useState<"all" | "active" | "hidden">("all");
+  const [postModalOpen, setPostModalOpen] = useState(false);
+  const [newPostCategory, setNewPostCategory] = useState("Announcements");
+  const [newPostTitle, setNewPostTitle] = useState("");
+  const [newPostContent, setNewPostContent] = useState("");
 
   // Announcement State
   const [annTitle, setAnnTitle] = useState("");
@@ -397,9 +406,61 @@ export function ContentAdministrationHub({
       const res = await removeCommunityPost(postId, next, reason);
       if (res.success) {
         setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, isRemoved: next } : p)));
-        showStatus(`Post ${next ? "hidden" : "restored"}.`);
+        showStatus(`Post ${next ? "hidden from" : "restored to"} live social feed.`);
       } else {
         toast.error(res.error || "Failed to update post status.");
+      }
+    });
+  };
+
+  const handleDeletePostPermanently = async (postId: string, postTitle: string) => {
+    const reason = await promptDialog({
+      title: "Delete Social Feed Post Permanently",
+      description: `Permanently delete “${postTitle}”? This cannot be undone and will be logged.`,
+      placeholder: "Reason for permanently deleting this post...",
+      confirmLabel: "Delete Permanently",
+      variant: "danger",
+      required: true,
+      requiredError: "A moderation reason is required for permanent deletion.",
+    });
+    if (!reason) return;
+
+    startTransition(async () => {
+      const res = await deleteCommunityPostPermanently(postId, reason);
+      if (res.success) {
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+        showStatus("Community post permanently deleted.");
+      } else {
+        toast.error(res.error || "Failed to delete community post.");
+      }
+    });
+  };
+
+  const handleCreateFeedPost = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPostTitle.trim() || !newPostContent.trim()) {
+      setErrorMessage("Post title and content are required.");
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        const res = await createOfficialAnnouncement({
+          title: newPostTitle,
+          content: newPostContent,
+          category: newPostCategory,
+        });
+        if (res.success && res.post) {
+          setPosts((prev) => [res.post!, ...prev]);
+          setNewPostTitle("");
+          setNewPostContent("");
+          setPostModalOpen(false);
+          showStatus("New post published live to Social Feed.");
+        } else {
+          setErrorMessage(res.error || "Failed to create social feed post.");
+        }
+      } catch (err: any) {
+        setErrorMessage(err.message || "Failed to create social feed post.");
       }
     });
   };
@@ -422,10 +483,13 @@ export function ContentAdministrationHub({
         });
 
         if (res.success && res.postId) {
+          if (res.post) {
+            setPosts((prev) => [res.post!, ...prev]);
+          }
           showStatus("Official announcement published to community feed.");
           setAnnTitle("");
           setAnnContent("");
-          setActiveTab("feed");
+          setActiveTab("live-feed");
         } else {
           setErrorMessage(res.error || "Failed to post announcement.");
         }
@@ -477,18 +541,62 @@ export function ContentAdministrationHub({
   return (
     <div className="space-y-6 pb-24 w-full">
       {/* Flush Unboxed Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            {t("adminExtra.content.hubTitle")}
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {t("adminExtra.content.hubSub")}
-          </p>
+      <div className="flex flex-col gap-4 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              {t("adminExtra.content.hubTitle")}
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t("adminExtra.content.hubSub")}
+            </p>
+          </div>
+
+          {/* Direct Live Site Links */}
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-foreground border border-border text-xs font-semibold inline-flex items-center gap-1.5 transition"
+            >
+              <Globe size={13} className="text-emerald-500" />
+              <span>Open Live Landing Page</span>
+              <ExternalLink size={12} className="text-muted-foreground" />
+            </a>
+            <a
+              href="/community/feed"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-foreground border border-border text-xs font-semibold inline-flex items-center gap-1.5 transition"
+            >
+              <LayoutGrid size={13} className="text-emerald-500" />
+              <span>Open Live Social Feed</span>
+              <ExternalLink size={12} className="text-muted-foreground" />
+            </a>
+          </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1 bg-secondary/80 p-1 rounded-xl border border-border self-start sm:self-auto overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 bg-secondary/80 p-1 rounded-xl border border-border self-start overflow-x-auto no-scrollbar max-w-full">
+          <button
+            onClick={() => setActiveTab("live-landing")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+              activeTab === "live-landing" ? "bg-card text-foreground font-bold shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Globe size={12} />
+            <span>Live Landing Page</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("live-feed")}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+              activeTab === "live-feed" ? "bg-card text-foreground font-bold shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <LayoutGrid size={12} />
+            <span>Live Social Feed ({posts.filter((p) => !p.isRemoved).length})</span>
+          </button>
           <button
             onClick={() => setActiveTab("faqs")}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
@@ -540,6 +648,394 @@ export function ContentAdministrationHub({
           <button onClick={() => setErrorMessage(null)} className="text-red-400 hover:text-white text-sm">
             ×
           </button>
+        </div>
+      )}
+
+      {/* ── TAB 0A: INTERACTIVE LIVE LANDING PAGE VIEW ──────────────────────────── */}
+      {activeTab === "live-landing" && (
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-border bg-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Online Landing Page Mirror (/)</span>
+              </div>
+              <h2 className="text-base font-bold text-foreground">
+                Inspect & Administer Live Landing Page Content
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Changes made below immediately update the public landing page for first-time visitors across Dire Dawa.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 bg-secondary p-1 rounded-lg border border-border">
+                {(["ALL", "EN", "አማ", "ORO"] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setPreviewLang(lang)}
+                    className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
+                      previewLang === lang
+                        ? "bg-card text-foreground shadow-xs border border-border"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                ))}
+              </div>
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-xs font-semibold inline-flex items-center gap-1.5 text-foreground"
+              >
+                <span>Open Public Landing</span>
+                <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
+
+          {/* Live Landing Testimonials Section */}
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Star size={15} className="text-amber-500" />
+                  <span>Landing Page Testimonials ({testimonials.filter((x) => previewLang === "ALL" || x.language === previewLang).length})</span>
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Only live (green) testimonials appear on `/`. Drafts stay hidden until activated.
+                </p>
+              </div>
+              {canModerate && (
+                <button
+                  type="button"
+                  onClick={openAddTestimonialModal}
+                  className="px-3.5 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer self-start sm:self-auto"
+                >
+                  <Plus size={14} />
+                  <span>Add Testimonial</span>
+                </button>
+              )}
+            </div>
+
+            {testimonials.filter((x) => previewLang === "ALL" || x.language === previewLang).length === 0 ? (
+              <div className="p-8 rounded-xl border border-dashed border-border bg-secondary/40 text-center space-y-2">
+                <p className="text-xs font-semibold text-foreground">No testimonials published in this view yet.</p>
+                <p className="text-xs text-muted-foreground">Click “Add Testimonial” to publish a verified client or artisan quote onto the landing page.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {testimonials
+                  .filter((x) => previewLang === "ALL" || x.language === previewLang)
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
+                        item.isActive ? "bg-background border-border" : "bg-secondary/30 border-dashed border-border opacity-75"
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-secondary border border-border text-muted-foreground">
+                            {item.language} · {item.trade}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!canModerate}
+                            onClick={() => handleToggleTestimonial(item.id, item.isActive)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase cursor-pointer ${
+                              item.isActive
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                                : "bg-secondary text-muted-foreground border border-border"
+                            }`}
+                          >
+                            {item.isActive ? "Live on /" : "Hidden Draft"}
+                          </button>
+                        </div>
+                        <p className="text-xs italic text-foreground/90 leading-relaxed">
+                          “{item.quote.replace(/^“|”$/g, "")}”
+                        </p>
+                        <div className="text-xs font-bold text-foreground">
+                          {item.name} <span className="font-normal text-muted-foreground">· {item.role}</span>
+                        </div>
+                      </div>
+                      {canModerate && (
+                        <div className="pt-2 border-t border-border flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditTestimonialModal(item)}
+                            className="px-2.5 py-1 rounded bg-secondary hover:bg-secondary/80 text-xs text-foreground border border-border inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit size={11} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTestimonial(item.id)}
+                            className="px-2.5 py-1 rounded bg-destructive/10 hover:bg-destructive/20 text-xs text-destructive border border-destructive/20 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 size={11} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+
+          {/* Live Landing FAQs Section */}
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <HelpCircle size={15} className="text-emerald-500" />
+                  <span>Landing Page Custom FAQs ({faqs.filter((x) => previewLang === "ALL" || x.language === previewLang).length})</span>
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Manage active questions displayed inside the FAQ showcase on `/`.
+                </p>
+              </div>
+              {canModerate && (
+                <button
+                  type="button"
+                  onClick={openAddFaqModal}
+                  className="px-3.5 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer self-start sm:self-auto"
+                >
+                  <Plus size={14} />
+                  <span>Add FAQ</span>
+                </button>
+              )}
+            </div>
+
+            {faqs.filter((x) => previewLang === "ALL" || x.language === previewLang).length === 0 ? (
+              <div className="p-8 rounded-xl border border-dashed border-border bg-secondary/40 text-center space-y-2">
+                <p className="text-xs font-semibold text-foreground">No custom database FAQs added yet.</p>
+                <p className="text-xs text-muted-foreground">Add custom FAQs above to feature tailored guidance on the landing page.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {faqs
+                  .filter((x) => previewLang === "ALL" || x.language === previewLang)
+                  .map((faq) => (
+                    <div
+                      key={faq.id}
+                      className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
+                        faq.isActive ? "bg-background border-border" : "bg-secondary/30 border-dashed border-border opacity-75"
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-secondary border border-border text-muted-foreground">
+                            {faq.language} · {faq.topic}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!canModerate}
+                            onClick={() => handleToggleFaq(faq.id, faq.isActive)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase cursor-pointer ${
+                              faq.isActive
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                                : "bg-secondary text-muted-foreground border border-border"
+                            }`}
+                          >
+                            {faq.isActive ? "Live on /" : "Hidden"}
+                          </button>
+                        </div>
+                        <h4 className="text-sm font-bold text-foreground">{faq.question}</h4>
+                        <p className="text-xs text-muted-foreground line-clamp-3">{faq.answer}</p>
+                      </div>
+                      {canModerate && (
+                        <div className="pt-2 border-t border-border flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditFaqModal(faq)}
+                            className="px-2.5 py-1 rounded bg-secondary hover:bg-secondary/80 text-xs text-foreground border border-border inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit size={11} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFaq(faq.id)}
+                            className="px-2.5 py-1 rounded bg-destructive/10 hover:bg-destructive/20 text-xs text-destructive border border-destructive/20 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 size={11} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB 0B: INTERACTIVE LIVE SOCIAL FEED VIEW ──────────────────────────── */}
+      {activeTab === "live-feed" && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Online Social Feed (/community/feed)</span>
+              </div>
+              <h2 className="text-base font-bold text-foreground">
+                Live Community & Craft Feed Administration
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Inspect every post currently on the public social feed, publish official posts, hide inappropriate items, or permanently delete them.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canModerate && (
+                <button
+                  type="button"
+                  onClick={() => setPostModalOpen(true)}
+                  className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+                >
+                  <Plus size={14} />
+                  <span>Add Feed Post</span>
+                </button>
+              )}
+              <a
+                href="/community/feed"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-xs font-semibold inline-flex items-center gap-1.5 text-foreground"
+              >
+                <span>Open Public Feed</span>
+                <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
+
+          {/* Search + Status Filters */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                value={postSearch}
+                onChange={(e) => setPostSearch(e.target.value)}
+                placeholder={t("adminExtra.content.searchPh")}
+                className="w-full bg-secondary border border-border rounded-lg pl-9 pr-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              {(["all", "active", "hidden"] as const).map((filterKey) => (
+                <button
+                  key={filterKey}
+                  type="button"
+                  onClick={() => setPostFilter(filterKey)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
+                    postFilter === filterKey
+                      ? filterKey === "hidden"
+                        ? "bg-destructive text-destructive-foreground font-bold shadow-xs"
+                        : "bg-accent text-accent-foreground font-bold shadow-xs"
+                      : "bg-secondary text-muted-foreground border border-border"
+                  }`}
+                >
+                  {filterKey === "all"
+                    ? `${t("adminExtra.common.all")} (${posts.length})`
+                    : filterKey === "active"
+                    ? `Live (${posts.filter((p) => !p.isRemoved).length})`
+                    : `${t("adminExtra.content.hidden")} (${posts.filter((p) => p.isRemoved).length})`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredPosts.length === 0 ? (
+            <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card space-y-2">
+              <p className="text-sm font-bold text-foreground">No social feed posts match this filter.</p>
+              <p className="text-xs text-muted-foreground">
+                Real worker showcases, discussions, and official announcements appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className={`rounded-2xl border overflow-hidden flex flex-col justify-between bg-card shadow-xs ${
+                    post.isRemoved ? "border-destructive/40 opacity-80" : "border-border"
+                  }`}
+                >
+                  <div>
+                    {post.mediaUrl && (
+                      <div className="relative h-40 w-full bg-secondary overflow-hidden border-b border-border">
+                        <img
+                          src={post.mediaUrl}
+                          alt={post.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-4 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-secondary text-foreground border border-border">
+                          {post.category}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
+                            post.isRemoved
+                              ? "bg-destructive/15 text-destructive"
+                              : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          }`}
+                        >
+                          {post.isRemoved ? t("adminExtra.content.hidden") : "Live"}
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm font-bold text-foreground line-clamp-1">{post.title}</h3>
+                      <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">{post.content}</p>
+
+                      <div className="pt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span className="font-semibold text-foreground">{post.authorName}</span>
+                        <span className="font-mono">
+                          ♥ {post.likesCount} · Flags: <strong className={post.flagsCount > 0 ? "text-destructive" : ""}>{post.flagsCount}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {canModerate && (
+                    <div className="px-4 py-3 border-t border-border bg-secondary/30 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePostRemove(post.id, post.isRemoved)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                          post.isRemoved
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30"
+                            : "bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 border border-amber-500/30"
+                        }`}
+                      >
+                        {post.isRemoved ? <Eye size={12} /> : <EyeOff size={12} />}
+                        <span>{post.isRemoved ? "Restore Live" : "Hide"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePostPermanently(post.id, post.title)}
+                        className="px-3 py-1.5 rounded-lg bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={12} />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -718,7 +1214,7 @@ export function ContentAdministrationHub({
 
           {testimonials.length === 0 && (
             <div className="p-12 text-center text-muted-foreground bg-card rounded-xl border border-dashed border-border">
-              No custom testimonials added yet. Displaying default curated reviews from Dire Dawa clients and artisans.
+              No testimonials published yet. Add verified client or artisan testimonials to display them on the landing page.
             </div>
           )}
         </div>
@@ -812,16 +1308,26 @@ export function ContentAdministrationHub({
                     </td>
                     <td className="p-3.5 text-right">
                       {canModerate && (
-                        <button
-                          onClick={() => handleTogglePostRemove(post.id, post.isRemoved)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            post.isRemoved
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30"
-                              : "bg-destructive/15 text-destructive hover:bg-destructive/25 border border-destructive/30"
-                          }`}
-                        >
-                          {post.isRemoved ? t("adminExtra.content.visible") : t("adminExtra.content.hidden")}
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleTogglePostRemove(post.id, post.isRemoved)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              post.isRemoved
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30"
+                                : "bg-destructive/15 text-destructive hover:bg-destructive/25 border border-destructive/30"
+                            }`}
+                          >
+                            {post.isRemoved ? t("adminExtra.content.visible") : t("adminExtra.content.hidden")}
+                          </button>
+                          <button
+                            onClick={() => handleDeletePostPermanently(post.id, post.title)}
+                            className="px-2.5 py-1.5 rounded-lg bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Delete permanently"
+                          >
+                            <Trash2 size={12} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -1177,6 +1683,78 @@ export function ContentAdministrationHub({
                   className="px-5 py-2 rounded-lg bg-accent text-accent-foreground font-bold uppercase tracking-wider hover:opacity-90 shadow-xs cursor-pointer"
                 >
                   {isPending ? t("adminExtra.content.saving") : t("common.save")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── QUICK ADD SOCIAL FEED POST MODAL ───────────────────────────────────── */}
+      {postModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-2xl relative text-foreground">
+            <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
+              <h3 className="text-sm font-bold text-foreground">Publish Official Social Feed Post</h3>
+              <button
+                type="button"
+                onClick={() => setPostModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground p-1 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateFeedPost} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block text-muted-foreground mb-1">Category</label>
+                <select
+                  value={newPostCategory}
+                  onChange={(e) => setNewPostCategory(e.target.value)}
+                  className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
+                >
+                  <option value="Announcements">Announcements</option>
+                  <option value="Safety Notice">Safety Notice</option>
+                  <option value="Artisan Workshops">Artisan Workshops</option>
+                  <option value="System Update">System Update</option>
+                  <option value="Tips & Q&A">Tips & Q&A</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-muted-foreground mb-1">Post Title</label>
+                <input
+                  type="text"
+                  required
+                  value={newPostTitle}
+                  onChange={(e) => setNewPostTitle(e.target.value)}
+                  placeholder="Enter a clear post headline..."
+                  className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
+                />
+              </div>
+              <div>
+                <label className="block text-muted-foreground mb-1">Post Content</label>
+                <textarea
+                  rows={5}
+                  required
+                  value={newPostContent}
+                  onChange={(e) => setNewPostContent(e.target.value)}
+                  placeholder="Write the update or community notice..."
+                  className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent resize-none"
+                />
+              </div>
+              <div className="pt-3 border-t border-border flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPostModalOpen(false)}
+                  className="px-4 py-2 rounded-lg bg-secondary text-foreground hover:bg-secondary/80 border border-border cursor-pointer"
+                >
+                  {t("adminExtra.common.cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="px-5 py-2 rounded-lg bg-accent text-accent-foreground font-bold uppercase tracking-wider hover:opacity-90 shadow-xs cursor-pointer"
+                >
+                  {isPending ? "Publishing..." : "Publish to Feed"}
                 </button>
               </div>
             </form>
