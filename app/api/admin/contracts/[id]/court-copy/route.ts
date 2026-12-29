@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { decryptFin, maskFinLast4 } from "@/lib/fin-protection";
 import { AdminAuthorizationError, requireAdmin } from "@/lib/admin-authorization";
+import { pickPdfFont, registerEthiopicFont } from "@/lib/pdf-fonts";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,8 @@ async function audit(userId: string | null, action: string, details: Record<stri
 
 async function buildCourtCopyPdf(contract: any, clientFin: string, workerFin: string, request: any) {
   const doc = new PDFDocument({ size: "A4", margin: 56 });
+  const hasNyala = registerEthiopicFont(doc);
+  const fReg = (text?: unknown) => pickPdfFont({ hasNyala, bold: false, text });
   const chunks: Buffer[] = [];
   doc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
 
@@ -62,23 +65,23 @@ async function buildCourtCopyPdf(contract: any, clientFin: string, workerFin: st
   doc.fillColor("#374151").fontSize(10).text("Contains full Fayda Identification Numbers. Do not distribute outside the authorized legal request.");
   doc.moveDown(1.2);
 
-  doc.fillColor("#111827").fontSize(20).text(contract.job_title || "DireSkill Contract");
+  doc.fillColor("#111827").font(fReg(contract.job_title)).fontSize(20).text(contract.job_title || "DireSkill Contract");
   doc.moveDown(0.8);
-  doc.fillColor("#6b7280").fontSize(9).text(`Contract ID: ${contract.contract_id}`);
+  doc.fillColor("#6b7280").font("Helvetica").fontSize(9).text(`Contract ID: ${contract.contract_id}`);
   doc.text(`Job ID: ${contract.job_id}`);
-  doc.text(`Export reason: ${request.reason}`);
-  doc.text(`Requesting authority: ${request.requestingAuthority}`);
-  doc.text(`Case/reference: ${request.caseReference}`);
+  doc.font(fReg(request.reason)).text(`Export reason: ${request.reason}`);
+  doc.font(fReg(request.requestingAuthority)).text(`Requesting authority: ${request.requestingAuthority}`);
+  doc.font(fReg(request.caseReference)).text(`Case/reference: ${request.caseReference}`);
   doc.moveDown(1.2);
 
-  doc.fillColor("#111827").fontSize(13).text("Identity Disclosure");
+  doc.fillColor("#111827").font("Helvetica-Bold").fontSize(13).text("Identity Disclosure");
   doc.moveDown(0.5);
-  doc.fontSize(10).text(`Client: ${contract.client_name || "Client"}`);
-  doc.text(`Client FIN: ${clientFin}`);
+  doc.font(fReg(contract.client_name)).fontSize(10).text(`Client: ${contract.client_name || "Client"}`);
+  doc.font("Helvetica").text(`Client FIN: ${clientFin}`);
   doc.text(`Client verification: ${contract.client_verification_status || "Not recorded"}`);
   doc.moveDown(0.5);
-  doc.text(`Worker: ${contract.worker_name || "Worker"}`);
-  doc.text(`Worker FIN: ${workerFin}`);
+  doc.font(fReg(contract.worker_name)).text(`Worker: ${contract.worker_name || "Worker"}`);
+  doc.font("Helvetica").text(`Worker FIN: ${workerFin}`);
   doc.text(`Worker verification: ${contract.worker_verification_status || "Not recorded"}`);
   doc.moveDown(1.2);
 

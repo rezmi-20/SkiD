@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
 import { sql } from "@/lib/db";
+import { getUserNeedsOnboarding } from "@/lib/onboarding";
 
 export const dynamic = 'force-dynamic';
 
@@ -100,6 +101,7 @@ export async function GET(req: NextRequest) {
     }
 
     const userRow = rows[0];
+    const needsOnboarding = await getUserNeedsOnboarding(userRow.id);
 
     return NextResponse.json({
       id: userRow.id,
@@ -108,6 +110,7 @@ export async function GET(req: NextRequest) {
       role: userRow.role,
       emailVerified: session.user.emailVerified,
       authenticated: true,
+      needsOnboarding,
       isSuspended: userRow.is_suspended ?? false,
       workerIsVerified: Boolean(userRow.worker_is_verified && userRow.worker_identity_complete),
       workerVerificationStatus: userRow.worker_identity_complete === false && userRow.worker_verification_status === "approved" ? "incomplete" : userRow.worker_verification_status ?? null,

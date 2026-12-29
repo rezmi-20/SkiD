@@ -24,7 +24,7 @@ export const Manifesto: React.FC = () => {
     <section
       ref={sectionRef}
       id="manifesto-section"
-      className="py-[100px] sm:py-[140px] md:py-[180px] px-4 md:px-10 max-w-[1728px] mx-auto relative flex flex-col items-center text-center bg-[#FAF9F5] overflow-hidden"
+      className="py-16 sm:py-20 lg:py-24 xl:py-32 px-4 md:px-10 max-w-[1728px] mx-auto relative flex flex-col items-center text-center bg-[#FAF9F5] overflow-hidden"
     >
       {/* Exact wireframe globe SVG in sunset gradient with scroll-driven dynamic rotation */}
       <motion.div 

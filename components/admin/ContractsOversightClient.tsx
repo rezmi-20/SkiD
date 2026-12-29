@@ -28,6 +28,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import { cn } from "@/lib/utils";
 import { computeContractsSummary, filterContracts, triggerCsvDownload } from "@/lib/admin-analytics";
+import { triggerXlsxDownload } from "@/lib/xlsx-export";
 import { ContractDetailDrawer, ContractDrawerItem } from "./contracts/ContractDetailDrawer";
 import { CopyBadge } from "./ui/CopyBadge";
 import { AdminUnauthorizedNoticeModal, UnauthorizedNoticeData } from "@/components/admin/modals/AdminUnauthorizedNoticeModal";
@@ -166,21 +167,37 @@ export function ContractsOversightClient({ initialContracts }: Props) {
     [contracts, search, filter],
   );
 
+  const buildContractsExport = () => ({
+    headers: ["Contract ID", "Job Title", "Client", "Worker", "Status", "Terms Status", "Location", "Signed At", "Created At"],
+    rows: filtered.map((c) => [
+      c.id,
+      c.jobTitle || "—",
+      c.clientName || "—",
+      c.workerName || "—",
+      c.signedAt ? "Executed" : c.status || "Pending",
+      c.termsStatus || "—",
+      c.workLocation || "—",
+      c.signedAt ? new Date(String(c.signedAt)).toISOString().replace("T", " ").slice(0, 19) : "—",
+      c.createdAt ? new Date(String(c.createdAt)).toISOString().replace("T", " ").slice(0, 19) : "—",
+    ]),
+  });
+
   const handleExportContractsCsv = () => {
+    const { headers, rows } = buildContractsExport();
     triggerCsvDownload(
       `DireSkill_Contracts_${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Contract ID", "Job Title", "Client", "Worker", "Status", "Terms Status", "Location", "Signed At", "Created At"],
-      filtered.map((c) => [
-        c.id,
-        c.jobTitle,
-        c.clientName,
-        c.workerName,
-        c.signedAt ? "Executed" : c.status || "Pending",
-        c.termsStatus || "",
-        c.workLocation || "",
-        c.signedAt || "",
-        c.createdAt || "",
-      ]),
+      headers,
+      rows,
+    );
+  };
+
+  const handleExportContractsXlsx = () => {
+    const { headers, rows } = buildContractsExport();
+    triggerXlsxDownload(
+      `DireSkill_Contracts_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      "Contracts",
+      headers,
+      rows,
     );
   };
 
@@ -202,8 +219,18 @@ export function ContractsOversightClient({ initialContracts }: Props) {
           </p>
         </div>
 
-        {/* View Mode Switcher & CSV Export */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        {/* View Mode Switcher & Spreadsheet Export */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleExportContractsXlsx}
+            disabled={filtered.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold transition shadow-xs disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Excel (.xlsx)</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExportContractsCsv}

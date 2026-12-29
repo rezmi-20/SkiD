@@ -56,7 +56,7 @@ export const BrandOS: React.FC<BrandOSProps> = ({ onOpenContract, onFindWorker }
   ];
 
   return (
-    <section id="how-it-works" className="py-20 md:py-28 px-4 md:px-10 max-w-[1728px] mx-auto bg-[#FAF9F5] relative">
+    <section id="how-it-works" className="py-12 sm:py-16 lg:py-20 xl:py-24 px-4 sm:px-6 md:px-10 max-w-[1728px] mx-auto bg-[#FAF9F5] relative">
       <span id="contracts-payments" className="absolute -top-28 pointer-events-none" />
 
       {/* Clean Section Header with scroll reveal */}
@@ -92,7 +92,7 @@ export const BrandOS: React.FC<BrandOSProps> = ({ onOpenContract, onFindWorker }
                 delay: index * 0.09,
                 ease: [0.16, 1, 0.3, 1]
               }}
-              className="group relative rounded-[24px] sm:rounded-[32px] overflow-hidden bg-[#111] border border-black/10 shadow-lg min-h-[250px] xs:min-h-[280px] sm:min-h-[360px] lg:min-h-[440px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl transform-gpu will-change-transform"
+              className="group relative rounded-[24px] sm:rounded-[32px] overflow-hidden bg-[#111] border border-black/10 shadow-lg min-h-[240px] xs:min-h-[260px] sm:min-h-[320px] lg:min-h-[350px] xl:min-h-[410px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl transform-gpu will-change-transform"
             >
               {/* Background Image */}
               <img

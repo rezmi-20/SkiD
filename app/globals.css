@@ -279,25 +279,27 @@
   .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 }
 
-html {
-  overflow-x: clip;
-  max-width: 100%;
-  -webkit-text-size-adjust: 100%;
-}
+@layer base {
+  html {
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
 
-body {
-  overflow-x: clip;
-  max-width: 100%;
-  min-height: 100%;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-overflow-scrolling: touch;
-}
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+    min-height: 100%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-overflow-scrolling: touch;
+  }
 
-img {
-  max-width: 100%;
-  height: auto;
-  -webkit-user-drag: none;
-  user-select: none;
+  img {
+    max-width: 100%;
+    height: auto;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }

@@ -219,7 +219,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       stat1Label: 'Verified Artisans',
       stat1Val: '180+',
       stat2Label: 'Fayda ID Verified',
-      stat2Val: '100%',
+      stat2Val: 'Fayda',
       stat3Label: 'Avg Client Rating',
       stat3Val: '4.9★',
       trades: {
@@ -231,7 +231,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       }
     },
     trustStrip: {
-      fayda: '100% FAYDA ID VERIFIED',
+      fayda: 'FAYDA ID VERIFIED',
       chapa: 'SECURE CHAPA PAYMENTS',
       contract: 'DIGITAL CONTRACTS (PROCLAMATION 1156)',
       reviews: 'ZERO ANONYMOUS REVIEWS',
@@ -325,7 +325,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           question: 'How does Fayda ID verification work?',
           answer: "Workers upload their Ethiopia Fayda National Digital ID during registration. Our admin team manually reviews and authenticates the document. Once approved, a verified badge appears permanently on their profile. Unverified workers cannot access the platform's hiring features.",
           takeaway: 'Manual admin verification ensures only authenticated artisans receive hiring invites.',
-          badge: 'Fayda Verified · 100%'
+          badge: 'Fayda Verified'
         },
         {
           id: 'faq-2',
@@ -529,7 +529,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cards: [
         {
           num: '01',
-          badge: 'Discovery · 100% Verified',
+          badge: 'Discovery · Verified',
           problem: 'Workers advertise using hand-written posters.',
           solution: 'Search verified professionals by skill and district instantly.',
           benefit: 'Hire faster with confidence.'
@@ -602,7 +602,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       stat1Label: 'የተረጋገጡ ባለሙያዎች',
       stat1Val: '180+',
       stat2Label: 'የፋይዳ ማረጋገጫ',
-      stat2Val: '100%',
+      stat2Val: 'ፋይዳ',
       stat3Label: 'አማካይ የደንበኛ ደረጃ',
       stat3Val: '4.9★',
       trades: {
@@ -614,7 +614,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       }
     },
     trustStrip: {
-      fayda: '100% በፋይዳ መታወቂያ የተረጋገጠ',
+      fayda: 'በፋይዳ መታወቂያ የተረጋገጠ',
       chapa: 'አስተማማኝ የቻፓ ክፍያ',
       contract: 'ሕጋዊ ዲጂታል ውል (አዋጅ ቁጥር 1156)',
       reviews: 'እውነተኛ አስተያየቶች ብቻ',
@@ -708,7 +708,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           question: 'የፋይዳ መታወቂያ ማረጋገጫ እንዴት ይሰራል?',
           answer: 'ባለሙያዎች በሚመዘገቡበት ጊዜ የኢትዮጵያን የፋይዳ ብሔራዊ ዲጂታል መታወቂያቸውን ይሰቅላሉ። አስተዳዳሪዎቻችን ሰነዱን መርምረው ያረጋግጣሉ። ሲረጋገጥ የተረጋገጠ ባጅ በቋሚነት በፕሮፋይላቸው ላይ ይታያል። ያልተረጋገጡ ባለሙያዎች የቅጥር አገልግሎት ማግኘት አይችሉም።',
           takeaway: 'የአስተዳዳሪ ማረጋገጫ የታመኑ እና ማንነታቸው የተረጋገጠ ባለሙያዎች ብቻ እንዲቀጠሩ ዋስትና ይሰጣል።',
-          badge: 'በፋይዳ የተረጋገጠ · 100%'
+          badge: 'በፋይዳ የተረጋገጠ'
         },
         {
           id: 'faq-2',
@@ -912,7 +912,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cards: [
         {
           num: '01',
-          badge: 'ማግኛ · 100% የተረጋገጠ',
+          badge: 'ማግኛ · የተረጋገጠ',
           problem: 'ባለሙያዎች በግድግዳ ላይ በተለጠፈ ወረቀት ይፈልጉ ነበር።',
           solution: 'የተረጋገጡ ባለሙያዎችን በሙያ እና በክፍለ ከተማ በቀላሉ ይፈልጉ።',
           benefit: 'በፍጥነት እና በእርግጠኝነት ይቀጥሩ።'
@@ -985,7 +985,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       stat1Label: "Ogeessota Mirkanaa'an",
       stat1Val: '180+',
       stat2Label: 'Eenyummaa Faayidaa',
-      stat2Val: '100%',
+      stat2Val: 'Faayidaa',
       stat3Label: 'Madaallii Maamilaa',
       stat3Val: '4.9★',
       trades: {
@@ -997,7 +997,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       }
     },
     trustStrip: {
-      fayda: "100% EENYUMMAA FAAYIDAATIIN MIRKANAA'E",
+      fayda: "EENYUMMAA FAAYIDAATIIN MIRKANAA'E",
       chapa: 'KAFALTII CHAPA AMANAMAA',
       contract: 'WALIIGALTEE DIJITAALAA (LABSII 1156)',
       reviews: 'YAADA QULQULLUU QOFA',
@@ -1091,7 +1091,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           question: 'Eenyummaa Faayidaa mirkaneessuun akkamitti hojjeta?',
           answer: 'Ogeeyyiin yeroo galmaa\'an waraqaa Faayidaa biyyaalessaa ni ol fe\'u. Gareen keenya ragaa dhiyaate of eeggannoon ilaalee mirkaneessa. Erga mirkanaa\'ee booda beekisni mirkanaa\'uu proofaayilii isaanii irratti mul\'ata.',
           takeaway: 'Mirkaneessi hoogganootaa ogeeyyii amanamoo qofti akka hojjetan taasisa.',
-          badge: 'Faayidaan Mirkanaa\'e · 100%'
+          badge: 'Faayidaan Mirkanaa\'e'
         },
         {
           id: 'faq-2',
@@ -1295,7 +1295,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cards: [
         {
           num: '01',
-          badge: "Argachuu · 100% Mirkanaa'e",
+          badge: "Argachuu · Mirkanaa'e",
           problem: 'Ogeeyyiin waraqaa caccabaa bobaasanii beeksisu turan.',
           solution: 'Ogeessota mirkanaa\'an ogummaafi gandaan dafaa argadhaa.',
           benefit: 'Saffisaafi amantummaan qacaraa.'

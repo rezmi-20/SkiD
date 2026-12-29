@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getAdminPrincipal, hasAdminPermission } from "@/lib/admin-authorization";
-import { ensureStoredContractPdf, buildRedactedParticipantContractPdfBuffer } from "@/lib/contract-documents";
+import {
+  ensureStoredContractPdf,
+  buildLocalizedContractPdfBuffer,
+  buildRedactedParticipantContractPdfBuffer,
+  normalizeContractPdfLang,
+} from "@/lib/contract-documents";
 
 export const dynamic = "force-dynamic";
 
@@ -121,6 +126,10 @@ export async function GET(
       );
     }
 
+    const requestedLang = normalizeContractPdfLang(
+      _req.nextUrl.searchParams.get("lang") || _req.cookies.get("direskill-lang")?.value || "en",
+    );
+
     const isAdminViewer = Boolean(
       admin && (admin.role === "super_admin" || hasAdminPermission(admin, "reports.read") || hasAdminPermission(admin, "disputes.read")),
     );
@@ -133,7 +142,9 @@ export async function GET(
     let pdfBuffer: Buffer | null = null;
     if (isEndedForParticipant) {
       const viewerRole = session?.user?.id === contract.worker_id ? "worker" : "client";
-      pdfBuffer = await buildRedactedParticipantContractPdfBuffer(id, viewerRole);
+      pdfBuffer = await buildRedactedParticipantContractPdfBuffer(id, viewerRole, requestedLang);
+    } else {
+      pdfBuffer = await buildLocalizedContractPdfBuffer(id, requestedLang, null);
     }
     if (!pdfBuffer) {
       pdfBuffer = Buffer.from(contract.final_pdf_base64, "base64");

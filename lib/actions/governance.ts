@@ -182,6 +182,7 @@ export async function getAuditLogEntries(input: {
         al.target_id,
         al.reason,
         al.related_reference,
+        al.details,
         al.high_risk,
         al.executed_by_type,
         actor.admin_employee_id AS actor_employee_id,

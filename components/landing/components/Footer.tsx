@@ -30,7 +30,7 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="bg-black text-white pt-24 md:pt-[128px] pb-12 md:pb-[64px] px-6 md:px-12 rounded-t-[48px] md:rounded-t-[64px] relative z-20">
+    <footer className="bg-black text-white pt-16 sm:pt-20 lg:pt-24 pb-10 md:pb-14 px-6 md:px-12 rounded-t-[36px] sm:rounded-t-[48px] md:rounded-t-[64px] relative z-20">
       <motion.div
         initial={{ opacity: 0, y: 22 }}
         whileInView={{ opacity: 1, y: 0 }}

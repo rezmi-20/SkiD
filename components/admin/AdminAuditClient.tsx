@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
 import { triggerCsvDownload } from "@/lib/admin-analytics";
+import { triggerXlsxDownload } from "@/lib/xlsx-export";
 import { CopyBadge } from "./ui/CopyBadge";
 import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import {
@@ -34,7 +35,39 @@ interface AuditEntry {
   target_id?: string | null;
   target_type?: string | null;
   reason?: string | null;
+  related_reference?: string | null;
+  details?: Record<string, unknown> | string | null;
   ip_address?: string | null;
+}
+
+function inferAuditModule(action: string): string {
+  const lower = String(action || "").toLowerCase();
+  if (lower.includes("verification") || lower.includes("fin_revealed") || lower.includes("resubmi")) return "verification";
+  if (lower.includes("dispute")) return "disputes";
+  if (lower.includes("payment") || lower.includes("escrow") || lower.includes("chapa")) return "payments";
+  if (lower.includes("contract")) return "contracts";
+  if (lower.includes("support") || lower.includes("ticket")) return "support";
+  if (lower.includes("admin_login") || lower.includes("auth") || lower.includes("password")) return "auth";
+  if (lower.includes("admin_") || lower.includes("governance") || lower.includes("misconduct") || lower.includes("appeal")) return "governance";
+  return "general";
+}
+
+function parseDetailsObj(details: AuditEntry["details"]): Record<string, unknown> {
+  if (!details) return {};
+  if (typeof details === "object") return details;
+  try {
+    const parsed = JSON.parse(String(details));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function formatSpreadsheetTimestamp(value: unknown): string {
+  if (!value) return "—";
+  const d = new Date(String(value));
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toISOString().replace("T", " ").slice(0, 19);
 }
 
 interface AdminAuditClientProps {
@@ -87,7 +120,7 @@ export function AdminAuditClient({
   currentPage,
   params,
 }: AdminAuditClientProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { toast } = useFeedback();
   const [isExporting, setIsExporting] = useState(false);
 
@@ -107,6 +140,7 @@ export function AdminAuditClient({
         category: "Staff Work & Activity Audit",
         period: params.from && params.to ? `${params.from} to ${params.to}` : "Filtered Date Range",
         generatedAt: new Date().toISOString(),
+        language,
         metrics: {
           totalClients: 0,
           totalWorkers: 0,
@@ -155,21 +189,70 @@ export function AdminAuditClient({
     }
   };
 
+  const buildAuditExportRows = () => {
+    const headers = [
+      "Log ID",
+      "Timestamp (UTC)",
+      "Employee ID",
+      "Role",
+      "Module",
+      "Action",
+      "Target Type",
+      "Target ID",
+      "Reason",
+    ];
+    const rows = entries.map((e) => {
+      const details = parseDetailsObj(e.details);
+      const moduleName = e.module || inferAuditModule(e.action);
+      const targetType =
+        e.target_type ||
+        (typeof details.targetType === "string" ? details.targetType : "") ||
+        (typeof details.role === "string" ? details.role : "") ||
+        "—";
+      const targetId =
+        e.target_id ||
+        e.related_reference ||
+        (typeof details.contractId === "string" ? details.contractId : "") ||
+        (typeof details.userId === "string" ? details.userId : "") ||
+        "—";
+      const reasonText =
+        e.reason ||
+        (typeof details.reason === "string" ? details.reason : "") ||
+        (typeof details.decision === "string" ? details.decision : "") ||
+        (typeof details.status === "string" ? `Status: ${details.status}` : "") ||
+        "—";
+
+      return [
+        e.id,
+        formatSpreadsheetTimestamp(e.created_at),
+        e.actor_employee_id || e.actor_name || e.actor_type || "System",
+        e.actor_role || e.actor_type || "—",
+        moduleName,
+        e.action,
+        targetType,
+        targetId,
+        reasonText,
+      ];
+    });
+    return { headers, rows };
+  };
+
   const handleExportAuditCsv = () => {
+    const { headers, rows } = buildAuditExportRows();
     triggerCsvDownload(
       `DireSkill_Audit_Logs_${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Log ID", "Timestamp", "Employee ID", "Role", "Module", "Action", "Target Type", "Target ID", "Reason"],
-      entries.map((e) => [
-        e.id,
-        e.created_at ? new Date(String(e.created_at)).toISOString() : "",
-        e.actor_employee_id || e.actor_name || "",
-        e.actor_role || e.actor_type || "",
-        e.module || "",
-        e.action,
-        e.target_type || "",
-        e.target_id || "",
-        e.reason || "",
-      ]),
+      headers,
+      rows,
+    );
+  };
+
+  const handleExportAuditXlsx = () => {
+    const { headers, rows } = buildAuditExportRows();
+    triggerXlsxDownload(
+      `DireSkill_Audit_Logs_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      "Audit Logs",
+      headers,
+      rows,
     );
   };
 
@@ -195,7 +278,17 @@ export function AdminAuditClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+          <button
+            type="button"
+            onClick={handleExportAuditXlsx}
+            disabled={entries.length === 0}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold transition shadow-xs disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            <span>Excel (.xlsx)</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExportAuditCsv}

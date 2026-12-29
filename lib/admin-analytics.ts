@@ -14,7 +14,7 @@ export interface ContractAnalyticsRow {
 const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
 export function sanitizeCsvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? "" : String(value);
+  const raw = value === null || value === undefined ? "" : String(value).replace(/\r?\n+/g, " ");
   const safe = CSV_FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
   const escaped = safe.replace(/"/g, '""');
   return /[",\n\r]/.test(escaped) ? `"${escaped}"` : escaped;

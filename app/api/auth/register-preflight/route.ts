@@ -120,8 +120,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // If an earlier aborted signup left an unverified Neon Auth row with no `users`
-    // record, clean it up before starting fresh so the user never gets locked out.
+    // If an earlier aborted signup left an unverified Neon Auth row — or an
+    // abandoned OAuth/Google login with no password and no `users` record —
+    // clean it up before starting fresh so email+password OTP registration works atomically.
     const neonUsers = await sql`
       SELECT id, email, "emailVerified"
       FROM neon_auth.user
@@ -130,11 +131,12 @@ export async function POST(req: NextRequest) {
     `;
     const orphan = neonUsers[0];
     if (orphan) {
-      if (!orphan.emailVerified) {
-        await purgeIncompleteNeonAuthUser({
-          userId: String(orphan.id),
-          email: normalizedEmail,
-        });
+      const purged = await purgeIncompleteNeonAuthUser({
+        userId: String(orphan.id),
+        email: normalizedEmail,
+        allowSocialOnlyWithoutAppUser: true,
+      });
+      if (purged) {
         return NextResponse.json({
           ok: true,
           purgedIncompleteAccount: true,
@@ -152,8 +154,6 @@ export async function POST(req: NextRequest) {
       ok: true,
       registrationSignInPass: issueRegistrationSignInPass(normalizedEmail),
     });
-
-    return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[REGISTER_PREFLIGHT_ERROR]", error instanceof Error ? error.message : "UnknownError");
     return NextResponse.json(

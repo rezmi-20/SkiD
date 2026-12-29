@@ -646,11 +646,14 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                   <TopographicContourSvg className="absolute inset-0 w-full h-full pointer-events-none opacity-5 text-emerald-600" />
 
                   {/* Photo Container with Frosted Glass Badge & Bookmark Button */}
-                  <div className="relative aspect-[4/5] w-full rounded-[1.75rem] overflow-hidden bg-background-secondary-default shadow-inner">
+                  <div
+                    className="relative aspect-[16/10] w-full rounded-[1.75rem] overflow-hidden bg-background-secondary-default bg-cover bg-center shadow-inner"
+                    style={{ backgroundImage: `url("${String(item.mediaUrl || "").replace(/"/g, "%22")}")` }}
+                  >
                     <img
                       src={item.mediaUrl}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                       loading="lazy"
                     />
 
@@ -835,11 +838,14 @@ export default function CommunityFeedContent({ initialPosts }: { initialPosts: a
                   className="rounded-[2.25rem] border border-border-button-default/70 bg-background-primary-default p-3 shadow-sm hover:shadow-lg transition-all duration-300 group cursor-pointer flex flex-col justify-between relative overflow-hidden"
                 >
                   {/* Photo Container */}
-                  <div className="relative aspect-[16/10] w-full rounded-[1.75rem] overflow-hidden bg-background-secondary-default shadow-inner">
+                  <div
+                    className="relative aspect-[16/10] w-full rounded-[1.75rem] overflow-hidden bg-background-secondary-default bg-cover bg-center shadow-inner"
+                    style={{ backgroundImage: `url("${String(item.mediaUrl || "").replace(/"/g, "%22")}")` }}
+                  >
                     <img
                       src={item.mediaUrl}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                       loading="lazy"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />

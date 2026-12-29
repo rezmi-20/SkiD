@@ -104,8 +104,8 @@ export default function Navbar({
       />
 
       {/* 1. Floating Nav */}
-      <header className="fixed top-[20px] md:top-[24px] left-0 right-0 z-50 flex items-center justify-center px-4 w-full pointer-events-none">
-        <div className="pointer-events-auto w-full max-w-[1060px] flex items-center justify-between bg-[#000000] backdrop-blur-xl rounded-full px-4 py-1.5 shadow-2xl border border-white/10 h-[58px] transition-all">
+      <header className="fixed top-3 sm:top-5 md:top-6 left-0 right-0 z-50 flex items-center justify-center px-3 sm:px-4 w-full pointer-events-none">
+        <div className="pointer-events-auto w-full max-w-[1060px] flex items-center justify-between bg-[#000000] backdrop-blur-xl rounded-full px-3 sm:px-4 py-1.5 shadow-2xl border border-white/10 h-[52px] sm:h-[58px] transition-all">
           <div className="flex items-center gap-6 lg:gap-8 pl-1">
             {/* Official Brand Logo */}
             <div className="flex items-center shrink-0">
@@ -201,7 +201,7 @@ export default function Navbar({
             {/* Primary Action Button: Get Started */}
             <button
               onClick={handleGetStartedClick}
-              className="border border-[#FAF9F5]/30 text-[#FAF9F5] font-sans rounded-full hover:bg-[#FAF9F5] hover:text-black transition-all duration-300 shrink-0 flex items-center px-2.5 sm:px-4 text-[9px] sm:text-xs h-[32px] font-semibold uppercase tracking-wider cursor-pointer"
+              className="hidden sm:flex border border-[#FAF9F5]/30 text-[#FAF9F5] font-sans rounded-full hover:bg-[#FAF9F5] hover:text-black transition-all duration-300 shrink-0 items-center px-4 text-xs h-[32px] font-semibold uppercase tracking-wider whitespace-nowrap cursor-pointer"
             >
               {navLabels.getStarted}
             </button>

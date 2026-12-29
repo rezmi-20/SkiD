@@ -12,7 +12,7 @@ export const CallToAction: React.FC<CallToActionProps> = ({ onFindWorker, onJoin
   const { t } = useLanguage();
 
   return (
-    <section className="py-[120px] md:py-[160px] px-4 md:px-10 bg-[#FAF9F5] overflow-hidden">
+    <section className="py-16 sm:py-20 lg:py-24 xl:py-32 px-4 md:px-10 bg-[#FAF9F5] overflow-hidden">
       <div className="max-w-screen-xl mx-auto flex flex-col items-center text-center">
         <div className="relative z-10 flex flex-col items-center">
           {/* Official DS Emblem badge with scroll entrance animation */}
@@ -35,7 +35,7 @@ export const CallToAction: React.FC<CallToActionProps> = ({ onFindWorker, onJoin
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15, margin: "-40px" }}
             transition={{ duration: 0.85, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="font-sans text-[44px] sm:text-[60px] md:text-[80px] font-bold text-[#1B1B1B] tracking-tighter leading-[1.05] mb-12 max-w-4xl text-balance will-change-transform"
+            className="font-sans text-[34px] sm:text-[48px] lg:text-[62px] xl:text-[78px] font-bold text-[#1B1B1B] tracking-tighter leading-[1.06] mb-8 sm:mb-10 max-w-4xl text-balance will-change-transform"
           >
             {t.cta.title}
           </motion.h2>

@@ -31,6 +31,8 @@ import {
 export interface OnboardingProps {
   userRole?: "client" | "worker";
   userName?: string;
+  userEmail?: string;
+  needsOnboarding?: boolean;
   isOpen?: boolean;
   onClose?: () => void;
   onComplete?: (preferences: { theme: string; language: string }) => void;
@@ -63,6 +65,8 @@ interface TourStep {
 export default function FirstTimeOnboardingModal({
   userRole = "client",
   userName = "",
+  userEmail = "",
+  needsOnboarding = false,
   isOpen = false,
   onClose,
   onComplete,
@@ -92,8 +96,9 @@ export default function FirstTimeOnboardingModal({
   const [isDesktop, setIsDesktop] = useState(false);
   const [spotlightRect, setSpotlightRect] = useState<DOMRect | null>(null);
 
-  const userStorageKey = userName
-    ? `skid_onboarding_completed_${userName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`
+  const normalizedIdentity = (userEmail || userName || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+  const userStorageKey = normalizedIdentity
+    ? `skid_onboarding_completed_${normalizedIdentity}`
     : STORAGE_KEY;
 
   useEffect(() => {
@@ -101,33 +106,32 @@ export default function FirstTimeOnboardingModal({
     if (!isDemo) {
       try {
         const urlParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-        const hasSessionForce = typeof window !== "undefined" && (
-          window.sessionStorage?.getItem("direskill_force_onboarding") === "true" ||
-          window.sessionStorage?.getItem("direskill_first_login_onboarding") === "true"
-        );
-        if (hasSessionForce) {
+        if (typeof window !== "undefined") {
           window.sessionStorage?.removeItem("direskill_force_onboarding");
           window.sessionStorage?.removeItem("direskill_first_login_onboarding");
         }
-        const isFirstLoginAfterRegistration = Boolean(
-          urlParams?.get("onboarding") === "1" ||
-          urlParams?.get("tour") === "1" ||
-          urlParams?.get("registered") === "true" ||
-          hasSessionForce
-        );
+        const completedLocally = normalizedIdentity
+          ? localStorage.getItem(userStorageKey) === "true"
+          : false;
 
-        const completed = localStorage.getItem(userStorageKey);
-        // The onboarding guide ONLY triggers when a user registers and logs in for the FIRST time!
-        // It does NOT trigger on subsequent normal logins once completed.
-        if (isFirstLoginAfterRegistration && !completed) {
+        // Only auto-open for genuine newly registered accounts whose DB flag
+        // `onboarding_pending` is still true AND not completed locally.
+        if (needsOnboarding && !completedLocally) {
           setModalOpen(true);
-          if (typeof window !== "undefined" && window.history?.replaceState && urlParams?.has("onboarding")) {
-            const cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete("onboarding");
-            cleanUrl.searchParams.delete("registered");
-            cleanUrl.searchParams.delete("tour");
-            window.history.replaceState({}, "", cleanUrl.toString());
-          }
+        } else {
+          setModalOpen(false);
+        }
+
+        if (
+          typeof window !== "undefined" &&
+          window.history?.replaceState &&
+          (urlParams?.has("onboarding") || urlParams?.has("registered") || urlParams?.has("tour"))
+        ) {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete("onboarding");
+          cleanUrl.searchParams.delete("registered");
+          cleanUrl.searchParams.delete("tour");
+          window.history.replaceState({}, "", cleanUrl.toString());
         }
       } catch {}
     } else {
@@ -141,7 +145,7 @@ export default function FirstTimeOnboardingModal({
     };
     window.addEventListener("onboarding:start", handleStartTour);
     return () => window.removeEventListener("onboarding:start", handleStartTour);
-  }, [isOpen, isDemo, userStorageKey]);
+  }, [isOpen, isDemo, needsOnboarding, normalizedIdentity, userStorageKey]);
 
   useEffect(() => {
     if (resolvedTheme === "light" || resolvedTheme === "dark") {
@@ -349,7 +353,7 @@ export default function FirstTimeOnboardingModal({
           badge: "Alerts & Arbitration",
           title: "7. Live Alerts & Fair Dispute Center",
           description:
-            "Your notification bell alerts you on job acceptance, contract progress, and payment approvals. If an issue arises, open a dispute to freeze escrow for fair admin arbitration.",
+            "Your notification bell alerts you on job acceptance, contract progress, and payment approvals. If an issue arises, open a dispute to suspend payout for fair admin arbitration.",
           guideQuote: "Our institutional support staff arbitrates disputes with real uploaded photographic evidence.",
         },
         am: {
@@ -457,7 +461,13 @@ export default function FirstTimeOnboardingModal({
     try {
       localStorage.setItem(userStorageKey, "true");
       localStorage.setItem(STORAGE_KEY, "true");
+      window.sessionStorage?.removeItem("direskill_force_onboarding");
+      window.sessionStorage?.removeItem("direskill_first_login_onboarding");
+      window.sessionStorage?.removeItem("direskill_just_registered");
     } catch {}
+    if (!isDemo) {
+      fetch("/api/auth/onboarding", { method: "POST", credentials: "include" }).catch(() => undefined);
+    }
     if (onComplete) {
       onComplete({ theme: selectedTheme, language: currentLang });
     }

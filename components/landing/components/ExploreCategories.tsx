@@ -90,7 +90,7 @@ export const ExploreCategories: React.FC<ExploreCategoriesProps> = ({ onFindWork
   const currentCat = categories[activeCategoryIndex];
 
   return (
-    <section id="categories" className="py-14 sm:py-20 md:py-28 px-4 sm:px-6 md:px-10 max-w-[1728px] mx-auto bg-[#FAF9F5] border-t border-[#E8E6DF] relative">
+    <section id="categories" className="py-12 sm:py-16 lg:py-20 xl:py-24 px-4 sm:px-6 md:px-10 max-w-[1728px] mx-auto bg-[#FAF9F5] border-t border-[#E8E6DF] relative">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}

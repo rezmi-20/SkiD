@@ -298,7 +298,12 @@ export default function WorkerRegisterPage() {
         return;
       }
 
-      const matchingAccount = authAccount?.email === normalizedEmailKey ? authAccount : null;
+      if (preflightData.purgedIncompleteAccount) {
+        setAuthAccount(null);
+      }
+      const matchingAccount = !preflightData.purgedIncompleteAccount && authAccount?.email === normalizedEmailKey
+        ? authAccount
+        : null;
       resolvedUserId = matchingAccount?.id || "";
       let resolvedEmailVerified = matchingAccount?.emailVerified || false;
       const { authClient } = await import("@/lib/auth/client");

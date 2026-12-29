@@ -101,7 +101,7 @@ export const SKILL_FILES: SkilledFile[] = [
       sections: [
         {
           title: '01. Biometric Identification Audit',
-          content: 'Every worker undergoes a 100% ID match check against Ethiopia’s national digital ID database before receiving customer work requests.'
+          content: 'Every worker undergoes a Fayda ID match check against Ethiopia’s national digital ID database before receiving customer work requests.'
         },
         {
           title: '02. Kebele Jurisdictions',
@@ -188,7 +188,7 @@ export const STUDIO_MATCHES: StudioWorkerMatch[] = [
     rate: 4500,
     rating: 4.9,
     matchScore: 99,
-    outputTitle: 'Recommended Match: Ahmed Kedir (100% Fayda Verified)',
+    outputTitle: 'Recommended Match: Ahmed Kedir (Fayda Verified)',
     outputBody: `Certified electrical tradesman with 9+ years experience in Kazira. Specialized in heavy residential circuit panels, solar inverter coupling, and wiring.\n\n• Baseline Rate: ETB 4,500 (Payable via Chapa gateway)\n• Rating: 4.9 ★ across 20 completed jobs\n• Verified National Fayda ID: ET-FAYDA-9482-6102\n• Active Digital Contract: Ready for instant signing`,
     tags: ['Electrician', 'Circuit Diagnostics', 'Kazira', 'Solar']
   },
@@ -232,7 +232,7 @@ export const TRADE_CARDS: TradeCard[] = [
     description: 'Generate comprehensive job briefs aligned with safety standards and breaker panels.',
     image: 'https://images.unsplash.com/photo-1614852207233-e8d771f8e9fc?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     deliverables: ['Circuit Diagnostics', 'Breaker Panels', 'Solar Inverter Coupling'],
-    impactMetric: '100% Fayda Verified',
+    impactMetric: 'Fayda Verified',
     details: 'Certified electricians in Kazira and Sabian. Every job is bound by a digital contract with commercial law protections.'
   },
   {

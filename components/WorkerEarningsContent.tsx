@@ -16,6 +16,8 @@ import {
   RiCheckboxCircleFill,
 } from "@remixicon/react";
 import { useLanguage } from "@/context/LanguageContext";
+import { triggerCsvDownload } from "@/lib/admin-analytics";
+import { triggerXlsxDownload } from "@/lib/xlsx-export";
 
 interface Transaction {
   id: string;
@@ -182,43 +184,51 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
   const chartData = getChartData();
   const hasChartData = chartData.length > 0;
 
-  const handleExportStatements = () => {
+  const buildEarningsExport = () => {
     const headers = ["Transaction ID", "Job Title", "Client", "Gross Amount (ETB)", "Commission Fee (ETB)", "Net Earnings (ETB)", "Status", "Reference", "Date"];
-    const rows = activeTransactions.map((tx) => [
-      `"${tx.id}"`,
-      `"${(tx.title || "Job").replace(/"/g, '""')}"`,
-      `"${(tx.client || "Client").replace(/"/g, '""')}"`,
+    const rows: Array<Array<unknown>> = activeTransactions.map((tx) => [
+      tx.id,
+      tx.title || "Job",
+      tx.client || "Client",
       (tx.amount || 0).toFixed(2),
       (tx.commissionAmount || 0).toFixed(2),
       (tx.netAmount || 0).toFixed(2),
-      `"${tx.status || "completed"}"`,
-      `"${tx.chapaReference || tx.chapaRef || "N/A"}"`,
-      `"${formatDate(tx.createdAt)}"`,
+      tx.status || "completed",
+      tx.chapaReference || tx.chapaRef || "N/A",
+      formatDate(tx.createdAt),
     ]);
 
-    rows.push([]);
     rows.push([
-      `"SUMMARY"`,
-      `"Total Released: ${(earnings.totalEarnings || 0).toFixed(2)} ETB"`,
-      `"Total Protected: ${(earnings.pendingEarnings || 0).toFixed(2)} ETB"`,
+      "SUMMARY",
+      `Total Released: ${(earnings.totalEarnings || 0).toFixed(2)} ETB`,
+      `Total Protected: ${(earnings.pendingEarnings || 0).toFixed(2)} ETB`,
       (earnings.totalEarnings || 0).toFixed(2),
       (earnings.commissionFees || 0).toFixed(2),
       (earnings.availableEarnings || 0).toFixed(2),
-      `"COMPLETED"`,
-      `"Jobs: ${earnings.completedJobs || 0}"`,
-      `"${new Date().toLocaleDateString()}"`,
+      "COMPLETED",
+      `Jobs: ${earnings.completedJobs || 0}`,
+      new Date().toISOString().slice(0, 10),
     ]);
+    return { headers, rows };
+  };
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `DireSkill_Earnings_Statement_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  const handleExportStatements = () => {
+    const { headers, rows } = buildEarningsExport();
+    triggerCsvDownload(
+      `DireSkill_Earnings_Statement_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows,
+    );
+  };
+
+  const handleExportStatementsXlsx = () => {
+    const { headers, rows } = buildEarningsExport();
+    triggerXlsxDownload(
+      `DireSkill_Earnings_Statement_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      "Earnings Statement",
+      headers,
+      rows,
+    );
   };
 
   return (
@@ -241,7 +251,15 @@ export default function WorkerEarningsContent({ earnings }: WorkerEarningsConten
           </p>
         </div>
 
-        <div className="relative z-10 shrink-0">
+        <div className="relative z-10 shrink-0 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportStatementsXlsx}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 px-5 text-xs sm:text-sm font-semibold transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
+          >
+            <RiDownload2Line className="size-4" />
+            <span>Excel (.xlsx)</span>
+          </button>
           <button
             type="button"
             onClick={handleExportStatements}

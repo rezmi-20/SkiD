@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/shell/AppShell";
 import { getContractSetupStatus } from "@/lib/actions/contract-setup";
 import { maybeSendClientVerificationReminder } from "@/lib/client-verification-reminders";
+import { getUserNeedsOnboarding } from "@/lib/onboarding";
 
 export default async function ClientLayout({
   children,
@@ -33,8 +34,12 @@ export default async function ClientLayout({
   }
 
   let contractSetup = { completed: true, setupHref: "/client/contract-setup" };
+  let needsOnboarding = false;
   try {
-    contractSetup = await getContractSetupStatus(session.user.id);
+    [contractSetup, needsOnboarding] = await Promise.all([
+      getContractSetupStatus(session.user.id),
+      getUserNeedsOnboarding(session.user.id),
+    ]);
   } catch (error) {
     if (!isAuthSessionUnavailableError(error)) {
       throw error;
@@ -47,6 +52,7 @@ export default async function ClientLayout({
     <AppShell
       role="client"
       userEmail={session.user.email}
+      needsOnboarding={needsOnboarding}
       contractSetupComplete={contractSetup.completed}
       contractSetupHref={contractSetup.setupHref}
     >

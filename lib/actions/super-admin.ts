@@ -78,6 +78,7 @@ export async function getAllUsers() {
       u.admin_full_name AS "adminFullName",
       u.admin_created_at AS "adminCreatedAt",
       creator.email AS "adminCreatedByEmail",
+      COALESCE(nu."emailVerified", true) AS "emailVerified",
       ${workerColumns.has("is_verified") ? "wp.is_verified" : "NULL"} AS "workerIsVerified",
       ${workerColumns.has("verification_status") ? "wp.verification_status" : "NULL"} AS "workerVerificationStatus",
       ${workerIdentityCompleteSql} AS "workerIdentityComplete",
@@ -90,8 +91,7 @@ export async function getAllUsers() {
     LEFT JOIN users creator ON u.admin_created_by = creator.id
     LEFT JOIN worker_profiles wp ON u.id = wp.user_id AND u.role = 'worker'
     LEFT JOIN client_profiles cp ON u.id = cp.user_id AND u.role = 'client'
-    WHERE (nu.id IS NULL OR nu."emailVerified" = true)
-      AND u.email NOT LIKE 'archived-%@direskill.invalid'
+    WHERE u.email NOT LIKE 'archived-%@direskill.invalid'
     ORDER BY u.created_at DESC
   `, []);
 
@@ -104,6 +104,9 @@ export async function getAllUsers() {
       phone: (r.phone ?? null) as string | null,
       role,
       isSuspended: r.isSuspended as boolean,
+      emailVerified: Boolean(r.emailVerified),
+      isIncompleteAuth: false,
+      authProviders: null as string | null,
       workerIsVerified: role === "worker" ? Boolean(r.workerIsVerified && workerIdentityComplete) : null,
       workerVerificationStatus: role === "worker"
         ? toWorkerDisplayStatus(r.workerVerificationStatus, r.workerIsVerified, r.isSuspended, workerIdentityComplete)
@@ -122,6 +125,54 @@ export async function getAllUsers() {
       adminCreatedAt: r.adminCreatedAt ? String(r.adminCreatedAt) : null,
     };
   });
+
+  // Also include incomplete / abandoned auth-only accounts (e.g. Google OAuth or aborted signup)
+  // that exist in `neon_auth.user` with no matching `public.users` row so Super Admin can inspect and clean them up.
+  const orphanAuthRows = await sql`
+    SELECT
+      nu.id,
+      nu.email,
+      nu.name,
+      nu."emailVerified" AS "emailVerified",
+      nu."createdAt" AS "createdAt",
+      (
+        SELECT string_agg(a."providerId", ', ')
+        FROM neon_auth.account a
+        WHERE a."userId" = nu.id
+      ) AS "authProviders"
+    FROM neon_auth.user nu
+    LEFT JOIN users u ON u.id = nu.id OR lower(u.email) = lower(nu.email)
+    LEFT JOIN admin_employees ae ON lower(ae.work_email) = lower(nu.email)
+    WHERE u.id IS NULL
+      AND ae.id IS NULL
+      AND nu.email NOT LIKE 'archived-%@direskill.invalid'
+    ORDER BY nu."createdAt" DESC
+  `;
+
+  const incompleteAuthUsers = (orphanAuthRows || []).map((r: any) => ({
+    id: String(r.id),
+    email: String(r.email),
+    phone: null as string | null,
+    role: "client" as const,
+    isSuspended: false,
+    emailVerified: Boolean(r.emailVerified),
+    isIncompleteAuth: true,
+    authProviders: (r.authProviders ?? null) as string | null,
+    workerIsVerified: null,
+    workerVerificationStatus: null,
+    clientIsVerified: false,
+    clientVerificationStatus: "incomplete_auth",
+    createdAt: String(r.createdAt),
+    fullName: (r.name ?? null) as string | null,
+    avatarUrl: null,
+    adminRole: null,
+    adminStatus: null,
+    adminActivationRequired: null,
+    adminUsername: null,
+    adminFullName: null,
+    adminCreatedByEmail: null,
+    adminCreatedAt: null,
+  }));
 
   const employeeRows = await sql`
     SELECT
@@ -166,7 +217,7 @@ export async function getAllUsers() {
     adminCreatedAt: String(r.created_at),
   }));
 
-  return [...adminEmployees, ...publicUsers];
+  return [...adminEmployees, ...incompleteAuthUsers, ...publicUsers];
 }
 
 // ─── Suspend / Unsuspend ──────────────────────────────────────────────────────
@@ -289,7 +340,34 @@ export async function setUserRole(userId: string, role: "client" | "worker" | "a
     `;
 
     if (targetRows.length === 0) {
-      return { success: false, error: "User not found." };
+      const orphanAuth = await sql`
+        SELECT id, email
+        FROM neon_auth.user
+        WHERE id = ${userId}
+        LIMIT 1
+      `;
+      if (orphanAuth.length === 0) {
+        return { success: false, error: "User not found." };
+      }
+      const orphanEmail = String(orphanAuth[0].email || "").trim().toLowerCase();
+      if (isSuperAdmin(orphanEmail)) {
+        return { success: false, error: "The configured super admin account cannot be deleted." };
+      }
+      await sql.transaction([
+        sql`DELETE FROM neon_auth.session WHERE "userId" = ${userId}`,
+        sql`DELETE FROM neon_auth.account WHERE "userId" = ${userId}`,
+        ...(orphanEmail
+          ? [sql`DELETE FROM neon_auth.verification WHERE lower(identifier) = ${orphanEmail}`]
+          : []),
+        sql`DELETE FROM neon_auth.user WHERE id = ${userId}`,
+      ]);
+      await writeAdminAudit(admin.id, "admin_incomplete_auth_deleted", {
+        targetUserId: userId,
+        targetEmail: orphanEmail,
+        timestamp: new Date().toISOString(),
+      });
+      revalidatePath("/admin/users");
+      return { success: true };
     }
 
     const currentRole = targetRows[0].role as "client" | "worker" | "admin";
@@ -438,7 +516,34 @@ export async function deleteUser(userId: string) {
     `;
 
     if (targetRows.length === 0) {
-      return { success: false, error: "User not found." };
+      const orphanAuth = await sql`
+        SELECT id, email
+        FROM neon_auth.user
+        WHERE id = ${userId}
+        LIMIT 1
+      `;
+      if (orphanAuth.length === 0) {
+        return { success: false, error: "User not found." };
+      }
+      const orphanEmail = String(orphanAuth[0].email || "").trim().toLowerCase();
+      if (isSuperAdmin(orphanEmail)) {
+        return { success: false, error: "The configured super admin account cannot be deleted." };
+      }
+      await sql.transaction([
+        sql`DELETE FROM neon_auth.session WHERE "userId" = ${userId}`,
+        sql`DELETE FROM neon_auth.account WHERE "userId" = ${userId}`,
+        ...(orphanEmail
+          ? [sql`DELETE FROM neon_auth.verification WHERE lower(identifier) = ${orphanEmail}`]
+          : []),
+        sql`DELETE FROM neon_auth.user WHERE id = ${userId}`,
+      ]);
+      await writeAdminAudit(admin.id, "admin_incomplete_auth_deleted", {
+        targetUserId: userId,
+        targetEmail: orphanEmail,
+        timestamp: new Date().toISOString(),
+      });
+      revalidatePath("/admin/users");
+      return { success: true };
     }
 
     if (isSuperAdmin(targetRows[0].email)) {

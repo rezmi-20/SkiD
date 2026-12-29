@@ -43,6 +43,9 @@ interface UserRow {
   phone: string | null;
   role: UserRole;
   isSuspended: boolean;
+  emailVerified?: boolean | null;
+  isIncompleteAuth?: boolean;
+  authProviders?: string | null;
   workerIsVerified: boolean | null;
   workerVerificationStatus: string | null;
   clientIsVerified: boolean | null;
@@ -550,12 +553,15 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
     if (filter === "all") return true;
     if (filter === "suspended") return Boolean(u.isSuspended);
     if (u.isSuspended) return false;
+    if (u.isIncompleteAuth || u.emailVerified === false) {
+      return filter === "pending";
+    }
     if (filter === "verified") {
       if (u.role === "worker") return Boolean(u.workerIsVerified);
       if (u.role === "client") return Boolean(u.clientIsVerified);
       return !u.adminActivationRequired;
     }
-    // pending (includes pending KYC / not started / activation required)
+    // pending (includes pending KYC / not started / activation required / incomplete auth)
     if (u.role === "worker") return !u.workerIsVerified;
     if (u.role === "client") return !u.clientIsVerified;
     return Boolean(u.adminActivationRequired);
@@ -915,7 +921,13 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
 
                         {/* Role */}
                         <td className="px-4 py-3">
-                          <RoleBadge role={u.role} />
+                          {u.isIncompleteAuth ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                              Incomplete Auth
+                            </span>
+                          ) : (
+                            <RoleBadge role={u.role} />
+                          )}
                         </td>
 
                         {/* Status */}
@@ -925,7 +937,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                               className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${
                                 isSuspended
                                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
-                                  : isActivationReq
+                                  : u.isIncompleteAuth || u.emailVerified === false || isActivationReq
                                   ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
                                   : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                               }`}
@@ -934,33 +946,45 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                                 className={`w-1.5 h-1.5 rounded-full ${
                                   isSuspended
                                     ? "bg-rose-500"
-                                    : isActivationReq
+                                    : u.isIncompleteAuth || u.emailVerified === false || isActivationReq
                                     ? "bg-amber-500"
                                     : "bg-emerald-500"
                                 }`}
                               />
                               {isSuspended
                                 ? t("admin.users.status.suspended")
+                                : u.isIncompleteAuth
+                                ? `Incomplete (${u.authProviders || "auth"})`
+                                : u.emailVerified === false
+                                ? "Email Unverified"
                                 : isActivationReq
                                 ? t("admin.users.status.pending")
                                 : t("admin.users.status.active")}
                             </span>
 
-                            {u.role === "worker" && (
+                            {u.isIncompleteAuth ? (
                               <p className="text-[10px] text-muted-foreground">
-                                {u.workerIsVerified ? "✓ Verified Worker" : "• Pending Verification"}
+                                • No DireSkill profile created yet
                               </p>
-                            )}
-                            {u.role === "client" && (
-                              <p className="text-[10px] text-muted-foreground">
-                                {u.clientIsVerified
-                                  ? "✓ Verified Client"
-                                  : u.clientVerificationStatus === "pending"
-                                    ? "• Pending KYC"
-                                    : u.clientVerificationStatus === "resubmission_requested"
-                                      ? "• Resubmit KYC"
-                                      : "• Not Verified"}
-                              </p>
+                            ) : (
+                              <>
+                                {u.role === "worker" && (
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {u.workerIsVerified ? "✓ Verified Worker" : "• Pending Verification"}
+                                  </p>
+                                )}
+                                {u.role === "client" && (
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {u.clientIsVerified
+                                      ? "✓ Verified Client"
+                                      : u.clientVerificationStatus === "pending"
+                                        ? "• Pending KYC"
+                                        : u.clientVerificationStatus === "resubmission_requested"
+                                          ? "• Resubmit KYC"
+                                          : "• Not Verified"}
+                                  </p>
+                                )}
+                              </>
                             )}
                           </div>
                         </td>
@@ -985,20 +1009,22 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
                             {/* Suspend / Unsuspend */}
-                            <button
-                              disabled={isPending}
-                              onClick={() => handleSuspend(u.id, u.isSuspended)}
-                              className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold border transition cursor-pointer ${
-                                u.isSuspended
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                                  : "bg-secondary text-muted-foreground border-border hover:text-foreground"
-                              }`}
-                            >
-                              {u.isSuspended ? t("admin.users.action.reactivate") : t("admin.users.action.suspend")}
-                            </button>
+                            {!u.isIncompleteAuth && (
+                              <button
+                                disabled={isPending}
+                                onClick={() => handleSuspend(u.id, u.isSuspended)}
+                                className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold border transition cursor-pointer ${
+                                  u.isSuspended
+                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
+                                    : "bg-secondary text-muted-foreground border-border hover:text-foreground"
+                                }`}
+                              >
+                                {u.isSuspended ? t("admin.users.action.reactivate") : t("admin.users.action.suspend")}
+                              </button>
+                            )}
 
                             {/* Client Fayda link */}
-                            {u.role === "client" && (
+                            {u.role === "client" && !u.isIncompleteAuth && (
                               <Link
                                 href={`/admin/clients/${u.id}/verify`}
                                 className="text-[11px] px-2.5 py-1 rounded-lg font-semibold border bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/20 transition"

@@ -226,7 +226,7 @@ function DocumentEvidenceCard({
   activatedAt?: string | Date | null;
   initialHashQuery?: string | null;
 }) {
-  const { t, dateLocale } = useLanguage();
+  const { t, dateLocale, language } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [hashInput, setHashInput] = useState(initialHashQuery || "");
   const [verifying, setVerifying] = useState(false);
@@ -305,7 +305,7 @@ function DocumentEvidenceCard({
 
       {pdfUrl && (
         <a
-          href={pdfUrl}
+          href={`${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}lang=${encodeURIComponent(language)}`}
           className="inline-flex min-h-[44px] py-2.5 px-4 h-auto w-full items-center justify-center gap-2 rounded-2xl bg-[#45BA50] hover:bg-[#3ca346] text-white text-xs sm:text-sm font-bold shadow-[0_2px_10px_rgba(69,186,80,0.3)] transition active:scale-[0.98] text-center cursor-pointer"
         >
           <RiDownloadLine className="h-4 w-4" />
@@ -472,13 +472,32 @@ const CONTRACT_MOTION_TIMING = { enterSec: 0.22, exitSec: 0.16 } as const;
 
 type GuidedStepIndex = 0 | 1 | 2 | 3 | 4;
 
-const GUIDED_STEPS: readonly { index: GuidedStepIndex; label: string; hint: string }[] = [
-  { index: 0, label: "Draft Terms", hint: "Scope, pay & timeline" },
-  { index: 1, label: "Review & Lock", hint: "Agree & finalize" },
-  { index: 2, label: "Sign with PIN", hint: "Digital signatures" },
-  { index: 3, label: "Work & Verify", hint: "On-site & completion" },
-  { index: 4, label: "Payout & Record", hint: "Escrow, rating & PDF" },
-];
+const GUIDED_STEPS_I18N: Record<
+  "en" | "am" | "om",
+  readonly { index: GuidedStepIndex; label: string; hint: string }[]
+> = {
+  en: [
+    { index: 0, label: "Draft Terms", hint: "Scope, pay & timeline" },
+    { index: 1, label: "Review & Lock", hint: "Agree & finalize" },
+    { index: 2, label: "Sign with PIN", hint: "Digital signatures" },
+    { index: 3, label: "Work & Verify", hint: "On-site & completion" },
+    { index: 4, label: "Payout & Record", hint: "Payment, rating & PDF" },
+  ],
+  am: [
+    { index: 0, label: "የውል ረቂቅ", hint: "ወሰን፣ ክፍያ እና ጊዜ" },
+    { index: 1, label: "ክለሳ እና ማጽደቅ", hint: "ስምምነት እና ማሰር" },
+    { index: 2, label: "በPIN መፈረም", hint: "ዲጂታል ፊርማዎች" },
+    { index: 3, label: "ስራ እና ማረጋገጫ", hint: "ክንውን እና ርክክብ" },
+    { index: 4, label: "ክፍያ እና ሰነድ", hint: "ቻፓ ክፍያ፣ ግምገማ እና PDF" },
+  ],
+  om: [
+    { index: 0, label: "Wixinee Waliigaltee", hint: "Daangaa, kaffaltii fi yeroo" },
+    { index: 1, label: "Gamaaggama fi Cufuu", hint: "Waliigaluu fi xumuruu" },
+    { index: 2, label: "PINn Mallatteessuu", hint: "Mallattoo dijitaalaa" },
+    { index: 3, label: "Hojii fi Mirkaneessa", hint: "Raawwii fi xumura" },
+    { index: 4, label: "Kaffaltii fi Galmee", hint: "Chapa, madaallii fi PDF" },
+  ],
+};
 
 function getWorkflowStepIndex(
   status: string,
@@ -508,17 +527,23 @@ function ContractWorkflowStepper({
   viewMode: "guided" | "dossier";
   onToggleViewMode: (mode: "guided" | "dossier") => void;
 }) {
-  const progressRatio = (currentStep + 1) / GUIDED_STEPS.length;
+  const { language } = useLanguage();
+  const steps = GUIDED_STEPS_I18N[language === "am" || language === "om" ? language : "en"];
+  const progressRatio = (currentStep + 1) / steps.length;
 
   return (
     <section className="rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-4 sm:p-5 shadow-xs space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-            Step {activeStep + 1} of {GUIDED_STEPS.length}
+            {language === "am"
+              ? `ደረጃ ${activeStep + 1} ከ ${steps.length}`
+              : language === "om"
+              ? `Tarkaanfii ${activeStep + 1} / ${steps.length}`
+              : `Step ${activeStep + 1} of ${steps.length}`}
           </span>
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#45BA50]/12 text-[#33933d] dark:text-[#a4fe47]">
-            {GUIDED_STEPS[currentStep].label}
+            {steps[currentStep].label}
           </span>
         </div>
 
@@ -533,7 +558,7 @@ function ContractWorkflowStepper({
                 : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200",
             )}
           >
-            Step-by-Step
+            {language === "am" ? "በደረጃ" : language === "om" ? "Tarkaanfii" : "Step-by-Step"}
           </button>
           <button
             type="button"
@@ -545,7 +570,7 @@ function ContractWorkflowStepper({
                 : "text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200",
             )}
           >
-            Full Contract
+            {language === "am" ? "ሙሉ ውል" : language === "om" ? "Waliigaltee Guutuu" : "Full Contract"}
           </button>
         </div>
       </div>
@@ -562,7 +587,7 @@ function ContractWorkflowStepper({
 
       <div className="overflow-x-auto no-scrollbar">
         <ol className="flex min-w-[560px] items-center gap-1.5">
-          {GUIDED_STEPS.map((step, index) => {
+          {steps.map((step, index) => {
             const isComplete = index < currentStep;
             const isCurrentLive = index === currentStep;
             const isViewing = viewMode === "guided" && index === activeStep;
@@ -625,7 +650,7 @@ function ContractWorkflowStepper({
 
 export default function ContractDetails({ contract, userId, initialHashQuery }: Props) {
   const router = useRouter();
-  const { t, dateLocale, tEnum } = useLanguage();
+  const { t, dateLocale, language, tEnum } = useLanguage();
   const { toast } = useFeedback();
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isSigning, setIsSigning] = useState(false);
@@ -812,7 +837,8 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
     setIsDownloadingPdf(true);
 
     try {
-      const response = await fetch(contract.pdf_url, {
+      const pdfLangUrl = `${contract.pdf_url}${String(contract.pdf_url).includes("?") ? "&" : "?"}lang=${encodeURIComponent(language)}`;
+      const response = await fetch(pdfLangUrl, {
         credentials: "include",
         cache: "no-store",
       });
@@ -1278,21 +1304,34 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
                 exit={{ opacity: 0, y: -6, transition: { duration: CONTRACT_MOTION_TIMING.exitSec, ease: CONTRACT_MOTION_EASE } }}
                 className="space-y-5"
               >
-                {activeStep !== workflowStep && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs">
-                    <span className="font-semibold text-amber-800 dark:text-amber-300">
-                      Viewing Step {activeStep + 1} ({GUIDED_STEPS[activeStep].label}) — current live step is Step {workflowStep + 1} ({GUIDED_STEPS[workflowStep].label}).
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setActiveStep(workflowStep)}
-                      className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-black hover:opacity-90 cursor-pointer"
-                    >
-                      <span>Jump to Current Step</span>
-                      <RiArrowRightUpLine className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
+                {activeStep !== workflowStep && (() => {
+                  const localizedSteps = GUIDED_STEPS_I18N[language === "am" || language === "om" ? language : "en"];
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs">
+                      <span className="font-semibold text-amber-800 dark:text-amber-300">
+                        {language === "am"
+                          ? `ደረጃ ${activeStep + 1} (${localizedSteps[activeStep].label}) እየታየ ነው — የአሁኑ ደረጃ ${workflowStep + 1} (${localizedSteps[workflowStep].label}) ነው።`
+                          : language === "om"
+                          ? `Tarkaanfii ${activeStep + 1} (${localizedSteps[activeStep].label}) ilaalamaa jira — tarkaanfiin ammaa ${workflowStep + 1} (${localizedSteps[workflowStep].label}) dha.`
+                          : `Viewing Step ${activeStep + 1} (${localizedSteps[activeStep].label}) — current live step is Step ${workflowStep + 1} (${localizedSteps[workflowStep].label}).`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveStep(workflowStep)}
+                        className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-black hover:opacity-90 cursor-pointer"
+                      >
+                        <span>
+                          {language === "am"
+                            ? "ወደ አሁኑ ደረጃ ሂድ"
+                            : language === "om"
+                            ? "Gara Tarkaanfii Ammaatti Deemi"
+                            : "Jump to Current Step"}
+                        </span>
+                        <RiArrowRightUpLine className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 {/* STEP 0: DRAFT & PROPOSE TERMS */}
                 {activeStep === 0 && (
@@ -1819,18 +1858,30 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
                   </div>
                 )}
 
-                {/* STEP 4: ESCROW PAYMENT, RATING & LEGAL DOSSIER */}
+                {/* STEP 4: CHAPA PAYMENT, RATING & LEGAL DOSSIER */}
                 {activeStep === 4 && (
                   <div className="space-y-5">
                     <div className="rounded-3xl border border-[#45BA50]/30 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-xs space-y-4">
                       <div>
                         <span className="text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
-                          Step 5 • Payout, Rating & Legal Archive
+                          {language === "am"
+                            ? "ደረጃ 5 • የቻፓ ክፍያ፣ ግምገማ እና የህግ መዝገብ"
+                            : language === "om"
+                            ? "Tarkaanfii 5 • Kaffaltii Chapa, Madaallii fi Galmee Seeraa"
+                            : "Step 5 • Payout, Rating & Legal Archive"}
                         </span>
                         <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
                           {jobStatusLower === "paid" || jobStatusLower === "closed"
-                            ? "Escrow Released & Job Completed"
-                            : "Completion Approved — Ready for Chapa Payout"}
+                            ? language === "am"
+                              ? "ክፍያው ተፈጽሞ ሥራው ተጠናቋል"
+                              : language === "om"
+                              ? "Kaffaltiin Raawwatamee Hojiin Xumurameera"
+                              : "Direct Chapa Payment Completed & Job Closed"
+                            : language === "am"
+                            ? "ሥራው ተረጋግጧል — ለቻፓ ክፍያ ዝግጁ ነው"
+                            : language === "om"
+                            ? "Hojiin Mirkanaa'era — Kaffaltii Chapaaf Qophaa'e"
+                            : "Completion Approved — Ready for Chapa Payment"}
                         </h3>
                       </div>
 

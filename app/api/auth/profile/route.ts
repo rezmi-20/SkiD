@@ -11,6 +11,7 @@ import { protectFaydaDocument, protectFin, revealFaydaDocument, validateFin } fr
 import { getClientIdentityColumns, validateClientIdentityDocument } from "@/lib/client-verification";
 import { recordVerificationSubmission } from "@/lib/verification-operations";
 import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
+import { markUserOnboardingPending } from "@/lib/onboarding";
 
 const passwordSchema = z
   .string()
@@ -549,6 +550,9 @@ export async function POST(req: NextRequest) {
         ),
       ];
       await sql.transaction(workerTxQueries);
+      if (shouldCreateUserRow) {
+        await markUserOnboardingPending(userId);
+      }
 
       if (faydaDocUrl) {
         const neonVerifiedRows = await sql`
@@ -671,6 +675,9 @@ export async function POST(req: NextRequest) {
           : []),
         clientInsertQuery,
       ]);
+      if (shouldCreateUserRow) {
+        await markUserOnboardingPending(userId);
+      }
 
       const neonVerifiedRows = await sql`
         SELECT "emailVerified" FROM neon_auth.user WHERE id = ${userId} LIMIT 1

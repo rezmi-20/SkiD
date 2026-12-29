@@ -71,19 +71,19 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
   };
 
   return (
-    <section className="min-h-0 lg:min-h-[1360px] w-full max-w-[1728px] mx-auto relative overflow-hidden bg-[#FAF9F5] py-12 sm:py-18 md:py-24">
+    <section className="min-h-0 lg:min-h-[960px] xl:min-h-[1160px] 2xl:min-h-[1300px] w-full max-w-[1728px] mx-auto relative overflow-hidden bg-[#FAF9F5] py-12 sm:py-16 lg:py-20">
       {/* DESKTOP Central Anchor Title matching floating collage design */}
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 25 }}
         whileInView={{ opacity: 0.92, scale: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15, margin: "-40px" }}
         transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
-        className="hidden lg:flex absolute inset-0 flex-col justify-center items-center pointer-events-none z-0 mt-6 sm:mt-12 px-4 will-change-transform"
+        className="hidden lg:flex absolute inset-0 flex-col justify-center items-center pointer-events-none z-0 mt-4 xl:mt-10 px-4 will-change-transform"
       >
-        <span className="text-xs sm:text-sm font-bold text-[#FF416C] uppercase tracking-[0.25em] mb-4 font-mono">
+        <span className="text-xs sm:text-sm font-bold text-[#FF416C] uppercase tracking-[0.25em] mb-3 font-mono">
           {t.trustCollage.tag}
         </span>
-        <h2 className="font-sans text-[44px] sm:text-[68px] md:text-[88px] lg:text-[104px] font-bold text-[#1B1B1B] tracking-tight leading-[1.0] text-center select-none max-w-4xl text-balance">
+        <h2 className="font-sans text-[52px] lg:text-[64px] xl:text-[88px] 2xl:text-[104px] font-bold text-[#1B1B1B] tracking-tight leading-[1.0] text-center select-none max-w-3xl xl:max-w-4xl text-balance">
           {t.trustCollage.title}
         </h2>
       </motion.div>
@@ -99,7 +99,7 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
       </div>
 
       {/* DESKTOP 5-CARD FLOATING COLLAGE (lg & xl screens) */}
-      <div className="hidden lg:block relative w-full h-[1200px]">
+      <div className="hidden lg:block relative w-full h-[860px] xl:h-[1040px] 2xl:h-[1180px]">
         {/* Card 1: FAYDA ID (Top-Left) */}
         <motion.div
           initial={{ opacity: 0, y: 28, x: -16, scale: 0.98 }}
@@ -107,8 +107,8 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
           viewport={{ once: true, amount: 0.15, margin: "-40px" }}
           transition={{ duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
           onClick={() => handleCardClick('FAYDA ID')}
-          className="absolute rounded-[32px] overflow-hidden bg-slate-900 border border-white/20 shadow-2xl transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform"
-          style={{ left: '5%', top: '5%', width: '370px', height: '290px', zIndex: 10 }}
+          className="absolute rounded-[28px] xl:rounded-[32px] overflow-hidden bg-slate-900 border border-white/20 shadow-2xl transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform w-[290px] h-[225px] xl:w-[350px] xl:h-[265px] 2xl:w-[370px] 2xl:h-[290px]"
+          style={{ left: '4%', top: '4%', zIndex: 10 }}
         >
           <img
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
@@ -156,8 +156,8 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
           viewport={{ once: true, amount: 0.15, margin: "-40px" }}
           transition={{ duration: 0.9, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
           onClick={() => handleCardClick('CHAPA')}
-          className="absolute rounded-[32px] overflow-hidden bg-[#031b13] border-2 border-emerald-500/40 shadow-[0_20px_50px_rgba(0,230,118,0.2)] transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform"
-          style={{ right: '5%', top: '5%', width: '390px', height: '290px', zIndex: 10 }}
+          className="absolute rounded-[28px] xl:rounded-[32px] overflow-hidden bg-[#031b13] border-2 border-emerald-500/40 shadow-[0_20px_50px_rgba(0,230,118,0.2)] transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform w-[300px] h-[225px] xl:w-[365px] xl:h-[265px] 2xl:w-[390px] 2xl:h-[290px]"
+          style={{ right: '4%', top: '4%', zIndex: 10 }}
         >
           <img
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
@@ -206,8 +206,8 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
           viewport={{ once: true, amount: 0.15, margin: "-40px" }}
           transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
           onClick={() => handleCardClick('CONTRACTS')}
-          className="absolute rounded-[32px] overflow-hidden bg-[#120B24] border border-purple-500/40 shadow-[0_20px_50px_rgba(139,92,246,0.18)] transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform"
-          style={{ left: '4%', top: '47%', width: '380px', height: '290px', zIndex: 15 }}
+          className="absolute rounded-[28px] xl:rounded-[32px] overflow-hidden bg-[#120B24] border border-purple-500/40 shadow-[0_20px_50px_rgba(139,92,246,0.18)] transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform w-[290px] h-[225px] xl:w-[355px] xl:h-[265px] 2xl:w-[380px] 2xl:h-[290px]"
+          style={{ left: '4%', top: '43%', zIndex: 15 }}
         >
           <img
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
@@ -255,8 +255,8 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
           viewport={{ once: true, amount: 0.15, margin: "-40px" }}
           transition={{ duration: 0.9, delay: 0.26, ease: [0.16, 1, 0.3, 1] }}
           onClick={() => handleCardClick('REVIEWS')}
-          className="absolute rounded-[32px] overflow-hidden bg-black/60 border border-amber-500/30 shadow-2xl transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform"
-          style={{ right: '4%', top: '47%', width: '370px', height: '290px', zIndex: 15 }}
+          className="absolute rounded-[28px] xl:rounded-[32px] overflow-hidden bg-black/60 border border-amber-500/30 shadow-2xl transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform w-[290px] h-[225px] xl:w-[350px] xl:h-[265px] 2xl:w-[370px] 2xl:h-[290px]"
+          style={{ right: '4%', top: '43%', zIndex: 15 }}
         >
           <img
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
@@ -304,8 +304,8 @@ export const VisualCollage: React.FC<VisualCollageProps> = ({ onExplore }) => {
           viewport={{ once: true, amount: 0.15, margin: "-40px" }}
           transition={{ duration: 0.95, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
           onClick={() => handleCardClick('LOCATION')}
-          className="absolute rounded-[32px] overflow-hidden bg-black/60 border border-rose-500/30 shadow-2xl transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform"
-          style={{ left: '50%', transform: 'translateX(-50%)', bottom: '3%', width: '450px', height: '280px', zIndex: 20 }}
+          className="absolute rounded-[28px] xl:rounded-[32px] overflow-hidden bg-black/60 border border-rose-500/30 shadow-2xl transition-all duration-300 hover:scale-[1.02] cursor-pointer group transform-gpu will-change-transform w-[340px] h-[215px] xl:w-[410px] xl:h-[255px] 2xl:w-[450px] 2xl:h-[280px]"
+          style={{ left: '50%', transform: 'translateX(-50%)', bottom: '2%', zIndex: 20 }}
         >
           <img
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"

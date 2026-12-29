@@ -7,9 +7,11 @@ import { sql } from "@/lib/db";
 export async function purgeIncompleteNeonAuthUser({
   userId,
   email,
+  allowSocialOnlyWithoutAppUser = false,
 }: {
   userId?: string | null;
   email?: string | null;
+  allowSocialOnlyWithoutAppUser?: boolean;
 }) {
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
   const cleanUserId = typeof userId === "string" && userId !== "00000000-0000-4000-8000-000000000000"
@@ -41,11 +43,26 @@ export async function purgeIncompleteNeonAuthUser({
   `;
 
   const target = neonUsers[0];
-  if (!target || target.emailVerified) {
+  if (!target) {
     return false;
   }
 
   const targetId = String(target.id);
+  let canPurge = !target.emailVerified;
+  if (!canPurge && allowSocialOnlyWithoutAppUser) {
+    const providerRows = await sql`
+      SELECT "providerId"
+      FROM neon_auth.account
+      WHERE "userId" = ${targetId}
+    `;
+    const hasCredentialProvider = providerRows.some((row: any) => row.providerId === "credential");
+    canPurge = !hasCredentialProvider;
+  }
+
+  if (!canPurge) {
+    return false;
+  }
+
   const targetEmail = String(target.email || normalizedEmail).trim().toLowerCase();
 
   await sql.transaction([

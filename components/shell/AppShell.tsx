@@ -24,6 +24,7 @@ interface AppShellProps {
   children: React.ReactNode;
   role: "client" | "worker";
   userEmail?: string | null;
+  needsOnboarding?: boolean;
   contractSetupComplete?: boolean;
   contractSetupHref?: string;
 }
@@ -41,6 +42,7 @@ export default function AppShell({
   children,
   role,
   userEmail,
+  needsOnboarding = false,
   contractSetupComplete = true,
   contractSetupHref,
 }: AppShellProps) {
@@ -347,6 +349,8 @@ export default function AppShell({
         <FirstTimeOnboardingModal
           userRole={role}
           userName={userEmail ? userEmail.split("@")[0] : ""}
+          userEmail={userEmail || ""}
+          needsOnboarding={needsOnboarding}
         />
       </div>
     </div>

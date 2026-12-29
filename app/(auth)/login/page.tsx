@@ -59,6 +59,7 @@ export default function LoginPage() {
     type UsableSession = {
       role?: string | null;
       needsProfileCompletion?: boolean;
+      needsOnboarding?: boolean;
       isSuspended?: boolean;
       workerVerificationStatus?: string | null;
       workerIsSuspended?: boolean | null;
@@ -143,7 +144,7 @@ export default function LoginPage() {
         });
 
         if (res.ok) {
-          const { authenticated, role, needsProfileCompletion, isSuspended, workerVerificationStatus, workerIsSuspended, workerIsVerified, workerIdentityComplete } = await res.json();
+          const { authenticated, role, needsProfileCompletion, needsOnboarding, isSuspended, workerVerificationStatus, workerIsSuspended, workerIsVerified, workerIdentityComplete } = await res.json();
           if (authenticated === false) return;
           if (isSuspended) {
             setError(t("auth.login.errSuspended"));
@@ -153,12 +154,7 @@ export default function LoginPage() {
             router.replace("/complete-profile");
             return;
           }
-          const isNewlyRegistered = searchParams.get("registered") === "true" || searchParams.get("onboarding") === "1";
-          if (isNewlyRegistered) {
-            try {
-              sessionStorage.setItem("direskill_force_onboarding", "true");
-            } catch {}
-          }
+          const isNewlyRegistered = Boolean(needsOnboarding);
           if (role === "client") router.replace(isNewlyRegistered ? "/client/search?onboarding=1" : "/client/search");
           else if (role === "worker") {
             const targetRoute = getWorkerAccessRoute({
@@ -275,22 +271,10 @@ export default function LoginPage() {
           return;
         }
 
-        const isNewlyRegistered =
-          searchParams.get("registered") === "true" ||
-          searchParams.get("onboarding") === "1" ||
-          (typeof window !== "undefined" && window.sessionStorage?.getItem("direskill_just_registered") === "true");
-
-        if (isNewlyRegistered) {
-          try {
-            window.sessionStorage?.removeItem("direskill_just_registered");
-            window.sessionStorage?.setItem("direskill_first_login_onboarding", "true");
-            window.sessionStorage?.setItem("direskill_force_onboarding", "true");
-            const userPart = identifier.includes("@") ? identifier.split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "_") : null;
-            if (userPart) {
-              window.localStorage?.removeItem(`skid_onboarding_completed_${userPart}`);
-            }
-          } catch {}
-        }
+        const isNewlyRegistered = Boolean(session.needsOnboarding);
+        try {
+          window.sessionStorage?.removeItem("direskill_just_registered");
+        } catch {}
 
         if (session.role === "client") {
           window.location.href = isNewlyRegistered ? "/client/search?onboarding=1" : "/client/search";

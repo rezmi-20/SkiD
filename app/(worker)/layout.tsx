@@ -3,6 +3,7 @@ import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/shell/AppShell";
 import { getContractSetupStatus } from "@/lib/actions/contract-setup";
+import { getUserNeedsOnboarding } from "@/lib/onboarding";
 
 export default async function WorkerLayout({
   children,
@@ -32,8 +33,12 @@ export default async function WorkerLayout({
   }
 
   let contractSetup = { completed: true, setupHref: "/worker/contract-setup" };
+  let needsOnboarding = false;
   try {
-    contractSetup = await getContractSetupStatus(session.user.id);
+    [contractSetup, needsOnboarding] = await Promise.all([
+      getContractSetupStatus(session.user.id),
+      getUserNeedsOnboarding(session.user.id),
+    ]);
   } catch (error) {
     if (!isAuthSessionUnavailableError(error)) {
       throw error;
@@ -44,6 +49,7 @@ export default async function WorkerLayout({
     <AppShell
       role="worker"
       userEmail={session.user.email}
+      needsOnboarding={needsOnboarding}
       contractSetupComplete={contractSetup.completed}
       contractSetupHref={contractSetup.setupHref}
     >
