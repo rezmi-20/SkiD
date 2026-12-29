@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createDispute } from "@/lib/actions/disputes";
 import { DISPUTE_CATEGORIES, DISPUTE_REQUESTED_RESOLUTIONS } from "@/lib/dispute-constants";
+import { sanitizeDigitsOnly } from "@/lib/input-validation";
 import {
   RiScales3Line,
   RiShieldFlashLine,
@@ -316,8 +317,12 @@ export default function DisputeCreateForm({
               <label className="text-[11px] font-bold uppercase text-text-tertiary">{t("disputes.form.approxSize")}</label>
               <input
                 name="evidenceSize"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 defaultValue={1500000}
+                onInput={(e) => {
+                  e.currentTarget.value = sanitizeDigitsOnly(e.currentTarget.value, 10);
+                }}
                 className="w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 text-caption-1-semibold text-text-primary focus:border-accent-500 focus:outline-none"
               />
             </div>

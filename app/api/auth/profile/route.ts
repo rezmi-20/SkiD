@@ -13,6 +13,7 @@ import { recordVerificationSubmission } from "@/lib/verification-operations";
 import { purgeIncompleteNeonAuthUser } from "@/lib/auth/account-cleanup";
 import { hashCredentialPassword } from "@/lib/auth/credential-password";
 import { markUserOnboardingPending } from "@/lib/onboarding";
+import { TEXT_ONLY_NAME_REGEX } from "@/lib/input-validation";
 
 const passwordSchema = z
   .string()
@@ -26,8 +27,13 @@ const registerSchema = z.object({
   email: z.string().email().nullable().or(z.literal("")).optional(),
   password: z.string().optional(),
   role: z.enum(["client", "worker"]),
-  fullName: z.string().min(2),
-  phone: z.string().min(9).regex(/^\+?[0-9\-() ]{9,16}$/, 'Invalid phone number format'),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(120, "Full name must be 120 characters or fewer")
+    .regex(TEXT_ONLY_NAME_REGEX, "Full name must contain letters only"),
+  phone: z.string().trim().min(9).regex(/^\+?[0-9]{9,15}$/, "Phone number must contain digits only"),
   dateOfBirth: z.string().optional(),
   gender: z.string().optional(),
   district: z.string().optional(),

@@ -43,11 +43,15 @@ export function AdminActivationForm({
       const result = await activateAdminAccount(formData);
       if (result.success) {
         try {
-          window.sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "1");
+          if (result.requiresRelogin) {
+            window.sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
+          } else {
+            window.sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "1");
+          }
         } catch {
           // ignore storage restriction
         }
-        router.replace(result.redirectTo || "/admin/dashboard");
+        router.replace(result.redirectTo || "/admin/login?passwordChanged=1");
         router.refresh();
       } else {
         setError(result.error || t("admin.activation.failed") || "Failed to activate administrator account.");
@@ -111,9 +115,15 @@ export function AdminActivationForm({
                 </span>
                 <span className="font-mono text-zinc-300 text-[11px]">{email}</span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#134e27]/30 text-[#a4fe47] border border-[#45BA50]/30 capitalize">
-                {role.replaceAll("_", " ")}
-              </span>
+              <div className="text-right">
+                <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500 block">
+                  {t("admin.common.department") || "Department"}
+                </span>
+                <span className="font-semibold text-zinc-200 text-[11px] block">{department}</span>
+                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#134e27]/30 text-[#a4fe47] border border-[#45BA50]/30 capitalize">
+                  {role.replaceAll("_", " ")}
+                </span>
+              </div>
             </div>
           </div>
 

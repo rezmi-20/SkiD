@@ -8,6 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { explainRegistrationException, readRegistrationResponse } from "@/lib/auth/registration-response";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
+import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 
 const MAX_REGISTRATION_REQUEST_BYTES = 4_000_000;
 
@@ -625,7 +626,7 @@ export default function ClientRegisterPage() {
                   type="text"
                   required
                   value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, fullName: sanitizeTextOnlyInput(e.target.value, 120) })}
                   className="w-full h-12 px-4 bg-zinc-900/80 border border-zinc-800 rounded-xl focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none transition-all placeholder:text-zinc-500 font-medium text-sm text-white shadow-inner"
                   placeholder={t("auth.register.client.displayNamePlaceholder")}
                 />
@@ -679,11 +680,11 @@ export default function ClientRegisterPage() {
                 </div>
                 <input
                   type="tel"
+                  inputMode="numeric"
                   required
                   value={formData.phone}
                   onChange={(e) => {
-                    let val = e.target.value.replace(/\D/g, "");
-                    if (val.length > 10) val = val.substring(0, 10);
+                    const val = sanitizeDigitsOnly(e.target.value, 10);
                     setFormData({ ...formData, phone: val });
                   }}
                   onBlur={(e) => {

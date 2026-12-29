@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Briefcase, CheckCircle2, Edit3, Plus, Power, Trash2 } from "lucide-react";
 import FadeContent from "@/components/ui/fade-content";
 import { useFeedback } from "@/components/ui/feedback";
+import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 import {
   deleteServiceCategory,
   toggleServiceCategoryActive,
@@ -162,7 +163,7 @@ export function CategoriesManagerClient({ initialCategories }: { initialCategori
               type="text"
               required
               value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
+              onChange={(e) => setNameEn(sanitizeTextOnlyInput(e.target.value, 80))}
               placeholder="e.g. Solar Technician"
               className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
             />
@@ -172,7 +173,7 @@ export function CategoriesManagerClient({ initialCategories }: { initialCategori
             <input
               type="text"
               value={nameAm}
-              onChange={(e) => setNameAm(e.target.value)}
+              onChange={(e) => setNameAm(sanitizeTextOnlyInput(e.target.value, 80))}
               placeholder="e.g. የሶላር ቴክኒሻን"
               className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
             />
@@ -182,7 +183,7 @@ export function CategoriesManagerClient({ initialCategories }: { initialCategori
             <input
               type="text"
               value={nameOm}
-              onChange={(e) => setNameOm(e.target.value)}
+              onChange={(e) => setNameOm(sanitizeTextOnlyInput(e.target.value, 80))}
               placeholder="e.g. Ogeessa Soolarii"
               className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
             />
@@ -200,10 +201,10 @@ export function CategoriesManagerClient({ initialCategories }: { initialCategori
           <div className="space-y-1">
             <label className="text-xs font-semibold text-foreground">{t("adminExtra.catMgr.sortOrder")}</label>
             <input
-              type="number"
-              min={0}
+              type="text"
+              inputMode="numeric"
               value={sortOrder}
-              onChange={(e) => setSortOrder(Number(e.target.value))}
+              onChange={(e) => setSortOrder(Number(sanitizeDigitsOnly(e.target.value, 4) || 0))}
               className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground"
             />
           </div>

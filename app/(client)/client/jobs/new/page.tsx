@@ -8,6 +8,7 @@ import { getContractSetupStatus } from "@/lib/actions/contract-setup";
 import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import { useLanguage } from "@/context/LanguageContext";
 import AiAssistPanel from "@/components/ai/AiAssistPanel";
+import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
 import {
   RiArrowLeftLine,
   RiBriefcaseLine,
@@ -257,10 +258,10 @@ export default function SendJobRequestPage() {
                     ETB
                   </span>
                   <input
-                    type="number"
-                    min={0}
+                    type="text"
+                    inputMode="decimal"
                     value={formData.budget}
-                    onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, budget: sanitizePositiveDecimalInput(e.target.value) })}
                     placeholder="e.g., 1500"
                     className="w-full rounded-2xl border border-border-button-default bg-background-secondary-default ps-14 pe-4 py-3.5 text-body-medium text-text-primary placeholder:text-text-placeholder focus:border-accent-500 focus:outline-none transition-colors"
                   />

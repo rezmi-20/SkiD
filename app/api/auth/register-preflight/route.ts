@@ -9,6 +9,7 @@ import {
   issueRegistrationSignInPass,
   verifyHumanSubmission,
 } from "@/lib/human-verification";
+import { TEXT_ONLY_NAME_REGEX } from "@/lib/input-validation";
 
 const humanVerificationSchema = z.object({
   token: z.string().optional(),
@@ -28,9 +29,14 @@ const strongPasswordSchema = z
 
 const preflightSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
-  phone: z.string().trim().min(9),
+  phone: z.string().trim().regex(/^\+?[0-9]{9,15}$/, "Phone number must contain digits only (at least 9 digits)."),
   role: z.enum(["client", "worker"]),
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters."),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters.")
+    .max(120, "Full name must be 120 characters or fewer.")
+    .regex(TEXT_ONLY_NAME_REGEX, "Full name must contain letters only (no numbers or symbols)."),
   password: z.string().optional().default(""),
   isSocialRegistration: z.boolean().optional(),
   wantsVerification: z.boolean().optional(),

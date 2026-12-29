@@ -33,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import FadeContent from "@/components/ui/fade-content";
 import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
+import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
 import { useLanguage } from "@/context/LanguageContext";
 import { createAdminJob, deleteAdminJob, updateAdminJob } from "@/lib/actions/admin-jobs";
 import { useFeedback } from "@/components/ui/feedback";
@@ -843,10 +844,10 @@ export function JobsQueueClient({ initialJobs, clients = [], workers = [] }: Pro
                     <div className="space-y-1">
                       <label className="text-[11px] font-semibold text-foreground">Budget (ETB)</label>
                       <input
-                        type="number"
-                        min={0}
+                        type="text"
+                        inputMode="decimal"
                         value={editForm.budget}
-                        onChange={(e) => setEditForm((f) => ({ ...f, budget: e.target.value }))}
+                        onChange={(e) => setEditForm((f) => ({ ...f, budget: sanitizePositiveDecimalInput(e.target.value) }))}
                         className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs text-foreground"
                       />
                     </div>
@@ -1010,10 +1011,10 @@ export function JobsQueueClient({ initialJobs, clients = [], workers = [] }: Pro
                 <div className="space-y-1">
                   <label className="font-semibold text-foreground">Budget (ETB)</label>
                   <input
-                    type="number"
-                    min={0}
+                    type="text"
+                    inputMode="decimal"
                     value={createForm.budget}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, budget: e.target.value }))}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, budget: sanitizePositiveDecimalInput(e.target.value) }))}
                     placeholder="2500"
                     className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
                   />

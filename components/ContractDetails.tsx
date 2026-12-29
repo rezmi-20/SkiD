@@ -55,6 +55,7 @@ import { useFeedback } from "@/components/ui/feedback";
 import dynamic from "next/dynamic";
 import { cx } from "@/utils/cx";
 import AiAssistPanel from "@/components/ai/AiAssistPanel";
+import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
 
 const JobSiteMap = dynamic(() => import("@/components/contract/JobSiteMap"), {
   ssr: false,
@@ -436,11 +437,14 @@ function DraftField({
       ) : (
         <div className="relative">
           <input
-            type={type}
+            type={type === "number" ? "text" : type}
+            inputMode={type === "number" ? "decimal" : undefined}
             step={type === "datetime-local" ? "1" : undefined}
             value={value}
             min={min}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) =>
+              onChange(type === "number" ? sanitizePositiveDecimalInput(event.target.value) : event.target.value)
+            }
             placeholder={placeholder}
             className={cx(
               "w-full rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800/80 py-2.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 outline-none transition focus:border-[#45BA50] focus:ring-2 focus:ring-[#45BA50]/20 [color-scheme:light] dark:[color-scheme:dark]",
@@ -1614,9 +1618,10 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
                               <input
-                                type="number"
+                                type="text"
+                                inputMode="decimal"
                                 value={counterBudget}
-                                onChange={(e) => setCounterBudget(e.target.value)}
+                                onChange={(e) => setCounterBudget(sanitizePositiveDecimalInput(e.target.value))}
                                 placeholder={String(contract.payment_amount || contract.budget || "1000")}
                                 className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white"
                               />
@@ -2539,9 +2544,10 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
                           {t("contract.detail.counterCompLabel")}
                         </label>
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           value={counterBudget}
-                          onChange={(e) => setCounterBudget(e.target.value)}
+                          onChange={(e) => setCounterBudget(sanitizePositiveDecimalInput(e.target.value))}
                           placeholder={String(contract.payment_amount || contract.budget || "1000")}
                           className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-rose-500"
                         />

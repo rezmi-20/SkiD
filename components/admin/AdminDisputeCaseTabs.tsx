@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
+import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
 import {
   FileText,
   ShieldCheck,
@@ -606,9 +607,11 @@ export default function AdminDisputeCaseTabs({
                 </select>
                 <input
                   name="amount"
-                  type="number"
-                  min="0"
-                  max={escrowAmount || undefined}
+                  type="text"
+                  inputMode="decimal"
+                  onInput={(e) => {
+                    e.currentTarget.value = sanitizePositiveDecimalInput(e.currentTarget.value, 10);
+                  }}
                   placeholder={t("adminExtra.dispTabs.splitAmountPh")}
                   className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground"
                 />

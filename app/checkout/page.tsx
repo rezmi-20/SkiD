@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
 import {
   RiBankCardLine,
   RiArrowLeftSLine,
@@ -99,10 +100,10 @@ export default function CheckoutPage() {
                 {t("checkout.amountLabel")}
               </span>
               <input
-                type="number"
-                min="1"
+                type="text"
+                inputMode="decimal"
                 value={amount}
-                onChange={(event) => setAmount(Number(event.target.value))}
+                onChange={(event) => setAmount(Number(sanitizePositiveDecimalInput(event.target.value, 10) || 0))}
                 className="h-12 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 text-sm font-semibold text-text-primary outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all"
               />
             </label>

@@ -11,6 +11,7 @@ import { changeContractPin } from "@/lib/actions/contract-setup";
 import { authClient } from "@/lib/auth/client";
 import { useLanguage } from "@/context/LanguageContext";
 import AiAssistPanel from "@/components/ai/AiAssistPanel";
+import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 import {
   User,
   Wrench,
@@ -685,7 +686,7 @@ export default function SettingsContent({ initialData, role }: Props) {
                        <input 
                          type="text" 
                          value={formData.fullName}
-                         onChange={e => setFormData({...formData, fullName: e.target.value})}
+                         onChange={e => setFormData({...formData, fullName: sanitizeTextOnlyInput(e.target.value, 120)})}
                          disabled={initialData.is_verified}
                          className={`w-full h-14 border rounded-2xl px-6 focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50] outline-none transition-all font-bold text-sm text-text-primary ${
                            initialData.is_verified 
@@ -701,8 +702,10 @@ export default function SettingsContent({ initialData, role }: Props) {
                        <label className="text-[10px] font-black uppercase tracking-widest text-text-secondary ml-4">{t("settings.phoneNumber")}</label>
                        <input 
                          type="text" 
+                         inputMode="numeric"
+                         maxLength={12}
                          value={formData.phone}
-                         onChange={e => setFormData({...formData, phone: e.target.value})}
+                         onChange={e => setFormData({...formData, phone: sanitizeDigitsOnly(e.target.value, 12)})}
                          className="w-full h-14 bg-background-primary-default border border-border-button-default rounded-2xl px-6 focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50] outline-none transition-all font-bold text-sm text-text-primary"
                        />
                     </div>
@@ -882,9 +885,10 @@ export default function SettingsContent({ initialData, role }: Props) {
                     <div className="space-y-2">
                        <label className="text-[10px] font-black uppercase tracking-widest text-text-secondary ml-4">{t("settings.hourlyRate")}</label>
                        <input 
-                         type="number" 
+                         type="text" 
+                         inputMode="numeric"
                          value={formData.hourlyRate}
-                         onChange={e => setFormData({...formData, hourlyRate: parseInt(e.target.value) || 0})}
+                         onChange={e => setFormData({...formData, hourlyRate: Number(sanitizeDigitsOnly(e.target.value, 7) || 0)})}
                          className="w-full h-14 bg-background-primary-default border border-border-button-default rounded-2xl px-6 focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50] outline-none transition-all font-bold text-sm"
                        />
                     </div>

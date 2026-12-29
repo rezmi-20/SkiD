@@ -20,8 +20,10 @@ import {
   ShieldAlert,
   ArrowRight,
   Filter,
+  Mail,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 import { SidebarWaveBackdrop } from "./SidebarWaveBackdrop";
 import {
   setSuspendedStatus,
@@ -63,6 +65,8 @@ interface UserRow {
   adminFullName?: string | null;
   adminCreatedByEmail?: string | null;
   adminCreatedAt?: string | null;
+  pendingResetRequestedAt?: string | null;
+  pendingResetReason?: string | null;
 }
 
 interface Props {
@@ -372,7 +376,7 @@ function CreateAdminDrawer({
                     <input
                       type="text"
                       value={form.fullName}
-                      onChange={(e) => setField("fullName", e.target.value)}
+                      onChange={(e) => setField("fullName", sanitizeTextOnlyInput(e.target.value, 120))}
                       placeholder={t("adminExtra.users.fullNamePh")}
                       className="w-full px-3 py-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-blue-500 transition"
                     />
@@ -398,9 +402,16 @@ function CreateAdminDrawer({
                       {t("adminExtra.users.phoneEt")}
                     </label>
                     <input
-                      type="text"
+                      type="tel"
+                      inputMode="tel"
                       value={form.phone}
-                      onChange={(e) => setField("phone", e.target.value)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const cleaned = raw.startsWith("+")
+                          ? `+${sanitizeDigitsOnly(raw, 12)}`
+                          : sanitizeDigitsOnly(raw, 12);
+                        setField("phone", cleaned);
+                      }}
                       placeholder="+251912345678"
                       className="w-full px-3 py-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-blue-500 transition"
                     />
@@ -559,8 +570,15 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
   });
   const [resetCredentials, setResetCredentials] = useState<null | {
     employeeId: string;
+    workEmail?: string;
     password: string;
     expiresIn: string;
+    emailDelivery?: {
+      sent: boolean;
+      recipient: string;
+      provider: string;
+      reason: string | null;
+    } | null;
   }>(null);
   const [isPending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -689,18 +707,35 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
     startTransition(async () => {
       const res = await resetAdminEmployeePassword(userId);
       if (res.success && res.temporaryCredentials) {
-        setResetCredentials(res.temporaryCredentials);
+        setResetCredentials({
+          ...res.temporaryCredentials,
+          emailDelivery: res.emailDelivery ?? null,
+        });
         setUsers((prev) =>
           prev.map((u) =>
             u.id === userId
-              ? { ...u, adminStatus: "activation_required", adminActivationRequired: true }
+              ? {
+                  ...u,
+                  adminStatus: "activation_required",
+                  adminActivationRequired: true,
+                  pendingResetRequestedAt: null,
+                  pendingResetReason: null,
+                }
               : u
           )
         );
-        toast.success(t("adminExtra.users.resetCredsToast"));
+        toast.success(
+          res.emailDelivery?.sent
+            ? `One-time password generated & emailed to ${res.emailDelivery.recipient}.`
+            : t("adminExtra.users.resetCredsToast"),
+        );
       } else toast.error(res.error || t("adminExtra.users.resetCredsFail"));
     });
   };
+
+  const pendingResetAdmins = users.filter(
+    (u) => u.role === "admin" && u.adminRole !== "super_admin" && Boolean(u.pendingResetRequestedAt),
+  );
 
   return (
     <>
@@ -743,7 +778,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                   type="text"
                   required
                   value={createUserForm.fullName}
-                  onChange={(e) => setCreateUserForm((f) => ({ ...f, fullName: e.target.value }))}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, fullName: sanitizeTextOnlyInput(e.target.value, 120) }))}
                   className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
                 />
               </div>
@@ -761,9 +796,10 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                 <label className="font-semibold text-foreground">Phone (9 digits, e.g. 911223344)</label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   required
                   value={createUserForm.phone}
-                  onChange={(e) => setCreateUserForm((f) => ({ ...f, phone: e.target.value }))}
+                  onChange={(e) => setCreateUserForm((f) => ({ ...f, phone: sanitizeDigitsOnly(e.target.value, 10) }))}
                   className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
                 />
               </div>
@@ -821,7 +857,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                   type="text"
                   required
                   value={editUserForm.fullName}
-                  onChange={(e) => setEditUserForm((f) => ({ ...f, fullName: e.target.value }))}
+                  onChange={(e) => setEditUserForm((f) => ({ ...f, fullName: sanitizeTextOnlyInput(e.target.value, 120) }))}
                   className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
                 />
               </div>
@@ -829,8 +865,9 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                 <label className="font-semibold text-foreground">Phone</label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={editUserForm.phone}
-                  onChange={(e) => setEditUserForm((f) => ({ ...f, phone: e.target.value }))}
+                  onChange={(e) => setEditUserForm((f) => ({ ...f, phone: sanitizeDigitsOnly(e.target.value, 10) }))}
                   placeholder="911223344"
                   className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-foreground"
                 />
@@ -908,11 +945,27 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             <div className="flex items-center gap-2">
               <UserCog className="w-4 h-4 text-indigo-600" />
               <h3 className="font-bold text-slate-900 dark:text-white text-sm">
-                Temporary Password Generated
+                One-Time Password Issued
               </h3>
             </div>
+            {resetCredentials.emailDelivery?.sent ? (
+              <div className="rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
+                <Mail className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                <span>
+                  Emailed automatically to <strong>{resetCredentials.emailDelivery.recipient}</strong> ({resetCredentials.emailDelivery.provider}). After signing in with this one-time password, the admin must set a new password and log in again.
+                </span>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                <span>
+                  {resetCredentials.emailDelivery?.reason || "Automatic email delivery is unavailable."} Share this one-time password securely with{" "}
+                  <strong>{resetCredentials.emailDelivery?.recipient || resetCredentials.employeeId}</strong>. They must change it on first login and sign in again.
+                </span>
+              </div>
+            )}
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Temporary password for {resetCredentials.employeeId} (expires in {resetCredentials.expiresIn}):
+              One-time password for {resetCredentials.employeeId} (expires in {resetCredentials.expiresIn}):
             </p>
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
               <p className="font-mono font-bold text-slate-900 dark:text-white text-sm break-all">
@@ -921,7 +974,7 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             </div>
             <button
               onClick={() => setResetCredentials(null)}
-              className="w-full py-2 bg-blue-600 text-white text-xs font-bold rounded-lg"
+              className="w-full py-2 bg-blue-600 text-white text-xs font-bold rounded-lg cursor-pointer"
             >
               Done
             </button>
@@ -961,6 +1014,49 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
             </button>
           </div>
         </div>
+
+        {/* ── Pending Admin Password Reset Requests Banner ── */}
+        {pendingResetAdmins.length > 0 && (
+          <div className="rounded-xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
+                <Mail className="w-4 h-4 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  Admin Password Reset Requests ({pendingResetAdmins.length})
+                </span>
+              </div>
+              <span className="text-[11px] text-amber-700 dark:text-amber-300">
+                Resets generate and email a one-time password
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {pendingResetAdmins.map((u) => (
+                <div
+                  key={`reset-${u.id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-card px-3 py-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="font-bold text-foreground truncate">
+                      {u.fullName || u.email} ({u.adminEmployeeId})
+                    </p>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      {u.email}
+                      {u.pendingResetReason ? ` • "${u.pendingResetReason}"` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleResetPassword(u.id)}
+                    className="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                  >
+                    Reset & Email OTP
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── 2. KPI Summary Cards (customers.tsx & deals.tsx pattern) ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1148,6 +1244,12 @@ export function SuperAdminUsersClient({ initialUsers }: Props) {
                                 <p className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 mt-0.5">
                                   {u.adminEmployeeId || "Pending ID"} • {u.adminRole?.replaceAll("_", " ")}
                                 </p>
+                              )}
+                              {u.role === "admin" && u.pendingResetRequestedAt && (
+                                <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-bold">
+                                  <Mail className="w-2.5 h-2.5" />
+                                  Reset Requested
+                                </span>
                               )}
                             </div>
                           </div>

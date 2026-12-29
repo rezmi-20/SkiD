@@ -15,6 +15,7 @@ import {
 import { removeCommunityPost, deleteCommunityPostPermanently } from "@/lib/actions/community";
 import { useFeedback } from "@/components/ui/feedback";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizeTextOnlyInput } from "@/lib/input-validation";
 
 interface FaqItem {
   id: string;
@@ -1495,7 +1496,7 @@ export function ContentAdministrationHub({
                   <input
                     type="text"
                     value={faqTopic}
-                    onChange={(e) => setFaqTopic(e.target.value)}
+                    onChange={(e) => setFaqTopic(sanitizeTextOnlyInput(e.target.value, 80))}
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
@@ -1592,7 +1593,7 @@ export function ContentAdministrationHub({
                   <input
                     type="text"
                     value={testName}
-                    onChange={(e) => setTestName(e.target.value)}
+                    onChange={(e) => setTestName(sanitizeTextOnlyInput(e.target.value, 100))}
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />
@@ -1602,7 +1603,7 @@ export function ContentAdministrationHub({
                   <input
                     type="text"
                     value={testRole}
-                    onChange={(e) => setTestRole(e.target.value)}
+                    onChange={(e) => setTestRole(sanitizeTextOnlyInput(e.target.value, 80))}
                     required
                     className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-foreground focus:outline-none focus:border-accent"
                   />

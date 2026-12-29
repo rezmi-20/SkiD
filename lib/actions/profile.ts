@@ -10,12 +10,23 @@ import { recordVerificationSubmission } from "@/lib/verification-operations";
 import { hasCompleteWorkerIdentity, toWorkerDisplayStatus } from "@/lib/worker-verification";
 import { z } from "zod";
 import { detectFileType } from "@/lib/file-signatures";
+import { TEXT_ONLY_NAME_REGEX } from "@/lib/input-validation";
 
 const optionalText = (max: number) => z.string().max(max).optional();
 const profileUpdateSchema = z.object({
-  fullName: z.union([z.literal(""), z.string().trim().min(2).max(120)]).optional(),
+  fullName: z
+    .union([
+      z.literal(""),
+      z
+        .string()
+        .trim()
+        .min(2)
+        .max(120)
+        .regex(TEXT_ONLY_NAME_REGEX, "Full name must contain letters only."),
+    ])
+    .optional(),
   email: z.union([z.literal(""), z.string().trim().email().max(254)]).optional(),
-  phone: z.union([z.literal(""), z.string().trim().regex(/^\+?[0-9\-() ]{9,20}$/)]).optional(),
+  phone: z.union([z.literal(""), z.string().trim().regex(/^\+?[0-9]{9,15}$/, "Phone must contain digits only.")]).optional(),
   faydaFinNumber: z.union([z.literal(""), z.string().regex(/^\d{12}$/)]).optional(),
   fin: z.union([z.literal(""), z.string().regex(/^\d{12}$/)]).optional(),
   faydaDocDataUrl: z.string().max(7_000_000).optional(),

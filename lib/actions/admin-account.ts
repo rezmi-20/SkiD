@@ -1,11 +1,14 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { isSuperAdmin } from "@/lib/config";
 import { clearAdminSession, getAdminSessionFromCookies, setAdminSession } from "@/lib/admin-session";
-import { verifyHumanSubmission } from "@/lib/human-verification";
+import { sendAdminOneTimePasswordEmail } from "@/lib/email/admin-mailer";
+import { checkEndpointRateLimit, verifyHumanSubmission } from "@/lib/human-verification";
+import { TEXT_ONLY_NAME_REGEX, sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 import {
   isAdminRole,
   requireActivationRequiredAdmin,
@@ -274,22 +277,22 @@ export async function activateAdminAccount(formData: FormData) {
     WHERE id = ${admin.id}
     RETURNING session_version
   `;
-  const refreshed = await sql`SELECT session_version, admin_employee_id, admin_role FROM admin_employees WHERE id = ${admin.id}`;
-  await setAdminSession({
-    adminId: admin.id,
-    employeeId: refreshed[0].admin_employee_id,
-    role: refreshed[0].admin_role,
-    sessionVersion: Number(refreshed[0].session_version || 0),
-  });
+  await clearAdminSession();
   await writeAudit(admin.id, "admin_account_activated", {
     role: admin.role,
     employeeId: admin.employeeId,
+    requiresRelogin: true,
     timestamp: new Date().toISOString(),
   });
 
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/profile");
-  return { success: true, redirectTo: "/admin/dashboard" };
+  revalidatePath("/admin/users");
+  return {
+    success: true,
+    requiresRelogin: true,
+    redirectTo: "/admin/login?passwordChanged=1",
+  };
 }
 
 export async function getAdminProfile() {
@@ -363,8 +366,18 @@ export async function createAdminAccount(data: {
   }
 
   const email = normalizeEmail(data.email);
-  const fullName = cleanText(data.fullName, 120);
-  const phone = normalizePhone(data.phone) || null;
+  const fullName = sanitizeTextOnlyInput(cleanText(data.fullName, 120), 120).trim();
+  const rawPhone = cleanText(data.phone, 25);
+  const phoneDigits = sanitizeDigitsOnly(rawPhone, 15);
+  const phone = rawPhone
+    ? rawPhone.startsWith("+")
+      ? `+${phoneDigits}`
+      : phoneDigits.length === 9
+        ? `+251${phoneDigits}`
+        : phoneDigits.length === 10 && phoneDigits.startsWith("0")
+          ? `+251${phoneDigits.slice(1)}`
+          : phoneDigits
+    : null;
   const department = cleanText(data.department, 120);
   const note = cleanText(data.note, 500) || null;
   const adminRole = data.adminRole;
@@ -372,6 +385,7 @@ export async function createAdminAccount(data: {
 
   if (!fullName) fieldErrors.fullName = "Full Name is required.";
   else if (fullName.length < 2 || fullName.length > 120) fieldErrors.fullName = "Full Name must be between 2 and 120 characters.";
+  else if (!TEXT_ONLY_NAME_REGEX.test(fullName)) fieldErrors.fullName = "Full Name must contain letters only.";
 
   if (!email) fieldErrors.email = "Work Email is required.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fieldErrors.email = "Enter a valid normalized work email.";
@@ -513,6 +527,76 @@ export async function createAdminAccount(data: {
   };
 }
 
+export async function requestAdminPasswordReset(formData: FormData) {
+  const identifier = String(toFormValue(formData, "employeeId") || "").trim();
+  const rawReason = String(toFormValue(formData, "reason") || "");
+  const reason = sanitizeTextOnlyInput(rawReason, 200).trim();
+
+  if (!identifier) {
+    return { success: false, error: "Enter your Employee ID or Work Email." };
+  }
+
+  const humanCheck = await verifyHumanSubmission({
+    purpose: "forgot_password",
+    token: String(toFormValue(formData, "humanChallengeToken") || ""),
+    answer: String(toFormValue(formData, "humanChallengeAnswer") || ""),
+    recaptchaToken: String(toFormValue(formData, "recaptchaToken") || ""),
+    turnstileToken: String(toFormValue(formData, "turnstileToken") || ""),
+    honeypot: String(toFormValue(formData, "website") || ""),
+  });
+  if (!humanCheck.ok) {
+    return { success: false, error: humanCheck.error || "Please complete the human security check." };
+  }
+
+  const headerList = await headers().catch(() => null);
+  const clientIp = (headerList?.get("x-forwarded-for") || headerList?.get("x-real-ip") || "unknown")
+    .split(",")[0]
+    .trim();
+  if (checkEndpointRateLimit(`admin-reset-request:${clientIp}:${identifier.toLowerCase()}`, 4, 15 * 60 * 1000)) {
+    return {
+      success: false,
+      error: "A reset request was already submitted recently. Please contact your Super Admin in person or wait 15 minutes.",
+    };
+  }
+
+  const genericOk =
+    "If your staff account matches our directory, your Super Admin has been notified to reset your password and send a one-time password to your work email.";
+
+  try {
+    const rows = await sql`
+      SELECT id, admin_employee_id, work_email, full_name, admin_role, admin_status
+      FROM admin_employees
+      WHERE lower(admin_employee_id) = lower(${identifier})
+         OR lower(work_email) = lower(${identifier})
+      LIMIT 1
+    `;
+    const employee = rows[0] ?? null;
+    if (
+      !employee ||
+      employee.admin_role === "super_admin" ||
+      employee.admin_status === "suspended" ||
+      employee.admin_status === "revoked"
+    ) {
+      return { success: true, message: genericOk };
+    }
+
+    await writeAudit(employee.id, "admin_password_reset_requested", {
+      targetAdminEmployeeId: employee.id,
+      targetEmployeeId: employee.admin_employee_id,
+      targetWorkEmail: employee.work_email,
+      fullName: employee.full_name,
+      reason: reason || "Password reset requested via Admin Portal",
+      channel: "login_portal",
+      timestamp: new Date().toISOString(),
+    });
+    revalidatePath("/admin/users");
+    return { success: true, message: genericOk };
+  } catch (error) {
+    console.error("[ADMIN_RESET_REQUEST_ERROR]", error);
+    return { success: false, error: "Unable to submit password reset request right now." };
+  }
+}
+
 export async function resetAdminEmployeePassword(adminEmployeeId: string) {
   const actor = await requireAdminPermission("admin_accounts.create");
   if (actor.role !== "super_admin") {
@@ -520,7 +604,7 @@ export async function resetAdminEmployeePassword(adminEmployeeId: string) {
   }
 
   const rows = await sql`
-    SELECT id, admin_employee_id, admin_role
+    SELECT id, admin_employee_id, work_email, full_name, admin_role, admin_status
     FROM admin_employees
     WHERE id = ${adminEmployeeId}
     LIMIT 1
@@ -529,6 +613,9 @@ export async function resetAdminEmployeePassword(adminEmployeeId: string) {
   if (!employee) return { success: false, error: "Administrator employee not found." };
   if (employee.admin_role === "super_admin") {
     return { success: false, error: "Use the owner recovery process for the super admin account." };
+  }
+  if (employee.admin_status === "revoked") {
+    return { success: false, error: "Revoked administrator accounts cannot be reset." };
   }
 
   const tempPassword = generateTemporaryAdminPassword();
@@ -544,9 +631,27 @@ export async function resetAdminEmployeePassword(adminEmployeeId: string) {
         updated_at = NOW()
     WHERE id = ${employee.id}
   `;
+
+  const appOrigin =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    "https://dire-skill.vercel.app";
+  const loginUrl = `${appOrigin.replace(/\/$/, "")}/admin/login`;
+  const emailDelivery = await sendAdminOneTimePasswordEmail({
+    to: String(employee.work_email),
+    fullName: employee.full_name ? String(employee.full_name) : null,
+    employeeId: String(employee.admin_employee_id),
+    temporaryPassword: tempPassword,
+    expiresIn: "24 hours",
+    loginUrl,
+  });
+
   await writeAudit(actor.id, "admin_employee_password_reset", {
     targetAdminEmployeeId: employee.id,
     targetEmployeeId: employee.admin_employee_id,
+    targetWorkEmail: employee.work_email,
+    emailSent: emailDelivery.sent,
+    emailProvider: emailDelivery.provider,
     timestamp: new Date().toISOString(),
   });
   revalidatePath("/admin/users");
@@ -555,8 +660,15 @@ export async function resetAdminEmployeePassword(adminEmployeeId: string) {
     success: true,
     temporaryCredentials: {
       employeeId: employee.admin_employee_id,
+      workEmail: employee.work_email,
       password: tempPassword,
       expiresIn: "24 hours",
+    },
+    emailDelivery: {
+      sent: emailDelivery.sent,
+      recipient: String(employee.work_email),
+      provider: emailDelivery.provider,
+      reason: emailDelivery.reason ?? null,
     },
   };
 }

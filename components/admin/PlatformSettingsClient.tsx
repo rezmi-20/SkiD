@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { savePlatformGovernanceSettings, type PlatformGovernanceSettings } from "@/lib/actions/platform-settings";
 import { useFeedback } from "@/components/ui/feedback";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizePositiveDecimalInput } from "@/lib/input-validation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -404,11 +405,10 @@ export function PlatformSettingsClient({ stats, initialGovernance }: Props) {
                   <div className="relative">
                     <Input
                       id="commissionFee"
-                      type="number"
-                      min={0}
-                      max={30}
+                      type="text"
+                      inputMode="decimal"
                       value={fee}
-                      onChange={(e) => setFee(e.target.value)}
+                      onChange={(e) => setFee(sanitizePositiveDecimalInput(e.target.value, 5))}
                       className="bg-secondary border-border focus:border-accent font-mono"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-mono">

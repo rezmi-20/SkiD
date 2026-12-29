@@ -10,6 +10,7 @@ import { toWorkerDisplayStatus } from "@/lib/worker-verification";
 import { archiveIncompleteUserWithVerificationHistory, hardDeleteUserAcrossAuthAndApp, purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
 import { hashCredentialPassword } from "@/lib/auth/credential-password";
 import { sanitizeText } from "@/lib/sanitize";
+import { TEXT_ONLY_NAME_REGEX, sanitizeTextOnlyInput } from "@/lib/input-validation";
 import {
   assertCanModifyAdminAccount,
   requireAdminPermission,
@@ -178,6 +179,24 @@ export async function getAllUsers() {
   }));
 
   const employeeRows = await sql`
+    WITH latest_reset_request AS (
+      SELECT DISTINCT ON (admin_employee_id)
+        admin_employee_id,
+        created_at AS requested_at,
+        details->>'reason' AS reason
+      FROM audit_logs
+      WHERE action = 'admin_password_reset_requested'
+        AND admin_employee_id IS NOT NULL
+      ORDER BY admin_employee_id, created_at DESC
+    ),
+    latest_reset_completion AS (
+      SELECT
+        COALESCE(NULLIF(details->>'targetAdminEmployeeId', '')::uuid, admin_employee_id) AS target_id,
+        MAX(created_at) AS completed_at
+      FROM audit_logs
+      WHERE action IN ('admin_employee_password_reset', 'admin_account_activated')
+      GROUP BY COALESCE(NULLIF(details->>'targetAdminEmployeeId', '')::uuid, admin_employee_id)
+    )
     SELECT
       ae.id,
       ae.admin_employee_id,
@@ -190,9 +209,23 @@ export async function getAllUsers() {
       ae.admin_activation_required,
       ae.admin_identity_reference,
       ae.created_at,
-      creator.work_email AS created_by_email
+      creator.work_email AS created_by_email,
+      CASE
+        WHEN lrr.requested_at IS NOT NULL
+          AND (lrc.completed_at IS NULL OR lrr.requested_at > lrc.completed_at)
+        THEN lrr.requested_at
+        ELSE NULL
+      END AS pending_reset_requested_at,
+      CASE
+        WHEN lrr.requested_at IS NOT NULL
+          AND (lrc.completed_at IS NULL OR lrr.requested_at > lrc.completed_at)
+        THEN lrr.reason
+        ELSE NULL
+      END AS pending_reset_reason
     FROM admin_employees ae
     LEFT JOIN admin_employees creator ON ae.created_by = creator.id
+    LEFT JOIN latest_reset_request lrr ON lrr.admin_employee_id = ae.id
+    LEFT JOIN latest_reset_completion lrc ON lrc.target_id = ae.id
     WHERE NOT (ae.admin_status = 'revoked' AND ae.work_email LIKE 'archived-%@direskill.invalid')
     ORDER BY ae.created_at DESC
   `;
@@ -218,6 +251,8 @@ export async function getAllUsers() {
     adminFullName: (r.full_name ?? null) as string | null,
     adminCreatedByEmail: (r.created_by_email ?? null) as string | null,
     adminCreatedAt: String(r.created_at),
+    pendingResetRequestedAt: r.pending_reset_requested_at ? String(r.pending_reset_requested_at) : null,
+    pendingResetReason: (r.pending_reset_reason ?? null) as string | null,
   }));
 
   return [...adminEmployees, ...incompleteAuthUsers, ...publicUsers];
@@ -651,9 +686,9 @@ export async function updatePublicUserAccount(
     }
 
     const nextRole = input.role || (target.role as "client" | "worker");
-    const cleanName = input.fullName !== undefined ? sanitizeText(input.fullName).trim() : null;
-    if (cleanName !== null && cleanName.length < 2) {
-      return { success: false, error: "Full name must be at least 2 characters." };
+    const cleanName = input.fullName !== undefined ? sanitizeTextOnlyInput(sanitizeText(input.fullName), 120).trim() : null;
+    if (cleanName !== null && (cleanName.length < 2 || !TEXT_ONLY_NAME_REGEX.test(cleanName))) {
+      return { success: false, error: "Full name must contain letters only (at least 2 characters)." };
     }
 
     let nextPhone: string | null = target.phone;
@@ -744,15 +779,15 @@ export async function createPublicUserByAdmin(input: {
   const admin = await requireAdminPermission("admin_accounts.create");
 
   const email = input.email.trim().toLowerCase();
-  const fullName = sanitizeText(input.fullName || "").trim();
+  const fullName = sanitizeTextOnlyInput(sanitizeText(input.fullName || ""), 120).trim();
   const digits = (input.phone || "").replace(/\D/g, "");
   const normalizedPhone = digits.length === 10 && digits.startsWith("0") ? digits.slice(1) : digits;
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { success: false, error: "Enter a valid email address." };
   }
-  if (fullName.length < 2) {
-    return { success: false, error: "Full name must be at least 2 characters." };
+  if (fullName.length < 2 || !TEXT_ONLY_NAME_REGEX.test(fullName)) {
+    return { success: false, error: "Full name must contain letters only (at least 2 characters)." };
   }
   if (!/^\d{9}$/.test(normalizedPhone)) {
     return { success: false, error: "Phone must be 9 Ethiopian digits (e.g. 911223344)." };

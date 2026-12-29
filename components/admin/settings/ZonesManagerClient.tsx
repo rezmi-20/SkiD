@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Edit3, MapPin, Plus, Power, Trash2 } from "lucide-react";
 import FadeContent from "@/components/ui/fade-content";
 import { useFeedback } from "@/components/ui/feedback";
+import { sanitizeDecimalInput, sanitizeDigitsOnly, sanitizePositiveDecimalInput } from "@/lib/input-validation";
 import {
   deleteZone,
   toggleZoneActive,
@@ -199,10 +200,10 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
           <div className="space-y-1">
             <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.centerLat")}</label>
             <input
-              type="number"
-              step="any"
+              type="text"
+              inputMode="decimal"
               value={centerLat}
-              onChange={(e) => setCenterLat(e.target.value)}
+              onChange={(e) => setCenterLat(sanitizeDecimalInput(e.target.value, 12))}
               placeholder="9.5931"
               className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground"
             />
@@ -210,10 +211,10 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
           <div className="space-y-1">
             <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.centerLng")}</label>
             <input
-              type="number"
-              step="any"
+              type="text"
+              inputMode="decimal"
               value={centerLng}
-              onChange={(e) => setCenterLng(e.target.value)}
+              onChange={(e) => setCenterLng(sanitizeDecimalInput(e.target.value, 12))}
               placeholder="41.8596"
               className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground"
             />
@@ -222,18 +223,17 @@ export function ZonesManagerClient({ initialZones }: { initialZones: ZoneRow[] }
             <label className="text-xs font-semibold text-foreground">{t("adminExtra.zoneMgr.radiusSort")}</label>
             <div className="grid grid-cols-2 gap-2">
               <input
-                type="number"
-                step="0.5"
-                min="0.5"
+                type="text"
+                inputMode="decimal"
                 value={radiusKm}
-                onChange={(e) => setRadiusKm(e.target.value)}
+                onChange={(e) => setRadiusKm(sanitizePositiveDecimalInput(e.target.value, 6))}
                 className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground"
               />
               <input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="numeric"
                 value={sortOrder}
-                onChange={(e) => setSortOrder(Number(e.target.value))}
+                onChange={(e) => setSortOrder(Number(sanitizeDigitsOnly(e.target.value, 4) || 0))}
                 className="w-full h-9 px-3 rounded-lg bg-secondary border border-border text-xs font-mono text-foreground"
               />
             </div>

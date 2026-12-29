@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 import Image from "next/image";
@@ -13,12 +13,15 @@ import {
   RiShieldUserLine,
   RiScales3Line,
   RiCustomerService2Line,
+  RiCheckboxCircleFill,
+  RiMailSendLine,
+  RiCloseLine,
 } from "@remixicon/react";
-import { loginAdminEmployee } from "@/lib/actions/admin-account";
+import { loginAdminEmployee, requestAdminPasswordReset } from "@/lib/actions/admin-account";
+import { sanitizeTextOnlyInput } from "@/lib/input-validation";
 import { ADMIN_TAB_SESSION_KEY } from "@/components/admin/AdminTabSessionGuard";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { useLanguage } from "@/context/LanguageContext";
-import Link from "next/link";
 
 /* ── Quick Autofill Profiles for Stress-Free Administrative Verification ── */
 const ADMIN_TEST_PROFILES = [
@@ -62,10 +65,32 @@ export function AdminEmployeeLoginForm() {
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
   const humanRef = useRef<HumanVerificationHandle | null>(null);
+
+  // Request Password Reset modal state
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetIdentifier, setResetIdentifier] = useState("");
+  const [resetReason, setResetReason] = useState("");
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+  const [isResetPending, startResetTransition] = useTransition();
+  const [resetHumanVerify, setResetHumanVerify] = useState<HumanVerificationState | null>(null);
+  const resetHumanRef = useRef<HumanVerificationHandle | null>(null);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("passwordChanged") === "1") {
+        setNotice("Your permanent password has been saved. Sign in with your new password to access your workspace.");
+      }
+    } catch {
+      // ignore URL parsing issue
+    }
+  }, []);
 
   const handleQuickFill = (profile: (typeof ADMIN_TEST_PROFILES)[number]) => {
     setEmployeeId(profile.employeeId);
@@ -144,7 +169,25 @@ export function AdminEmployeeLoginForm() {
             <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400 mt-2.5 leading-relaxed">
               {t("adminExtra.login.subtitle")}
             </p>
+            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Authorized employees only
+            </p>
           </div>
+
+          {/* Password Changed Notice */}
+          <AnimatePresence mode="wait">
+            {notice && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="mb-5 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm flex items-start gap-3"
+              >
+                <RiCheckboxCircleFill className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span className="flex-1 font-medium">{notice}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Error Banner */}
           <AnimatePresence mode="wait">
@@ -225,9 +268,13 @@ export function AdminEmployeeLoginForm() {
                 <button
                   type="button"
                   onClick={() => {
-                    setError(t("adminExtra.login.forgotError"));
+                    setResetIdentifier(employeeId);
+                    setResetReason("");
+                    setResetError(null);
+                    setResetSuccess(null);
+                    setShowResetModal(true);
                   }}
-                  className="text-xs sm:text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline transition"
+                  className="text-xs sm:text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline transition cursor-pointer"
                 >
                   {t("adminExtra.login.forgotPassword")}
                 </button>
@@ -311,6 +358,135 @@ export function AdminEmployeeLoginForm() {
         </div>
 
       </div>
+
+      {/* ── Request Admin Password Reset Modal ── */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <RiMailSendLine className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-zinc-900 dark:text-white">
+                    Request Super Admin Password Reset
+                  </h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Your Super Admin resets your account and emails you a one-time password.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+                aria-label="Close password reset request modal"
+              >
+                <RiCloseLine className="w-5 h-5" />
+              </button>
+            </div>
+
+            {resetError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-start gap-2">
+                <RiAlertLine className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            {resetSuccess ? (
+              <div className="space-y-4">
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs leading-relaxed flex items-start gap-2.5">
+                  <RiCheckboxCircleFill className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>{resetSuccess}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowResetModal(false)}
+                  className="w-full py-3 rounded-xl bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-sm font-semibold cursor-pointer"
+                >
+                  Back to Admin Login
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setResetError(null);
+                  const fd = new FormData(e.currentTarget);
+                  startResetTransition(async () => {
+                    const res = await requestAdminPasswordReset(fd);
+                    if (res.success) {
+                      setResetSuccess(res.message || "Reset request submitted to your Super Admin.");
+                    } else {
+                      setResetError(res.error || "Unable to submit password reset request.");
+                      void resetHumanRef.current?.refresh();
+                    }
+                  });
+                }}
+                className="space-y-3.5"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    Employee ID or Work Email <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    name="employeeId"
+                    type="text"
+                    required
+                    value={resetIdentifier}
+                    onChange={(e) => {
+                      setResetIdentifier(e.target.value);
+                      setResetError(null);
+                    }}
+                    placeholder="e.g. VER-0558 or work@direskill.com"
+                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    Reason (Text Only, Optional)
+                  </label>
+                  <input
+                    name="reason"
+                    type="text"
+                    value={resetReason}
+                    onChange={(e) => setResetReason(sanitizeTextOnlyInput(e.target.value, 200))}
+                    placeholder="Forgot office password"
+                    maxLength={200}
+                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <HumanVerificationField
+                  ref={resetHumanRef}
+                  purpose="forgot_password"
+                  theme="auto"
+                  onChange={setResetHumanVerify}
+                />
+
+                <div className="flex gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowResetModal(false)}
+                    className="flex-1 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isResetPending || !resetHumanVerify?.isReady}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {isResetPending ? "Sending Request..." : "Request Reset"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

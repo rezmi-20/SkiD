@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
+import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 
 interface StepIdentityProps {
   formData: any;
@@ -28,7 +29,7 @@ export default function StepIdentity({
           type="text"
           required
           value={formData.fullName}
-          onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, fullName: sanitizeTextOnlyInput(e.target.value, 120) })}
           className="w-full h-12 px-4 bg-zinc-900/80 border border-zinc-800 rounded-xl focus:border-green-400 focus:ring-1 focus:ring-green-400 outline-none transition-all placeholder:text-zinc-500 font-medium text-sm text-white shadow-inner"
           placeholder={t("register.fields.fullName.placeholder")}
         />
@@ -86,7 +87,7 @@ export default function StepIdentity({
               value={formData.phone}
               maxLength={10}
               inputMode="numeric"
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
+              onChange={(e) => setFormData({ ...formData, phone: sanitizeDigitsOnly(e.target.value, 10) })}
               onBlur={(e) => {
                 const value = e.target.value;
                 if (value.startsWith("0") && value.length === 10) {
