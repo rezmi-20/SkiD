@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { ChapaApiError, listChapaBanks } from "@/lib/chapa";
+import {
+  ChapaApiError,
+  isChapaKeyRotationError,
+  listChapaBanks,
+  normalizeChapaBankList,
+} from "@/lib/chapa";
 
 export const dynamic = "force-dynamic";
 
@@ -16,25 +21,41 @@ export async function GET() {
 
     console.info("[CHAPA_LIST_BANKS_REQUEST]");
     const result = await listChapaBanks();
+    const banks = normalizeChapaBankList(Array.isArray(result.data) ? result.data : []);
 
     return NextResponse.json({
       success: true,
-      banks: result.data ?? [],
+      banks,
       message: result.message ?? "Banks fetched successfully.",
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("[CHAPA_LIST_BANKS_ERROR]", error instanceof Error ? error.name : "UnknownError");
 
     if (error instanceof ChapaApiError) {
+      if (isChapaKeyRotationError(error.message, error.status)) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "CHAPA_KEY_ROTATION_REQUIRED",
+            error: "Chapa API key rotation is required on the server (CHAPA_SECRET_KEY) before loading banks and mobile wallets.",
+          },
+          { status: 502, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+
       return NextResponse.json(
-        { success: false, error: "Unable to retrieve bank information right now." },
-        { status: 502 },
+        {
+          success: false,
+          code: "CHAPA_UPSTREAM_ERROR",
+          error: error.message || "Unable to retrieve bank information right now.",
+        },
+        { status: 502, headers: { "Cache-Control": "no-store" } },
       );
     }
 
     return NextResponse.json(
       { success: false, error: "Unable to retrieve bank information right now." },
-      { status: 500 },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
     );
   }
 }

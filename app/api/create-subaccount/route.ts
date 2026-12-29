@@ -6,6 +6,7 @@ import {
   ChapaApiError,
   createChapaSubaccount,
   extractChapaSubaccountId,
+  isChapaKeyRotationError,
 } from "@/lib/chapa";
 import { getAdminPrincipal, hasAdminPermission } from "@/lib/admin-authorization";
 
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: splitError }, { status: 400 });
     }
 
-    if (!Number.isFinite(Number(input.bankCode))) {
+    if (!/^\d+$/.test(input.bankCode) || !Number.isFinite(Number(input.bankCode))) {
       return NextResponse.json({ success: false, error: "Bank code must be numeric for Chapa." }, { status: 400 });
     }
 
@@ -157,9 +158,24 @@ export async function POST(req: NextRequest) {
     console.error("[CREATE_SUBACCOUNT_ERROR]", error instanceof Error ? error.name : "UnknownError");
 
     if (error instanceof ChapaApiError) {
+      if (isChapaKeyRotationError(error.message, error.status)) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "CHAPA_KEY_ROTATION_REQUIRED",
+            error: "Chapa API key rotation is required on the server (CHAPA_SECRET_KEY) before connecting payout accounts.",
+          },
+          { status: 502 },
+        );
+      }
+
+      const clientStatus = error.status >= 400 && error.status < 500 ? error.status : 502;
       return NextResponse.json(
-        { success: false, error: "Payout account setup could not be completed." },
-        { status: 502 },
+        {
+          success: false,
+          error: (error.message || "Payout account setup could not be completed.").slice(0, 240),
+        },
+        { status: clientStatus },
       );
     }
 

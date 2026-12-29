@@ -10,11 +10,25 @@ import type {
 export type ChapaSplitType = "percentage" | "flat";
 
 export interface ChapaBank {
-  id?: number;
+  id?: number | string;
   code?: string | number;
   name?: string;
   swift?: string;
+  acct_length?: number | null;
+  is_mobilemoney?: boolean | number | string | null;
+  isMobileMoney?: boolean;
+  currency?: string;
   [key: string]: unknown;
+}
+
+export interface NormalizedChapaBank {
+  id: number | null;
+  code: string;
+  name: string;
+  swift: string | null;
+  acctLength: number | null;
+  isMobileMoney: boolean;
+  currency: string;
 }
 
 export interface CreateChapaSubaccountInput {
@@ -114,17 +128,79 @@ function getChapaClient() {
   });
 }
 
-function normalizeChapaError(error: unknown): never {
+export function normalizeChapaError(error: unknown): never {
+  if (error instanceof ChapaApiError) {
+    throw error;
+  }
+
   if (isAxiosError(error)) {
     const message = readableChapaMessage(error.response?.data?.message || error.response?.data || error.message);
     throw new ChapaApiError(message, error.response?.status ?? 502, error.response?.data ?? null);
   }
 
-  if (error instanceof Error) {
-    throw error;
+  if (error && typeof error === "object") {
+    const candidate = error as { status?: unknown; message?: unknown; response?: { status?: unknown; data?: unknown } };
+    const statusCandidate = Number(candidate.status ?? candidate.response?.status);
+    const hasHttpStatus = Number.isFinite(statusCandidate) && statusCandidate >= 400;
+    const message = readableChapaMessage(
+      candidate.response?.data ?? candidate.message ?? error,
+      "Chapa request failed.",
+    );
+    if (hasHttpStatus || error instanceof Error) {
+      throw new ChapaApiError(message, hasHttpStatus ? statusCandidate : 502, candidate.response?.data ?? null);
+    }
   }
 
-  throw new Error("Chapa request failed.");
+  throw new ChapaApiError("Chapa request failed.", 502, null);
+}
+
+export function isChapaKeyRotationError(message: string, status?: number) {
+  if (status === 401 || status === 403) return true;
+  return /rotate.*api\s*key|invalid.*secret\s*key|unauthorized/i.test(message);
+}
+
+const MOBILE_MONEY_NAME_PATTERN =
+  /telebirr|cbe\s*birr|cbebirr|m-?pesa|ebirr|kacha|hello\s*cash|amole|awash\s*birr|mpesa/i;
+
+export function normalizeChapaBankList(rawBanks: ChapaBank[]): NormalizedChapaBank[] {
+  const seenCodes = new Set<string>();
+  const normalized: NormalizedChapaBank[] = [];
+
+  for (const bank of rawBanks) {
+    if (!bank || typeof bank !== "object") continue;
+    const currency = bank.currency ? String(bank.currency).toUpperCase() : "ETB";
+    if (currency !== "ETB") continue;
+
+    const rawId = Number(bank.id);
+    const numericId = Number.isFinite(rawId) && rawId > 0 ? Math.trunc(rawId) : null;
+    const rawCode = bank.code !== undefined && bank.code !== null ? String(bank.code).trim() : "";
+    const numericCode = /^\d+$/.test(rawCode) ? rawCode : numericId !== null ? String(numericId) : "";
+    if (!numericCode || seenCodes.has(numericCode)) continue;
+
+    const name = String(bank.name || `Provider ${numericCode}`).trim();
+    const isMobileMoney = Boolean(
+      bank.isMobileMoney === true ||
+      bank.is_mobilemoney === true ||
+      bank.is_mobilemoney === 1 ||
+      bank.is_mobilemoney === "1" ||
+      MOBILE_MONEY_NAME_PATTERN.test(name),
+    );
+    const rawAcctLen = Number(bank.acct_length);
+    const acctLength = Number.isFinite(rawAcctLen) && rawAcctLen > 0 ? Math.trunc(rawAcctLen) : null;
+
+    seenCodes.add(numericCode);
+    normalized.push({
+      id: numericId,
+      code: numericCode,
+      name,
+      swift: bank.swift ? String(bank.swift).trim() : null,
+      acctLength,
+      isMobileMoney,
+      currency,
+    });
+  }
+
+  return normalized.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function listChapaBanks() {

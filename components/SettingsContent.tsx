@@ -36,6 +36,8 @@ import {
   Globe,
   Compass,
   Check,
+  RefreshCw,
+  Smartphone,
 } from "lucide-react";
 
 interface Props {
@@ -44,9 +46,47 @@ interface Props {
 }
 
 interface ChapaBank {
-  id?: number;
-  code?: string | number;
+  id?: number | string | null;
+  code?: string | number | null;
   name?: string;
+  swift?: string | null;
+  acctLength?: number | null;
+  acct_length?: number | null;
+  isMobileMoney?: boolean;
+  is_mobilemoney?: boolean | number | string | null;
+  currency?: string;
+}
+
+type ReceivingMethod = "all" | "mobile_money" | "bank";
+
+const MOBILE_MONEY_REGEX =
+  /telebirr|cbe\s*birr|cbebirr|m-?pesa|ebirr|kacha|hello\s*cash|amole|awash\s*birr|mpesa/i;
+
+function getBankNumericCode(bank: ChapaBank): string {
+  const rawCode = bank.code !== undefined && bank.code !== null ? String(bank.code).trim() : "";
+  if (/^\d+$/.test(rawCode)) return rawCode;
+  const rawId = bank.id !== undefined && bank.id !== null ? String(bank.id).trim() : "";
+  if (/^\d+$/.test(rawId)) return rawId;
+  return "";
+}
+
+function isBankMobileMoney(bank: ChapaBank): boolean {
+  if (bank.isMobileMoney === true || bank.is_mobilemoney === true || bank.is_mobilemoney === 1 || bank.is_mobilemoney === "1") {
+    return true;
+  }
+  return MOBILE_MONEY_REGEX.test(String(bank.name || ""));
+}
+
+function resolveSectionParam(raw: string | null, role: "client" | "worker"): string {
+  if (!raw) return "personal";
+  if (raw === "payments") return role === "worker" ? "payout" : "personal";
+  if (raw === "preferences") return "notifications";
+  if (raw === "payout" && role !== "worker") return "personal";
+  if (raw === "professional" && role !== "worker") return "personal";
+  if (["personal", "professional", "payout", "security", "notifications"].includes(raw)) {
+    return raw;
+  }
+  return "personal";
 }
 
 export default function SettingsContent({ initialData, role }: Props) {
@@ -62,6 +102,25 @@ export default function SettingsContent({ initialData, role }: Props) {
   const [payoutMessage, setPayoutMessage] = useState("");
   const [banks, setBanks] = useState<ChapaBank[]>([]);
   const [banksLoading, setBanksLoading] = useState(false);
+  const [banksError, setBanksError] = useState("");
+  const [receivingMethod, setReceivingMethod] = useState<ReceivingMethod>(() => {
+    const existingName = String(initialData.bank_name || "");
+    if (!existingName) return "all";
+    return MOBILE_MONEY_REGEX.test(existingName) ? "mobile_money" : "bank";
+  });
+  const [connectedSubaccount, setConnectedSubaccount] = useState<{
+    id: string;
+    bankName: string;
+    accountNumber: string;
+  } | null>(() =>
+    initialData.chapa_subaccount_id
+      ? {
+          id: String(initialData.chapa_subaccount_id),
+          bankName: String(initialData.bank_name || ""),
+          accountNumber: String(initialData.bank_account || ""),
+        }
+      : null,
+  );
   const [formData, setFormData] = useState({
     fullName: initialData.full_name || "",
     email: initialData.email || "",
@@ -84,23 +143,21 @@ export default function SettingsContent({ initialData, role }: Props) {
     bankName: initialData.bank_name || "",
   });
 
-  const [activeSection, setActiveSection] = useState(() => {
-    const sec = searchParams.get("section");
-    if (sec && ["personal", "security", "payments", "preferences"].includes(sec)) return sec;
-    return "personal";
-  });
+  const [activeSection, setActiveSection] = useState(() =>
+    resolveSectionParam(searchParams.get("section"), role),
+  );
 
   useEffect(() => {
     const sec = searchParams.get("section");
-    if (sec && ["personal", "security", "payments", "preferences"].includes(sec)) {
-      setActiveSection(sec);
+    if (sec) {
+      setActiveSection(resolveSectionParam(sec, role));
     }
-  }, [searchParams]);
+  }, [searchParams, role]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [avatarRequestStatus, setAvatarRequestStatus] = useState<string | null>(initialData.avatar_change_request_status || null);
   const [avatarRequestReason, setAvatarRequestReason] = useState<string>(initialData.avatar_change_request_reason || "");
-  const hasChapaSubaccount = Boolean(initialData.chapa_subaccount_id);
+  const hasChapaSubaccount = Boolean(connectedSubaccount?.id);
   const verificationReason = searchParams.get("reason");
   const [verificationStatus, setVerificationStatus] = useState(
     initialData.verification_status || (initialData.is_verified ? "approved" : "not_started")
@@ -190,31 +247,30 @@ export default function SettingsContent({ initialData, role }: Props) {
     }
   };
 
+  const loadBanks = async () => {
+    if (role !== "worker") return;
+    setBanksLoading(true);
+    setBanksError("");
+
+    try {
+      const res = await fetch("/api/list-banks", { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || t("settings.errLoadBanks"));
+      }
+      const bankList = Array.isArray(data.banks) ? (data.banks as ChapaBank[]) : [];
+      setBanks(bankList);
+    } catch (err) {
+      setBanks([]);
+      setBanksError(err instanceof Error ? err.message : t("settings.errLoadBanks"));
+    } finally {
+      setBanksLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (role !== "worker") return;
-
-    let isMounted = true;
-    setBanksLoading(true);
-
-    fetch("/api/list-banks")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || t("settings.errLoadBanks"));
-        return data.banks || [];
-      })
-      .then((bankList: ChapaBank[]) => {
-        if (isMounted) setBanks(bankList);
-      })
-      .catch((err) => {
-        if (isMounted) setPayoutMessage(err instanceof Error ? err.message : t("settings.errLoadBanks"));
-      })
-      .finally(() => {
-        if (isMounted) setBanksLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
+    void loadBanks();
   }, [role]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -362,6 +418,41 @@ export default function SettingsContent({ initialData, role }: Props) {
     }
   };
 
+  const filteredBanks = banks.filter((bank) => {
+    if (receivingMethod === "all") return true;
+    const mobile = isBankMobileMoney(bank);
+    return receivingMethod === "mobile_money" ? mobile : !mobile;
+  });
+  const selectedBank = banks.find((bank) => getBankNumericCode(bank) === payoutForm.bankCode) || null;
+  const selectedBankAcctLength = selectedBank ? (selectedBank.acctLength ?? selectedBank.acct_length ?? null) : null;
+
+  const handleReceivingMethodChange = (nextMethod: ReceivingMethod) => {
+    setReceivingMethod(nextMethod);
+    setPayoutMessage("");
+    const nextFiltered = banks.filter((bank) => {
+      if (nextMethod === "all") return true;
+      const mobile = isBankMobileMoney(bank);
+      return nextMethod === "mobile_money" ? mobile : !mobile;
+    });
+    const stillValid = nextFiltered.some((bank) => getBankNumericCode(bank) === payoutForm.bankCode);
+    if (!stillValid) {
+      if (nextFiltered.length === 1) {
+        const onlyBank = nextFiltered[0];
+        setPayoutForm((prev) => ({
+          ...prev,
+          bankCode: getBankNumericCode(onlyBank),
+          bankName: onlyBank.name || "",
+        }));
+      } else {
+        setPayoutForm((prev) => ({
+          ...prev,
+          bankCode: "",
+          bankName: "",
+        }));
+      }
+    }
+  };
+
   const handleCreateSubaccount = async () => {
     if (hasChapaSubaccount || payoutStatus === "loading") return;
 
@@ -369,7 +460,7 @@ export default function SettingsContent({ initialData, role }: Props) {
     setPayoutMessage("");
 
     try {
-      const selectedBank = banks.find((bank) => String(bank.code ?? bank.id) === payoutForm.bankCode);
+      const resolvedBankName = selectedBank?.name || payoutForm.bankName;
       const res = await fetch("/api/create-subaccount", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -378,7 +469,7 @@ export default function SettingsContent({ initialData, role }: Props) {
           accountName: payoutForm.accountName,
           accountNumber: payoutForm.accountNumber,
           bankCode: payoutForm.bankCode,
-          bankName: selectedBank?.name || payoutForm.bankName,
+          bankName: resolvedBankName,
           splitType: "percentage",
           splitValue: 0.05,
         }),
@@ -389,6 +480,11 @@ export default function SettingsContent({ initialData, role }: Props) {
         throw new Error(data.error || t("settings.errCreateSubaccount"));
       }
 
+      setConnectedSubaccount({
+        id: String(data.subaccountId || ""),
+        bankName: resolvedBankName,
+        accountNumber: payoutForm.accountNumber,
+      });
       setPayoutStatus("success");
       setPayoutMessage(data.message || t("settings.payoutConnected"));
       router.refresh();
@@ -839,10 +935,20 @@ export default function SettingsContent({ initialData, role }: Props) {
                             ? t("settings.chapaConnectedDesc")
                             : t("settings.chapaConnectDesc")}
                         </p>
-                        {hasChapaSubaccount && (
-                          <p className="mt-3 truncate font-mono text-[11px] text-[#45BA50]">
-                            {initialData.chapa_subaccount_id}
-                          </p>
+                        {hasChapaSubaccount && connectedSubaccount && (
+                          <div className="mt-3 space-y-1 text-xs">
+                            {connectedSubaccount.bankName && (
+                              <p className="font-bold text-text-primary">
+                                {connectedSubaccount.bankName}
+                                {connectedSubaccount.accountNumber
+                                  ? ` • ••••${connectedSubaccount.accountNumber.slice(-4)}`
+                                  : ""}
+                              </p>
+                            )}
+                            <p className="truncate font-mono text-[11px] text-[#45BA50]">
+                              {connectedSubaccount.id}
+                            </p>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -850,6 +956,127 @@ export default function SettingsContent({ initialData, role }: Props) {
 
                   {!hasChapaSubaccount && (
                     <div className="space-y-6">
+                      {/* Receiving Method Selector */}
+                      <div className="space-y-2.5">
+                        <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-text-secondary">
+                          Receiving Method
+                        </label>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                          {[
+                            {
+                              id: "all" as const,
+                              label: "All Methods",
+                              hint: `${banks.length} options`,
+                              icon: CreditCard,
+                            },
+                            {
+                              id: "mobile_money" as const,
+                              label: "Mobile Money",
+                              hint: "Telebirr, CBEBirr, M-Pesa",
+                              icon: Smartphone,
+                            },
+                            {
+                              id: "bank" as const,
+                              label: "Bank Account",
+                              hint: "CBE, Awash, Dashen...",
+                              icon: Landmark,
+                            },
+                          ].map((method) => {
+                            const Icon = method.icon;
+                            const active = receivingMethod === method.id;
+                            return (
+                              <button
+                                key={method.id}
+                                type="button"
+                                onClick={() => handleReceivingMethodChange(method.id)}
+                                className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                                  active
+                                    ? "border-[#45BA50] bg-[#134e27]/15 text-text-primary shadow-sm"
+                                    : "border-border-button-default bg-background-primary-default text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
+                                }`}
+                              >
+                                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                                  active ? "bg-[#134e27] text-[#a4fe47]" : "bg-background-secondary-default text-text-secondary"
+                                }`}>
+                                  <Icon className="h-4 w-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold truncate">{method.label}</p>
+                                  <p className="text-[10px] text-text-secondary truncate">{method.hint}</p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Bank / Wallet Selector */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <label className="text-[10px] font-black uppercase tracking-widest text-text-secondary">
+                            {receivingMethod === "mobile_money" ? "Mobile Wallet Provider" : t("settings.bank")}
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => void loadBanks()}
+                            disabled={banksLoading}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#45BA50] hover:underline disabled:opacity-50 cursor-pointer"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${banksLoading ? "animate-spin" : ""}`} />
+                            {banksLoading ? t("settings.loadingBanks") : "Reload list"}
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <select
+                            value={payoutForm.bankCode}
+                            onChange={(e) => {
+                              const nextSelected = banks.find((bank) => getBankNumericCode(bank) === e.target.value);
+                              setPayoutForm({
+                                ...payoutForm,
+                                bankCode: e.target.value,
+                                bankName: nextSelected?.name || "",
+                              });
+                            }}
+                            disabled={banksLoading || filteredBanks.length === 0}
+                            className="h-14 w-full appearance-none rounded-2xl border border-border-button-default bg-background-primary-default pl-6 pr-12 text-sm font-bold text-text-primary outline-none transition-all focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50] disabled:opacity-60 cursor-pointer"
+                          >
+                            <option value="">
+                              {banksLoading
+                                ? t("settings.loadingBanks")
+                                : filteredBanks.length === 0
+                                  ? banksError
+                                    ? "Bank directory unavailable — click Reload list"
+                                    : "No providers in this receiving method"
+                                  : t("settings.selectBank")}
+                            </option>
+                            {filteredBanks.map((bank) => {
+                              const code = getBankNumericCode(bank);
+                              if (!code) return null;
+
+                              return (
+                                <option key={code} value={code}>
+                                  {bank.name || code}{isBankMobileMoney(bank) ? " (Mobile Money)" : ""}
+                                </option>
+                              );
+                            })}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+                        </div>
+
+                        {banksError && (
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs font-semibold text-rose-500">
+                            <span>{banksError}</span>
+                            <button
+                              type="button"
+                              onClick={() => void loadBanks()}
+                              className="shrink-0 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] font-bold hover:bg-rose-500/20 transition cursor-pointer"
+                            >
+                              Retry
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
                       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                         <div className="space-y-2">
                           <label className="ml-4 text-[10px] font-black uppercase tracking-widest text-text-secondary">
@@ -859,57 +1086,40 @@ export default function SettingsContent({ initialData, role }: Props) {
                             type="text"
                             value={payoutForm.accountName}
                             onChange={(e) => setPayoutForm({ ...payoutForm, accountName: e.target.value })}
+                            placeholder="Full legal account holder name"
                             className="h-14 w-full rounded-2xl border border-border-button-default bg-background-primary-default px-6 text-sm font-bold outline-none transition-all focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50]"
                           />
                         </div>
                         <div className="space-y-2">
                           <label className="ml-4 text-[10px] font-black uppercase tracking-widest text-text-secondary">
-                            {t("settings.accountNumber")}
+                            {receivingMethod === "mobile_money" || (selectedBank && isBankMobileMoney(selectedBank))
+                              ? "Wallet / Phone Number"
+                              : t("settings.accountNumber")}
                           </label>
                           <input
                             type="text"
+                            inputMode="numeric"
                             value={payoutForm.accountNumber}
-                            onChange={(e) => setPayoutForm({ ...payoutForm, accountNumber: e.target.value })}
+                            onChange={(e) => setPayoutForm({ ...payoutForm, accountNumber: e.target.value.replace(/\s+/g, "") })}
+                            placeholder={
+                              receivingMethod === "mobile_money" || (selectedBank && isBankMobileMoney(selectedBank))
+                                ? "e.g. 0912345678"
+                                : "e.g. 1000123456789"
+                            }
                             className="h-14 w-full rounded-2xl border border-border-button-default bg-background-primary-default px-6 text-sm font-bold outline-none transition-all focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50]"
                           />
+                          {selectedBankAcctLength && (
+                            <p className="ml-4 text-[11px] text-text-secondary">
+                              Expected account/wallet length: {selectedBankAcctLength} digits
+                            </p>
+                          )}
                         </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <label className="ml-4 text-[10px] font-black uppercase tracking-widest text-text-secondary">
-                          {t("settings.bank")}
-                        </label>
-                        <select
-                          value={payoutForm.bankCode}
-                          onChange={(e) => {
-                            const selectedBank = banks.find((bank) => String(bank.code ?? bank.id) === e.target.value);
-                            setPayoutForm({
-                              ...payoutForm,
-                              bankCode: e.target.value,
-                              bankName: selectedBank?.name || "",
-                            });
-                          }}
-                          disabled={banksLoading}
-                          className="h-14 w-full appearance-none rounded-2xl border border-border-button-default bg-background-primary-default px-6 text-sm font-bold outline-none transition-all focus:ring-2 focus:ring-[#45BA50]/20 focus:border-[#45BA50] disabled:opacity-60"
-                        >
-                          <option value="">{banksLoading ? t("settings.loadingBanks") : t("settings.selectBank")}</option>
-                          {banks.map((bank) => {
-                            const code = String(bank.code ?? bank.id ?? "");
-                            if (!code) return null;
-
-                            return (
-                              <option key={code} value={code}>
-                                {bank.name || code}
-                              </option>
-                            );
-                          })}
-                        </select>
                       </div>
 
                       <button
                         type="button"
                         onClick={handleCreateSubaccount}
-                        disabled={payoutStatus === "loading" || !payoutForm.accountName || !payoutForm.accountNumber || !payoutForm.bankCode}
+                        disabled={payoutStatus === "loading" || !payoutForm.accountName.trim() || !payoutForm.accountNumber.trim() || !payoutForm.bankCode}
                         className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#134e27] hover:bg-[#1a6834] px-6 text-xs font-black uppercase tracking-widest text-[#a4fe47] transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-md"
                       >
                         {payoutStatus === "loading" ? (
