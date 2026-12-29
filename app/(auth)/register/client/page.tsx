@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { explainRegistrationException, readRegistrationResponse } from "@/lib/auth/registration-response";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
+import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 
 const MAX_REGISTRATION_REQUEST_BYTES = 4_000_000;
 
@@ -29,6 +30,8 @@ export default function ClientRegisterPage() {
   const [authAccount, setAuthAccount] = useState<{ id: string; email: string; emailVerified: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
+  const humanRef = useRef<HumanVerificationHandle | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -195,11 +198,18 @@ export default function ClientRegisterPage() {
           role: "client",
           wantsVerification,
           faydaFinNumber: wantsVerification ? formData.faydaFinNumber : "",
+          humanVerification: {
+            token: humanVerify?.token || "",
+            answer: humanVerify?.answer || "",
+            turnstileToken: humanVerify?.turnstileToken || "",
+            honeypot: humanVerify?.honeypot || "",
+          },
         }),
       });
       const preflightData = await preflightRes.json().catch(() => ({}));
       if (!preflightRes.ok) {
         setError(preflightData.error || t("auth.reg.errProfileFail"));
+        void humanRef.current?.refresh();
         setIsLoading(false);
         return;
       }
@@ -222,6 +232,10 @@ export default function ClientRegisterPage() {
             const { data: signInData, error: signInErr } = await authClient.signIn.email({
               email: cleanEmail,
               password: formData.password,
+            }, {
+              headers: preflightData.registrationSignInPass
+                ? { "x-human-verification": JSON.stringify({ registrationSignInPass: preflightData.registrationSignInPass }) }
+                : undefined,
             });
             if (signInData?.user?.id) {
               resolvedUserId = signInData.user.id;
@@ -625,11 +639,18 @@ export default function ClientRegisterPage() {
               )}
             </div>
 
+            <HumanVerificationField
+              ref={humanRef}
+              purpose="register_client"
+              theme="dark"
+              onChange={setHumanVerify}
+            />
+
             {/* Submit Button */}
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || !humanVerify?.isReady}
                 className="w-full h-12 bg-green-400 hover:bg-green-500 text-black rounded-full font-bold text-sm active:scale-[0.98] transition-all disabled:opacity-60 shadow-[0_0_20px_-5px_rgba(74,222,128,0.4)] flex items-center justify-center gap-2"
               >
                 {isLoading ? (

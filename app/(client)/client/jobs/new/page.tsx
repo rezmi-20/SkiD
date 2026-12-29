@@ -7,6 +7,7 @@ import { createJob } from "@/lib/actions/jobs";
 import { getContractSetupStatus } from "@/lib/actions/contract-setup";
 import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import { useLanguage } from "@/context/LanguageContext";
+import AiAssistPanel from "@/components/ai/AiAssistPanel";
 import {
   RiArrowLeftLine,
   RiBriefcaseLine,
@@ -214,6 +215,17 @@ export default function SendJobRequestPage() {
               </div>
             </div>
           ) : null}
+
+          <AiAssistPanel
+            mode="job"
+            onApplyJobDraft={(draft) =>
+              setFormData((current) => ({
+                ...current,
+                title: draft.title,
+                description: draft.description,
+              }))
+            }
+          />
 
           <form
             onSubmit={handleSubmit}

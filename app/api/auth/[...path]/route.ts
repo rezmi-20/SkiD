@@ -3,6 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkLoginAttempts, logLoginAttempt } from "@/lib/actions/auth";
 import { createHmac } from "node:crypto";
 import { sql } from "@/lib/db";
+import {
+  checkEndpointRateLimit,
+  verifyHumanSubmission,
+  verifyRegistrationSignInPass,
+} from "@/lib/human-verification";
 
 export const dynamic = 'force-dynamic';
 
@@ -183,6 +188,28 @@ export async function GET(req: NextRequest, context: any) {
   }
 }
 
+function getClientIp(req: NextRequest): string {
+  const trustedProxyIp = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-real-ip");
+  const forwardedFor = process.env.VERCEL ? "" : req.headers.get("x-forwarded-for") || "";
+  return (trustedProxyIp || forwardedFor).split(",")[0]?.trim() || "127.0.0.1";
+}
+
+function readHumanVerificationHeader(req: NextRequest) {
+  const raw = req.headers.get("x-human-verification");
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as {
+      token?: string;
+      answer?: string;
+      turnstileToken?: string;
+      honeypot?: string;
+      registrationSignInPass?: string;
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(req: NextRequest, context: any) {
   if (isRemovedDebugAuthPath(req)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -193,9 +220,34 @@ export async function POST(req: NextRequest, context: any) {
   }
 
   const path = new URL(req.url).pathname;
+  const ipAddress = getClientIp(req);
+
   if (path.endsWith("/sign-in/email")) {
     const body = await req.clone().json().catch(() => null);
     const input = typeof body?.email === "string" ? body.email.trim() : "";
+    const hv = readHumanVerificationHeader(req);
+    const hasRegPass =
+      Boolean(hv?.registrationSignInPass) &&
+      input.includes("@") &&
+      verifyRegistrationSignInPass(String(hv?.registrationSignInPass || ""), input);
+
+    if (!hasRegPass) {
+      const humanCheck = await verifyHumanSubmission({
+        purpose: "login",
+        token: hv?.token,
+        answer: hv?.answer,
+        turnstileToken: hv?.turnstileToken,
+        honeypot: hv?.honeypot,
+        remoteIp: ipAddress,
+      });
+      if (!humanCheck.ok) {
+        return NextResponse.json(
+          { message: humanCheck.error || "Please complete the human security check.", code: "HUMAN_VERIFICATION_FAILED" },
+          { status: 403, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+    }
+
     if (input.includes("@")) {
       return proxySignInWithRateLimit(req, context, body, input, input.toLowerCase());
     }
@@ -214,7 +266,46 @@ export async function POST(req: NextRequest, context: any) {
     }
   }
 
+  if (path.endsWith("/request-password-reset") || path.endsWith("/forget-password")) {
+    if (checkEndpointRateLimit(`pwdreset:${ipAddress}`, 8, 15 * 60 * 1000)) {
+      return NextResponse.json(
+        { message: "Too many password reset requests. Please try again later." },
+        { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } },
+      );
+    }
+    const hv = readHumanVerificationHeader(req);
+    const humanCheck = await verifyHumanSubmission({
+      purpose: "forgot_password",
+      token: hv?.token,
+      answer: hv?.answer,
+      turnstileToken: hv?.turnstileToken,
+      honeypot: hv?.honeypot,
+      remoteIp: ipAddress,
+    });
+    if (!humanCheck.ok) {
+      return NextResponse.json(
+        { message: humanCheck.error || "Please complete the human security check." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
+
+  if (path.endsWith("/sign-up/email")) {
+    if (checkEndpointRateLimit(`signup:${ipAddress}`, 12, 15 * 60 * 1000)) {
+      return NextResponse.json(
+        { message: "Too many signup requests. Please wait a few minutes." },
+        { status: 429, headers: { "Retry-After": "300", "Cache-Control": "no-store" } },
+      );
+    }
+  }
+
   if (path.endsWith("/email-otp/verify-email") || path.endsWith("/email-otp/send-verification-otp")) {
+    if (path.endsWith("/email-otp/send-verification-otp") && checkEndpointRateLimit(`otp:${ipAddress}`, 10, 15 * 60 * 1000)) {
+      return NextResponse.json(
+        { message: "Too many verification code requests. Please wait a few minutes." },
+        { status: 429, headers: { "Retry-After": "300", "Cache-Control": "no-store" } },
+      );
+    }
     const body = await req.clone().json().catch(() => null);
     const input = typeof body?.email === "string" ? body.email.trim() : "";
     if (input && !input.includes("@")) {

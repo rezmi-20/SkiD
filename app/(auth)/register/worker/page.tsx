@@ -8,6 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { explainRegistrationException, readRegistrationResponse } from "@/lib/auth/registration-response";
 import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
+import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 
 // Modular Components
 import RegistrationSidebar from "./components/RegistrationSidebar";
@@ -31,6 +32,8 @@ export default function WorkerRegisterPage() {
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
+  const humanRef = useRef<HumanVerificationHandle | null>(null);
   
   const { t, language, setLanguage } = useLanguage();
   const router = useRouter();
@@ -276,11 +279,18 @@ export default function WorkerRegisterPage() {
           fullName: formData.fullName.trim(),
           role: "worker",
           faydaFinNumber: formData.faydaFinNumber,
+          humanVerification: {
+            token: humanVerify?.token || "",
+            answer: humanVerify?.answer || "",
+            turnstileToken: humanVerify?.turnstileToken || "",
+            honeypot: humanVerify?.honeypot || "",
+          },
         }),
       });
       const preflightData = await preflightRes.json().catch(() => ({}));
       if (!preflightRes.ok) {
         setError(preflightData.error || t("register.errors.submission_failed"));
+        void humanRef.current?.refresh();
         setIsLoading(false);
         return;
       }
@@ -303,6 +313,10 @@ export default function WorkerRegisterPage() {
             const { data: signInData, error: signInErr } = await authClient.signIn.email({
               email: cleanEmail,
               password: formData.password,
+            }, {
+              headers: preflightData.registrationSignInPass
+                ? { "x-human-verification": JSON.stringify({ registrationSignInPass: preflightData.registrationSignInPass }) }
+                : undefined,
             });
             if (signInData?.user?.id) {
               resolvedUserId = signInData.user.id;
@@ -498,7 +512,17 @@ export default function WorkerRegisterPage() {
                   />
                 )}
                 {step === 3 && <StepServiceParameters formData={formData} setFormData={setFormData} toggleSkill={toggleSkill} categories={categories} locations={locations} />}
-                {step === 4 && <StepReview formData={formData} profilePhotoPreview={profilePhotoPreview} trainingCertificates={trainingCertificates} />}
+                {step === 4 && (
+                  <>
+                    <StepReview formData={formData} profilePhotoPreview={profilePhotoPreview} trainingCertificates={trainingCertificates} />
+                    <HumanVerificationField
+                      ref={humanRef}
+                      purpose="register_worker"
+                      theme="dark"
+                      onChange={setHumanVerify}
+                    />
+                  </>
+                )}
 
                 <div className="flex gap-3 pt-4">
                   {step > 1 && (
@@ -506,7 +530,7 @@ export default function WorkerRegisterPage() {
                       {t("common.back")}
                     </button>
                   )}
-                  <button type="button" onClick={step === 4 ? handleSubmit : nextStep} disabled={isLoading} className={`h-12 rounded-full font-bold text-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 ${step === 4 ? "flex-1 bg-green-400 text-black shadow-lg shadow-green-400/20" : "flex-1 bg-zinc-100 text-black hover:bg-white"} disabled:opacity-50`}>
+                  <button type="button" onClick={step === 4 ? handleSubmit : nextStep} disabled={isLoading || (step === 4 && !humanVerify?.isReady)} className={`h-12 rounded-full font-bold text-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 ${step === 4 ? "flex-1 bg-green-400 text-black shadow-lg shadow-green-400/20" : "flex-1 bg-zinc-100 text-black hover:bg-white"} disabled:opacity-50`}>
                     {isLoading ? <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin" /> : (
                       <>{step === 4 ? t("register.step4.title") : t("common.next")}
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>

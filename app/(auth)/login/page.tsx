@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { authClient } from "@/lib/auth/client";
 import { getWorkerAccessRoute } from "@/lib/worker-routing";
 import { useLanguage } from "@/context/LanguageContext";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
+import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 
 function getLoginErrorMessage(error: unknown, t: (key: any) => string) {
   console.error("[LOGIN_PAGE_ERROR]", error);
@@ -38,6 +39,8 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
+  const humanRef = useRef<HumanVerificationHandle | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRegistered = searchParams.get("registered") === "true";
@@ -187,15 +190,24 @@ export default function LoginPage() {
     setError("");
 
     try {
-
       const emailToUse = identifier.trim();
 
       const { error: signInError } = await authClient.signIn.email({
         email: emailToUse,
         password,
+      }, {
+        headers: {
+          "x-human-verification": JSON.stringify({
+            token: humanVerify?.token || "",
+            answer: humanVerify?.answer || "",
+            turnstileToken: humanVerify?.turnstileToken || "",
+            honeypot: humanVerify?.honeypot || "",
+          }),
+        },
       });
 
       if (signInError) {
+        void humanRef.current?.refresh();
         const isInvalidCreds =
           signInError.status === 401 ||
           signInError.code === "INVALID_CREDENTIALS" ||
@@ -593,11 +605,18 @@ export default function LoginPage() {
                 </Link>
               </div>
 
+              <HumanVerificationField
+                ref={humanRef}
+                purpose="login"
+                theme="dark"
+                onChange={setHumanVerify}
+              />
+
               {/* Primary Login Button (Emil Kowalski / Charles UX active scale) */}
               <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isLoading || !humanVerify?.isReady}
                   className="w-full h-[52px] bg-green-400 hover:bg-green-500 text-black rounded-full font-bold text-[15px] active:scale-[0.96] transition-all disabled:opacity-70 shadow-[0_0_20px_-5px_rgba(74,222,128,0.4)] flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isLoading ? (

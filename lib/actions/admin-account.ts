@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { isSuperAdmin } from "@/lib/config";
 import { clearAdminSession, getAdminSessionFromCookies, setAdminSession } from "@/lib/admin-session";
+import { verifyHumanSubmission } from "@/lib/human-verification";
 import {
   isAdminRole,
   requireActivationRequiredAdmin,
@@ -128,7 +129,29 @@ export async function loginAdminEmployee(formData: FormData) {
   const password = String(toFormValue(formData, "password") || "");
   const genericError = "Invalid Employee ID / Work Email or password.";
 
+  const humanCheck = await verifyHumanSubmission({
+    purpose: "admin_login",
+    token: String(toFormValue(formData, "humanChallengeToken") || ""),
+    answer: String(toFormValue(formData, "humanChallengeAnswer") || ""),
+    turnstileToken: String(toFormValue(formData, "turnstileToken") || ""),
+    honeypot: String(toFormValue(formData, "website") || ""),
+  });
+  if (!humanCheck.ok) {
+    return { success: false, error: humanCheck.error || "Please complete the human security check." };
+  }
+
   try {
+    const failRows = await sql`
+      SELECT COUNT(*)::int AS count
+      FROM audit_logs
+      WHERE action = 'admin_login_failed'
+        AND lower(details->>'identifier') = lower(${identifier})
+        AND created_at > NOW() - INTERVAL '15 minutes'
+    `.catch(() => [{ count: 0 }]);
+    if (Number(failRows[0]?.count || 0) >= 5) {
+      return { success: false, error: "Too many failed login attempts. Try again in 15 minutes." };
+    }
+
     const rows = await sql`
       SELECT id, admin_employee_id, admin_role, admin_status, admin_activation_required,
              password_hash, temp_credential_expires_at, session_version
@@ -139,6 +162,10 @@ export async function loginAdminEmployee(formData: FormData) {
     `;
     const account = rows[0] ?? null;
     if (!account || !(await verifyBetterAuthPassword(account.password_hash, password))) {
+      await sql`
+        INSERT INTO audit_logs (action, details, created_at)
+        VALUES ('admin_login_failed', ${JSON.stringify({ identifier: identifier.toLowerCase() })}::jsonb, NOW())
+      `.catch(() => undefined);
       return { success: false, error: genericError };
     }
     if (account.admin_status === "suspended" || account.admin_status === "revoked") {
@@ -159,6 +186,11 @@ export async function loginAdminEmployee(formData: FormData) {
       role: account.admin_role,
       sessionVersion: Number(account.session_version || 0),
     });
+
+    await sql`
+      INSERT INTO audit_logs (admin_employee_id, action, details, created_at)
+      VALUES (${account.id}, 'admin_login_success', ${JSON.stringify({ employeeId: account.admin_employee_id })}::jsonb, NOW())
+    `.catch(() => undefined);
 
     const defaultRoleLanding =
       account.admin_role === "content_verification_admin"

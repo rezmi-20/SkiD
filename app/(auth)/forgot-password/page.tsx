@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
 import { useLanguage } from "@/context/LanguageContext";
+import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 
 export default function ForgotPasswordPage() {
   const { t } = useLanguage();
@@ -11,6 +12,8 @@ export default function ForgotPasswordPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
+  const humanRef = useRef<HumanVerificationHandle | null>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -25,16 +28,27 @@ export default function ForgotPasswordPage() {
       const { error: resetError } = await authClient.requestPasswordReset({
         email: email.trim(),
         redirectTo,
+      }, {
+        headers: {
+          "x-human-verification": JSON.stringify({
+            token: humanVerify?.token || "",
+            answer: humanVerify?.answer || "",
+            turnstileToken: humanVerify?.turnstileToken || "",
+            honeypot: humanVerify?.honeypot || "",
+          }),
+        },
       });
 
       if (resetError) {
         setError(resetError.message || t("auth.forgot.errSend"));
+        void humanRef.current?.refresh();
         return;
       }
 
       setMessage(t("auth.forgot.sentMsg"));
     } catch (err: any) {
       setError(err.message || t("auth.forgot.errSend"));
+      void humanRef.current?.refresh();
     } finally {
       setIsLoading(false);
     }
@@ -67,9 +81,15 @@ export default function ForgotPasswordPage() {
               className="mt-1.5 h-[52px] w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium outline-none transition placeholder:text-zinc-500 focus:border-green-400"
             />
           </div>
+          <HumanVerificationField
+            ref={humanRef}
+            purpose="forgot_password"
+            theme="dark"
+            onChange={setHumanVerify}
+          />
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || !humanVerify?.isReady}
             className="h-[52px] w-full rounded-full bg-green-400 text-sm font-black text-black transition hover:bg-green-500 disabled:opacity-70"
           >
             {isLoading ? t("auth.forgot.sending") : t("auth.forgot.sendBtn")}

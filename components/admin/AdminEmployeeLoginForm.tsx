@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -63,6 +64,8 @@ export function AdminEmployeeLoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
+  const humanRef = useRef<HumanVerificationHandle | null>(null);
 
   const handleQuickFill = (profile: (typeof ADMIN_TEST_PROFILES)[number]) => {
     setEmployeeId(profile.employeeId);
@@ -84,6 +87,7 @@ export function AdminEmployeeLoginForm() {
         router.refresh();
       } else {
         setError(result.error || t("admin.login.invalid") || "Invalid Employee ID / Work Email or password.");
+        void humanRef.current?.refresh();
       }
     });
   };
@@ -230,10 +234,17 @@ export function AdminEmployeeLoginForm() {
               </div>
             </div>
 
+            <HumanVerificationField
+              ref={humanRef}
+              purpose="admin_login"
+              theme="auto"
+              onChange={setHumanVerify}
+            />
+
             {/* Solid Dark Pill Submit Button (Matches photo: black pill with Login text) */}
             <button
               type="submit"
-              disabled={isPending}
+              disabled={isPending || !humanVerify?.isReady}
               className="w-full rounded-2xl bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 font-semibold py-4 text-base shadow-md hover:shadow-lg transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 mt-3 cursor-pointer"
             >
               {isPending ? (

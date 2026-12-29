@@ -3,6 +3,7 @@ import { isAuthSessionUnavailableError } from "@/lib/auth/session-cookie";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionCookieValue } from "@/lib/admin-session";
 import { NextResponse, NextRequest } from "next/server";
 import { sql } from "@/lib/db";
+import { turnstileConfigured } from "@/lib/human-verification";
 
 function getAllowedOrigins(req: NextRequest) {
   const configured = (process.env.CORS_ALLOWED_ORIGINS || "")
@@ -35,6 +36,8 @@ function applyCorsHeaders(req: NextRequest, res: NextResponse) {
 function createPageSecurity(req: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
+  const turnstileScriptSrc = turnstileConfigured() ? " https://challenges.cloudflare.com" : "";
+  const turnstileFrameSrc = turnstileConfigured() ? " https://challenges.cloudflare.com" : "";
   const contentSecurityPolicy = isDev
     ? [
         "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
@@ -46,11 +49,11 @@ function createPageSecurity(req: NextRequest) {
         "font-src 'self' data: https://fonts.gstatic.com",
         "connect-src 'self' https: http: ws: wss:",
         "media-src 'self' blob: https:",
-        "frame-src 'self' blob:",
+        `frame-src 'self' blob:${turnstileFrameSrc}`,
       ].join("; ")
     : [
         "default-src 'self'",
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${turnstileScriptSrc}`,
         "worker-src 'self'",
         "manifest-src 'self'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -58,7 +61,7 @@ function createPageSecurity(req: NextRequest) {
         "font-src 'self' data: https://fonts.gstatic.com",
         "connect-src 'self' https:",
         "media-src 'self' blob: https:",
-        "frame-src 'self' blob:",
+        `frame-src 'self' blob:${turnstileFrameSrc}`,
         "frame-ancestors 'none'",
         "object-src 'none'",
         "base-uri 'self'",
@@ -86,6 +89,7 @@ function createPageSecurity(req: NextRequest) {
 // shared asset/case endpoints). Handlers still enforce role and ownership.
 const PROTECTED_API_PREFIXES = [
   "/api/admin",
+  "/api/ai",
   "/api/appeals",
   "/api/auth/profile",
   "/api/auth/social-profile",
@@ -110,6 +114,7 @@ const PROTECTED_API_PREFIXES = [
 ];
 
 const ADMIN_SHARED_API_PREFIXES = [
+  "/api/ai",
   "/api/appeals",
   "/api/clients",
   "/api/contracts",

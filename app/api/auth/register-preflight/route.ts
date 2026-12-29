@@ -3,6 +3,18 @@ import { z } from "zod";
 import { sql } from "@/lib/db";
 import { purgeIncompleteNeonAuthUser, purgeUnverifiedSignupByEmailOrPhone } from "@/lib/auth/account-cleanup";
 import { validateFin } from "@/lib/fin-protection";
+import {
+  checkEndpointRateLimit,
+  issueRegistrationSignInPass,
+  verifyHumanSubmission,
+} from "@/lib/human-verification";
+
+const humanVerificationSchema = z.object({
+  token: z.string().optional(),
+  answer: z.string().optional(),
+  turnstileToken: z.string().optional(),
+  honeypot: z.string().optional(),
+});
 
 const preflightSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -18,15 +30,42 @@ const preflightSchema = z.object({
     .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character."),
   wantsVerification: z.boolean().optional(),
   faydaFinNumber: z.string().optional(),
+  humanVerification: humanVerificationSchema.optional(),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    const trustedProxyIp = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-real-ip");
+    const forwardedFor = process.env.VERCEL ? "" : req.headers.get("x-forwarded-for") || "";
+    const ipAddress = (trustedProxyIp || forwardedFor).split(",")[0]?.trim() || "127.0.0.1";
+
+    if (checkEndpointRateLimit(`preflight:${ipAddress}`, 12, 15 * 60 * 1000)) {
+      return NextResponse.json(
+        { error: "Too many registration attempts. Please wait a few minutes and try again." },
+        { status: 429, headers: { "Retry-After": "300", "Cache-Control": "no-store" } },
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const parsed = preflightSchema.safeParse(body);
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0]?.message || "Invalid registration details.";
       return NextResponse.json({ error: firstIssue }, { status: 400 });
+    }
+
+    const humanCheck = await verifyHumanSubmission({
+      purpose: parsed.data.role === "worker" ? "register_worker" : "register_client",
+      token: parsed.data.humanVerification?.token,
+      answer: parsed.data.humanVerification?.answer,
+      turnstileToken: parsed.data.humanVerification?.turnstileToken,
+      honeypot: parsed.data.humanVerification?.honeypot,
+      remoteIp: ipAddress,
+    });
+    if (!humanCheck.ok) {
+      return NextResponse.json(
+        { error: humanCheck.error || "Please complete the human security check." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     const normalizedEmail = parsed.data.email.trim().toLowerCase();
@@ -94,10 +133,23 @@ export async function POST(req: NextRequest) {
           userId: String(orphan.id),
           email: normalizedEmail,
         });
-        return NextResponse.json({ ok: true, purgedIncompleteAccount: true });
+        return NextResponse.json({
+          ok: true,
+          purgedIncompleteAccount: true,
+          registrationSignInPass: issueRegistrationSignInPass(normalizedEmail),
+        });
       }
-      return NextResponse.json({ ok: true, existingVerifiedAuthAccount: true });
+      return NextResponse.json({
+        ok: true,
+        existingVerifiedAuthAccount: true,
+        registrationSignInPass: issueRegistrationSignInPass(normalizedEmail),
+      });
     }
+
+    return NextResponse.json({
+      ok: true,
+      registrationSignInPass: issueRegistrationSignInPass(normalizedEmail),
+    });
 
     return NextResponse.json({ ok: true });
   } catch (error) {

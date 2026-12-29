@@ -33,6 +33,8 @@ import {
 } from "@remixicon/react";
 import { playNotificationSound } from "@/lib/sound";
 import { filterContactInfo } from "@/lib/filterContactInfo";
+import { detectChatSafety } from "@/lib/chat-safety";
+import AiAssistPanel from "@/components/ai/AiAssistPanel";
 import { shareJobMeetingLocation, revokeJobMeetingLocation } from "@/lib/actions/jobs";
 
 interface Conversation {
@@ -166,7 +168,7 @@ function timeAgo(dateStr: string | null): string {
 
 export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedChatWorkspaceProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Current logged in user info
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
@@ -189,6 +191,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [safetyWarnedFor, setSafetyWarnedFor] = useState<string | null>(null);
+  const [showTranslate, setShowTranslate] = useState(false);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -590,6 +594,21 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
       const check = filterContactInfo(pendingBody);
       if (check.blocked) {
         setError(check.reason || t("chat.errProhibitedLinks"));
+        return;
+      }
+      const safetyFlags = detectChatSafety(
+        pendingBody,
+        language === "am" || language === "om" ? language : "en",
+      );
+      if (safetyFlags.length > 0 && safetyWarnedFor !== pendingBody) {
+        setSafetyWarnedFor(pendingBody);
+        const hint =
+          language === "am"
+            ? "አሁንም መላክ ከፈለጉ እንደገና ይጫኑ።"
+            : language === "om"
+              ? "Erguu yoo barbaadde irra deebi'ii tuqi."
+              : "Press send again if you still want to send it.";
+        setError(`${safetyFlags[0].message} ${hint}`);
         return;
       }
     }
@@ -1703,20 +1722,40 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    {/* + Attachment Button (Toggles Slide-out Menu) */}
-                    <button
-                      type="button"
-                      onClick={() => setIsAttachMenuOpen((prev) => !prev)}
-                      className={`w-11 h-11 rounded-full border border-border-button-default flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer ${
-                        isAttachMenuOpen
-                          ? "bg-primary text-on-primary rotate-45"
-                          : "bg-background-primary-default hover:bg-background-primary-hover text-text-primary"
-                      }`}
-                      title={t("chat.attachTitle")}
-                    >
-                      <RiAddLine className="w-5 h-5 transition-transform" />
-                    </button>
+                  <>
+                    {showTranslate ? (
+                      <div className="mb-3">
+                        <AiAssistPanel mode="chat" />
+                      </div>
+                    ) : null}
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      {/* + Attachment Button (Toggles Slide-out Menu) */}
+                      <button
+                        type="button"
+                        onClick={() => setIsAttachMenuOpen((prev) => !prev)}
+                        className={`w-11 h-11 rounded-full border border-border-button-default flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer ${
+                          isAttachMenuOpen
+                            ? "bg-primary text-on-primary rotate-45"
+                            : "bg-background-primary-default hover:bg-background-primary-hover text-text-primary"
+                        }`}
+                        title={t("chat.attachTitle")}
+                      >
+                        <RiAddLine className="w-5 h-5 transition-transform" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowTranslate((prev) => !prev)}
+                        className={`w-11 h-11 rounded-full border border-border-button-default flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer ${
+                          showTranslate
+                            ? "bg-primary text-on-primary"
+                            : "bg-background-primary-default hover:bg-background-primary-hover text-text-primary"
+                        }`}
+                        title="Translate / Check message"
+                        aria-label="Translate / Check message"
+                      >
+                        <RiSparklingFill className="w-5 h-5" />
+                      </button>
 
                     {/* Wide Rounded Pill Input Field */}
                     <div className="flex-1 relative flex items-center">
@@ -1755,7 +1794,8 @@ export default function UnifiedChatWorkspace({ role, conversationId }: UnifiedCh
                         <RiMicLine className="w-5 h-5" />
                       </button>
                     )}
-                  </div>
+                    </div>
+                  </>
                 )}
               </div>
             </div>

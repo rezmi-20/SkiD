@@ -54,6 +54,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useFeedback } from "@/components/ui/feedback";
 import dynamic from "next/dynamic";
 import { cx } from "@/utils/cx";
+import AiAssistPanel from "@/components/ai/AiAssistPanel";
 
 const JobSiteMap = dynamic(() => import("@/components/contract/JobSiteMap"), {
   ssr: false,
@@ -1126,6 +1127,20 @@ export default function ContractDetails({ contract, userId, initialHashQuery }: 
             )}
           </div>
         </header>
+
+        <AiAssistPanel
+          mode="contract"
+          initialText={[
+            contract.job_title,
+            contract.job_description || contract.terms,
+            contract.payment_amount ? `Amount: ${contract.payment_amount} ETB` : "",
+            contract.estimated_completion_date ? `Completion date: ${contract.estimated_completion_date}` : "",
+            contract.materials_responsibility ? `Materials: ${contract.materials_responsibility}` : "",
+          ]
+            .filter(Boolean)
+            .join(". ")
+            .slice(0, 2000)}
+        />
 
         {/* ── Active Dispute Freeze Alert (visible immediately on any step) ── */}
         {isJobDisputed && (
