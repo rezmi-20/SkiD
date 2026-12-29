@@ -2,16 +2,13 @@ export const PLATFORM_CONFIG = {
   COMMISSION_RATE: 0.05,
 } as const;
 
-/** The one account that has unrestricted control over all users and admins.
- * Configured via OWNER_SUPER_ADMIN_EMAIL so a personal address is not baked
- * into the codebase; unset means no account gets owner treatment. */
-export const SUPER_ADMIN_EMAIL = (process.env.OWNER_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+/** The one account that has unrestricted control over all users and admins. */
+export const SUPER_ADMIN_EMAIL = "remedanseid00@gmail.com";
 
 /** Returns true only for the super admin account. */
 export const isSuperAdmin = (email?: string | null): boolean =>
-  Boolean(SUPER_ADMIN_EMAIL) &&
   typeof email === "string" &&
-  email.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+  email.trim().toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
 
 export function isChapaTestMode(): boolean {
   if (typeof process === "undefined") return false;
