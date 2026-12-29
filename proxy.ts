@@ -90,6 +90,7 @@ function createPageSecurity(req: NextRequest) {
 // Chapa webhook under /api/payment, and the /api/auth sign-in flow itself).
 const PROTECTED_API_PREFIXES = [
   "/api/admin",
+  "/api/ai",
   "/api/appeals",
   "/api/auth/profile",
   "/api/auth/social-profile",
