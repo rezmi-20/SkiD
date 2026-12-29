@@ -1,5 +1,6 @@
 import { getContractForSigning } from "@/lib/actions/contracts";
 import ContractDetails from "@/components/ContractDetails";
+import MoneyTimelineCard from "@/components/uiux/MoneyTimelineCard";
 import { auth } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import { getContractSetupStatus } from "@/lib/actions/contract-setup";
@@ -45,5 +46,10 @@ export default async function ClientContractDetailsPage({
     notFound();
   }
 
-  return <ContractDetails contract={contract} userId={userId} initialHashQuery={initialHashQuery} />;
+  return (
+    <>
+      <MoneyTimelineCard status={(contract as any)?.payment_status || (contract as any)?.job_status || (contract as any)?.status} />
+      <ContractDetails contract={contract} userId={userId} initialHashQuery={initialHashQuery} />
+    </>
+  );
 }

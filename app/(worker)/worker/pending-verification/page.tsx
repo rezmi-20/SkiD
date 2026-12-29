@@ -15,6 +15,7 @@ import {
   RiLogoutBoxRLine,
 } from "@remixicon/react";
 import { cx } from "@/utils/cx";
+import ProgressTimeline from "@/components/uiux/ProgressTimeline";
 
 export default function PendingVerificationPage() {
   const router = useRouter();
@@ -172,6 +173,19 @@ export default function PendingVerificationPage() {
             </Link>
           </div>
         )}
+
+        <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6 shadow-xs">
+          <ProgressTimeline
+            ariaLabel={t("uiux.verify.review")}
+            tone={needsAttention ? "danger" : "default"}
+            current={isApproved ? 2 : needsAttention ? 2 : 1}
+            steps={[
+              { id: "submitted", label: t("uiux.verify.submitted") },
+              { id: "review", label: t("uiux.verify.review"), hint: t("uiux.verify.reviewHint") },
+              { id: "decision", label: t("uiux.verify.decision") },
+            ]}
+          />
+        </div>
 
         <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-7 sm:p-9 shadow-xs space-y-6 text-center">
           <div className="flex flex-col items-center space-y-4">
