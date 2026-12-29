@@ -15,7 +15,10 @@ import {
   RiFileTextLine,
   RiInformationLine,
   RiCheckboxCircleFill,
-  RiLock2Fill
+  RiLock2Fill,
+  RiUploadCloud2Line,
+  RiAlertLine,
+  RiTimeLine,
 } from "@remixicon/react";
 import { getPaymentReceiptHref } from "@/lib/config";
 import { useLanguage } from "@/context/LanguageContext";
@@ -68,6 +71,16 @@ function ChapaVerifiedGatewaySvg({ className = "w-5 h-5" }: { className?: string
 
 type Step = "ready" | "processing" | "awaiting" | "confirmed" | "paid";
 
+export interface LatestPaymentVerification {
+  id: string;
+  submittedTxRef: string;
+  paymentChannel: string;
+  receiptFileName: string;
+  status: string;
+  adminNote: string | null;
+  createdAt: string;
+}
+
 export interface PaymentPageContentProps {
   jobId: string;
   contractId: string;
@@ -85,6 +98,7 @@ export interface PaymentPageContentProps {
   paymentId?: string | null;
   existingTxRef?: string;
   existingChapaReference?: string | null;
+  latestVerification?: LatestPaymentVerification | null;
   isDemoMode?: boolean;
 }
 
@@ -135,6 +149,7 @@ export default function PaymentPageContent({
   paymentId,
   existingTxRef,
   existingChapaReference,
+  latestVerification = null,
   isDemoMode = false,
 }: PaymentPageContentProps) {
   const { t, tEnum } = useLanguage();
@@ -145,6 +160,24 @@ export default function PaymentPageContent({
   const [txRef, setTxRef] = useState(existingTxRef ?? (isDemoMode ? "DS-DEMO-TX-77821" : ""));
   const [error, setError] = useState<string | null>(null);
   const [pollCount, setPollCount] = useState(0);
+
+  // Manual payment verification fallback (Transaction ID + Receipt Screenshot)
+  const [verification, setVerification] = useState<LatestPaymentVerification | null>(latestVerification);
+  const [showManualVerify, setShowManualVerify] = useState(Boolean(latestVerification));
+  const [manualTxRef, setManualTxRef] = useState(latestVerification?.submittedTxRef || existingTxRef || "");
+  const [manualChannel, setManualChannel] = useState<"chapa" | "telebirr" | "cbe_birr" | "bank_transfer">(
+    (latestVerification?.paymentChannel as "chapa" | "telebirr" | "cbe_birr" | "bank_transfer") || "chapa",
+  );
+  const [manualNote, setManualNote] = useState("");
+  const [receiptUpload, setReceiptUpload] = useState<{
+    url: string;
+    fileName: string;
+    mimeType: string;
+  } | null>(null);
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
+  const [isSubmittingVerification, setIsSubmittingVerification] = useState(false);
+  const [manualVerifyError, setManualVerifyError] = useState<string | null>(null);
+  const [manualVerifySuccess, setManualVerifySuccess] = useState<string | null>(null);
   const [confirmedData, setConfirmedData] = useState<{
     paymentId: string;
     chapaReference: string | null;
@@ -331,6 +364,111 @@ export default function PaymentPageContent({
 
   const handleManualVerify = async () => {
     await verifyPaymentWithProvider();
+  };
+
+  const handleReceiptFileUpload = async (file: File | null) => {
+    if (!file) return;
+    setManualVerifyError(null);
+    setManualVerifySuccess(null);
+    if (isDemoMode) {
+      setReceiptUpload({
+        url: "https://res.cloudinary.com/demo/image/authenticated/demo-receipt.png",
+        fileName: file.name,
+        mimeType: file.type || "image/png",
+      });
+      return;
+    }
+
+    setIsUploadingReceipt(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/private-upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await readPaymentResponse(res) as {
+        url?: string;
+        fileName?: string;
+        mimeType?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Failed to upload receipt screenshot.");
+      }
+      setReceiptUpload({
+        url: data.url,
+        fileName: data.fileName || file.name,
+        mimeType: data.mimeType || file.type || "image/png",
+      });
+    } catch (err) {
+      setManualVerifyError(err instanceof Error ? err.message : "Could not upload receipt file.");
+    } finally {
+      setIsUploadingReceipt(false);
+    }
+  };
+
+  const handleSubmitManualVerification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setManualVerifyError(null);
+    setManualVerifySuccess(null);
+
+    const cleanedTxRef = manualTxRef.trim().replace(/[^A-Za-z0-9._:/-]/g, "");
+    if (cleanedTxRef.length < 4) {
+      setManualVerifyError("Enter a valid Transaction ID (at least 4 characters).");
+      return;
+    }
+    if (!receiptUpload?.url) {
+      setManualVerifyError("Please upload a screenshot or PDF of your payment receipt.");
+      return;
+    }
+
+    if (isDemoMode) {
+      setVerification({
+        id: "DEMO-VERIF-01",
+        submittedTxRef: cleanedTxRef,
+        paymentChannel: manualChannel,
+        receiptFileName: receiptUpload.fileName,
+        status: "pending",
+        adminNote: null,
+        createdAt: new Date().toISOString(),
+      });
+      setManualVerifySuccess("Payment verification submitted (Preview Mode).");
+      return;
+    }
+
+    setIsSubmittingVerification(true);
+    try {
+      const res = await fetch("/api/payments/verifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobId,
+          submittedTxRef: cleanedTxRef,
+          paymentChannel: manualChannel,
+          receiptFileUrl: receiptUpload.url,
+          receiptFileName: receiptUpload.fileName,
+          receiptMimeType: receiptUpload.mimeType,
+          clientNote: manualNote.trim() || undefined,
+        }),
+      });
+      const data = (await readPaymentResponse(res)) as {
+        success?: boolean;
+        verification?: LatestPaymentVerification;
+        error?: string;
+      };
+      if (!res.ok || !data.verification) {
+        throw new Error(data.error || "Unable to submit payment verification.");
+      }
+      setVerification(data.verification);
+      setReceiptUpload(null);
+      setManualNote("");
+      setManualVerifySuccess("Your Transaction ID and receipt have been sent to our Payment Admin for verification.");
+    } catch (err) {
+      setManualVerifyError(err instanceof Error ? err.message : "Unable to submit payment verification.");
+    } finally {
+      setIsSubmittingVerification(false);
+    }
   };
 
   return (
@@ -659,6 +797,177 @@ export default function PaymentPageContent({
                 )}
                 <span>{isProcessing ? t("pay.connecting") : t("pay.payWith", { amount: formatMoney(amount), method: selectedMethod === "telebirr" ? "Telebirr" : "CBE Birr" })}</span>
               </button>
+            </div>
+          )}
+
+          {/* Fallback Manual Payment Verification (Transaction ID + Receipt Screenshot) */}
+          {step !== "paid" && step !== "confirmed" && (
+            <div id="manual-verification" className="border-t border-border-button-default/70 pt-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black text-text-primary">
+                    Chapa failed or already paid? Verify with Transaction ID & Receipt
+                  </p>
+                  <p className="text-[11px] text-text-tertiary mt-0.5">
+                    Send your payment transaction reference and receipt screenshot for Payment Admin verification.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowManualVerify((v) => !v)}
+                  className="shrink-0 rounded-full border border-border-button-default bg-background-secondary-default hover:bg-background-secondary-hover px-3.5 py-1.5 text-xs font-bold text-text-primary transition cursor-pointer"
+                >
+                  {showManualVerify ? "Hide Form" : "Submit Receipt"}
+                </button>
+              </div>
+
+              {verification && (
+                <div
+                  className={`rounded-2xl border p-4 text-xs space-y-1.5 ${
+                    verification.status === "approved"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                      : verification.status === "rejected"
+                        ? "border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300"
+                        : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 font-bold">
+                    <span className="inline-flex items-center gap-1.5">
+                      {verification.status === "approved" ? (
+                        <RiCheckboxCircleFill className="w-4 h-4" />
+                      ) : verification.status === "rejected" ? (
+                        <RiAlertLine className="w-4 h-4" />
+                      ) : (
+                        <RiTimeLine className="w-4 h-4" />
+                      )}
+                      {verification.status === "approved"
+                        ? "Payment Verified by Payment Admin"
+                        : verification.status === "rejected"
+                          ? "Verification Needs Resubmission"
+                          : "Receipt Submitted — Under Payment Admin Review"}
+                    </span>
+                    <span className="font-mono text-[11px]">{verification.submittedTxRef}</span>
+                  </div>
+                  <p className="text-[11px] opacity-90">
+                    Receipt: {verification.receiptFileName} • Channel: {verification.paymentChannel.toUpperCase()}
+                    {verification.id !== "DEMO-VERIF-01" && (
+                      <>
+                        {" · "}
+                        <a
+                          href={`/api/payments/verifications/${verification.id}/receipt`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-semibold"
+                        >
+                          View Uploaded Receipt
+                        </a>
+                      </>
+                    )}
+                  </p>
+                  {verification.adminNote && (
+                    <p className="text-[11px] font-semibold pt-1">
+                      Admin note: {verification.adminNote}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {(showManualVerify || Boolean(error)) && verification?.status !== "pending" && verification?.status !== "approved" && (
+                <form
+                  onSubmit={handleSubmitManualVerification}
+                  className="rounded-2xl border border-border-button-default bg-background-secondary-default/70 p-4 space-y-3.5"
+                >
+                  {manualVerifyError && (
+                    <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">
+                      {manualVerifyError}
+                    </div>
+                  )}
+                  {manualVerifySuccess && (
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      {manualVerifySuccess}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-black uppercase tracking-wider text-text-tertiary">
+                        Payment Channel
+                      </label>
+                      <select
+                        value={manualChannel}
+                        onChange={(e) => setManualChannel(e.target.value as typeof manualChannel)}
+                        className="h-11 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-xs font-bold text-text-primary outline-none focus:border-emerald-500"
+                      >
+                        <option value="chapa">Chapa</option>
+                        <option value="telebirr">Telebirr</option>
+                        <option value="cbe_birr">CBE Birr</option>
+                        <option value="bank_transfer">Bank Transfer</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-black uppercase tracking-wider text-text-tertiary">
+                        Transaction ID / Reference *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={manualTxRef}
+                        onChange={(e) => setManualTxRef(e.target.value.replace(/[^A-Za-z0-9._:/-]/g, "").slice(0, 120))}
+                        placeholder="e.g. DIRESKILL-... or BKL928174"
+                        className="h-11 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 font-mono text-xs font-bold text-text-primary outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-text-tertiary">
+                      Receipt Screenshot (PNG, JPG, WEBP, or PDF) *
+                    </label>
+                    <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-button-default bg-background-primary-default px-4 py-3 text-center hover:border-emerald-500/60 transition">
+                      <input
+                        type="file"
+                        className="hidden"
+                        accept="image/png,image/jpeg,image/webp,application/pdf"
+                        onChange={(e) => {
+                          void handleReceiptFileUpload(e.target.files?.[0] || null);
+                          e.target.value = "";
+                        }}
+                      />
+                      <RiUploadCloud2Line className="w-5 h-5 text-emerald-500" />
+                      <span className="text-xs font-bold text-text-primary">
+                        {isUploadingReceipt
+                          ? "Uploading receipt securely..."
+                          : receiptUpload
+                            ? `Attached: ${receiptUpload.fileName}`
+                            : "Click to upload transaction receipt screenshot"}
+                      </span>
+                      <span className="text-[10px] text-text-tertiary">Private encrypted upload • Max 10 MB</span>
+                    </label>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-text-tertiary">
+                      Additional Details (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={manualNote}
+                      onChange={(e) => setManualNote(e.target.value.slice(0, 500))}
+                      placeholder="Time paid, payer phone, or Chapa error message"
+                      className="h-10 w-full rounded-xl border border-border-button-default bg-background-primary-default px-3 text-xs text-text-primary outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmittingVerification || isUploadingReceipt || !receiptUpload}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider disabled:opacity-50 transition cursor-pointer"
+                  >
+                    {isSubmittingVerification ? "Submitting for Review..." : "Send Receipt for Payment Verification"}
+                  </button>
+                </form>
+              )}
             </div>
           )}
         </section>

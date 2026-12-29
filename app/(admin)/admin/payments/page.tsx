@@ -1,11 +1,11 @@
 import AdminPaymentReportsContent from "@/components/AdminPaymentReportsContent";
-import { authorizeAdminPermissionPage } from "@/lib/admin-authorization";
+import { authorizeAdminPermissionPage, hasAdminPermission } from "@/lib/admin-authorization";
 import { AdminAccessDeniedView } from "@/components/admin/AdminAccessDeniedView";
 import { getAdminPaymentReport } from "@/lib/actions/admin-payments";
 
 export const metadata = {
-  title: "Payments & Payouts | DireSkill Admin",
-  description: "Manage Chapa payments, platform commission releases, and payouts.",
+  title: "Payments & Verifications | DireSkill Admin",
+  description: "Verify failed/pending Chapa transactions, review payment receipts, and track payouts.",
 };
 
 export default async function PaymentsPage() {
@@ -15,5 +15,6 @@ export default async function PaymentsPage() {
   }
 
   const report = await getAdminPaymentReport();
-  return <AdminPaymentReportsContent report={report} />;
+  const canReviewPayments = hasAdminPermission(auth.admin, "payment_cases.review");
+  return <AdminPaymentReportsContent report={report} canReviewPayments={canReviewPayments} />;
 }

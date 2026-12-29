@@ -15,23 +15,37 @@ import {
   ShieldCheck,
   ExternalLink,
   ArrowRight,
+  RefreshCw,
 } from "lucide-react";
-import type { AdminPaymentReportRow } from "@/lib/actions/admin-payments";
+import { checkChapaPaymentLive, type AdminPaymentReportRow } from "@/lib/actions/admin-payments";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface PaymentDetailDrawerProps {
   payment: AdminPaymentReportRow | null;
   isOpen: boolean;
   onClose: () => void;
+  canReviewPayments?: boolean;
+  onPaymentUpdated?: () => void;
 }
 
 export function PaymentDetailDrawer({
   payment,
   isOpen,
   onClose,
+  canReviewPayments = false,
+  onPaymentUpdated,
 }: PaymentDetailDrawerProps) {
   const { t, dateLocale } = useLanguage();
   const [mounted, setMounted] = useState(false);
+  const [isCheckingChapa, setIsCheckingChapa] = useState(false);
+  const [chapaCheckResult, setChapaCheckResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setChapaCheckResult(null);
+  }, [payment?.paymentId]);
 
   useEffect(() => {
     setMounted(true);
@@ -240,6 +254,47 @@ export function PaymentDetailDrawer({
                 </span>
               </div>
             </div>
+
+            {chapaCheckResult && (
+              <div
+                className={`rounded-lg border p-3 text-xs font-medium ${
+                  chapaCheckResult.ok
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                {chapaCheckResult.message}
+              </div>
+            )}
+
+            {canReviewPayments && payment.status !== "released" && payment.chapaRef && (
+              <button
+                type="button"
+                disabled={isCheckingChapa}
+                onClick={async () => {
+                  setIsCheckingChapa(true);
+                  setChapaCheckResult(null);
+                  try {
+                    const res = await checkChapaPaymentLive({
+                      txRef: payment.chapaRef!,
+                      jobId: payment.jobId,
+                    });
+                    if (res.success) {
+                      setChapaCheckResult({ ok: Boolean(res.confirmed), message: res.message || "Checked Chapa." });
+                      if (res.confirmed) onPaymentUpdated?.();
+                    } else {
+                      setChapaCheckResult({ ok: false, message: res.error || "Chapa check failed." });
+                    }
+                  } finally {
+                    setIsCheckingChapa(false);
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-xs font-bold text-foreground transition cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isCheckingChapa ? "animate-spin" : ""}`} />
+                <span>{isCheckingChapa ? "Checking Chapa..." : "Verify Live with Chapa API"}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -253,7 +308,7 @@ export function PaymentDetailDrawer({
             {t("adminExtra.payDrawer.closeDrawer")}
           </button>
           <Link
-            href="/admin/contracts"
+            href={payment.contractId ? `/admin/contracts/${payment.contractId}` : "/admin/contracts"}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:opacity-90 text-xs font-bold transition shadow-xs"
           >
             <span>{t("adminExtra.payDrawer.viewContract")}</span>

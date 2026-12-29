@@ -70,6 +70,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ jobId:
       paymentId={data.payment_id ?? null}
       existingTxRef={data.tx_ref}
       existingChapaReference={data.chapa_reference ?? null}
+      latestVerification={data.latest_verification ?? null}
       isDemoMode={false}
     />
   );

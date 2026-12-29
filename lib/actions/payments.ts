@@ -90,6 +90,21 @@ export async function getPaymentPageData(jobId: string) {
 
     const row = rows[0];
     const calculated = getPaymentBreakdown(row.payment_amount ?? row.paid_amount ?? row.budget);
+    const verificationRows = await sql`
+      SELECT
+        id,
+        submitted_tx_ref,
+        payment_channel,
+        receipt_file_name,
+        status,
+        admin_note,
+        created_at
+      FROM payment_verification_requests
+      WHERE job_id = ${jobId}
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+    const latestVerif = verificationRows[0] ?? null;
 
     return {
       ...row,
@@ -97,6 +112,17 @@ export async function getPaymentPageData(jobId: string) {
       commission_amount: row.commission_amount ?? calculated.commission,
       net_amount: row.net_amount ?? calculated.netAmount,
       commission_rate: calculated.commissionRate,
+      latest_verification: latestVerif
+        ? {
+            id: String(latestVerif.id),
+            submittedTxRef: String(latestVerif.submitted_tx_ref),
+            paymentChannel: String(latestVerif.payment_channel),
+            receiptFileName: String(latestVerif.receipt_file_name),
+            status: String(latestVerif.status),
+            adminNote: latestVerif.admin_note ? String(latestVerif.admin_note) : null,
+            createdAt: latestVerif.created_at?.toISOString?.() ?? String(latestVerif.created_at),
+          }
+        : null,
     };
   } catch (error) {
     console.error("[GET_PAYMENT_PAGE_DATA_ERROR]", error);

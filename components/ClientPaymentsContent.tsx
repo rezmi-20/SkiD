@@ -215,13 +215,21 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
                     )}
 
                     {canPay ? (
-                      <Link
-                        href={`/client/pay/${payment.jobId}`}
-                        className="inline-flex items-center gap-1 rounded-xl bg-accent-600 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition shrink-0"
-                      >
-                        <span>{t("payments.pay")}</span>
-                        <RiArrowRightLine className="size-3.5" />
-                      </Link>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          href={`/client/pay/${payment.jobId}#manual-verification`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2 text-[11px] font-bold text-text-secondary hover:text-text-primary transition"
+                        >
+                          Verify Receipt
+                        </Link>
+                        <Link
+                          href={`/client/pay/${payment.jobId}`}
+                          className="inline-flex items-center gap-1 rounded-xl bg-accent-600 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition"
+                        >
+                          <span>{t("payments.pay")}</span>
+                          <RiArrowRightLine className="size-3.5" />
+                        </Link>
+                      </div>
                     ) : (
                       <span className="text-caption-2 text-text-tertiary shrink-0">{t("payments.settled")}</span>
                     )}
@@ -295,13 +303,21 @@ export default function ClientPaymentsContent({ payments = [] }: { payments: Pay
 
                       <td className="py-4 px-6 text-end">
                         {canPay ? (
-                          <Link
-                            href={`/client/pay/${payment.jobId}`}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition"
-                          >
-                            <span>{t("payments.pay")}</span>
-                            <RiArrowRightLine className="size-3.5" />
-                          </Link>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <Link
+                              href={`/client/pay/${payment.jobId}#manual-verification`}
+                              className="inline-flex items-center gap-1 rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2 text-caption-1-semibold font-bold text-text-secondary hover:text-text-primary transition"
+                            >
+                              Verify Receipt
+                            </Link>
+                            <Link
+                              href={`/client/pay/${payment.jobId}`}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-caption-1-semibold font-bold uppercase tracking-wider text-white shadow-xs hover:bg-accent-700 active:scale-95 transition"
+                            >
+                              <span>{t("payments.pay")}</span>
+                              <RiArrowRightLine className="size-3.5" />
+                            </Link>
+                          </div>
                         ) : (
                           <span className="text-caption-2 text-text-tertiary">{t("payments.settled")}</span>
                         )}
