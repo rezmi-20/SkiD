@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { explainRegistrationException, readRegistrationResponse } from "@/lib/auth/registration-response";
+import { describeOAuthErrorCode, startGoogleOAuth } from "@/lib/auth/google-client";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
 import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
@@ -31,6 +32,8 @@ export default function ClientRegisterPage() {
   const [authAccount, setAuthAccount] = useState<{ id: string; email: string; emailVerified: boolean } | null>(null);
   const [googleSession, setGoogleSession] = useState<{ id: string; email: string; name: string; avatarUrl: string } | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [fromLoginNotice, setFromLoginNotice] = useState(false);
+  const [prefillQuery, setPrefillQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [humanVerify, setHumanVerify] = useState<HumanVerificationState | null>(null);
@@ -40,6 +43,29 @@ export default function ClientRegisterPage() {
   useEffect(() => {
     setMounted(true);
     const params = new URLSearchParams(window.location.search);
+
+    const errParam = params.get("error");
+    const errDesc = params.get("error_description");
+    if (errParam) {
+      const msg = describeOAuthErrorCode(errParam, errDesc);
+      if (msg) setError(msg);
+    }
+
+    if (params.get("from") === "login") {
+      setFromLoginNotice(true);
+      const emailPrefill = (params.get("email") || "").trim();
+      const phonePrefill = sanitizeDigitsOnly(params.get("phone") || "", 10);
+      const nextQuery = new URLSearchParams({ from: "login" });
+      if (emailPrefill) nextQuery.set("email", emailPrefill);
+      if (phonePrefill) nextQuery.set("phone", phonePrefill);
+      setPrefillQuery(`?${nextQuery.toString()}`);
+      setFormData((prev) => ({
+        ...prev,
+        email: prev.email || emailPrefill,
+        phone: prev.phone || phonePrefill,
+      }));
+    }
+
     if (params.get("provider") !== "google") return;
 
     fetch("/api/auth/social-profile", { credentials: "include", cache: "no-store" })
@@ -72,25 +98,14 @@ export default function ClientRegisterPage() {
   }, [router]);
 
   const handleGoogleContinue = async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setError("You are offline. Connect to the internet to continue with Google.");
-      return;
-    }
     setIsGoogleLoading(true);
     setError("");
-    try {
-      const { authClient } = await import("@/lib/auth/client");
-      const { error: signInError } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}/auth/callback?intent=client`,
-        errorCallbackURL: `${window.location.origin}/register/client?error=google`,
-      });
-      if (signInError) {
-        setError(signInError.message || "Google sign-in failed.");
-        setIsGoogleLoading(false);
-      }
-    } catch (err) {
-      setError(explainRegistrationException(err));
+    const result = await startGoogleOAuth({
+      intent: "client",
+      errorPath: "/register/client",
+    });
+    if (!result.ok) {
+      setError(result.error);
       setIsGoogleLoading(false);
     }
   };
@@ -535,6 +550,16 @@ export default function ClientRegisterPage() {
             </div>
           </div>
 
+          {fromLoginNotice && !error && (
+            <div className="mb-6 w-full rounded-2xl border border-green-400/25 bg-green-400/10 p-4 text-xs sm:text-sm font-medium text-green-200 leading-relaxed">
+              No DireSkill account matched your sign-in details. Register as a Client below, or{" "}
+              <Link href={`/register/worker${prefillQuery}`} className="font-bold text-green-400 underline underline-offset-4 hover:text-green-300">
+                register as a Skilled Worker
+              </Link>
+              .
+            </div>
+          )}
+
           <AnimatePresence mode="wait">
             {error && (
               <motion.div 
@@ -824,7 +849,7 @@ export default function ClientRegisterPage() {
 
           {/* Switch to Worker */}
           <div className="mt-8 pt-6 border-t border-zinc-800/80 w-full text-center">
-            <Link href="/register/worker" className="text-[13px] font-bold text-green-400 hover:text-green-300 transition-colors tracking-wide">
+            <Link href={`/register/worker${prefillQuery}`} className="text-[13px] font-bold text-green-400 hover:text-green-300 transition-colors tracking-wide">
               {t("auth.register.client.switchWorker")} &rarr;
             </Link>
           </div>

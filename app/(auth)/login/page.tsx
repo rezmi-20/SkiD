@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { describeOAuthErrorCode, startGoogleOAuth } from "@/lib/auth/google-client";
 import { getWorkerAccessRoute } from "@/lib/worker-routing";
 import { useLanguage } from "@/context/LanguageContext";
 import { clearOfflineSessionData, setCachedOfflineRole } from "@/lib/offline-session";
@@ -133,11 +134,15 @@ export default function LoginPage() {
       void clearOfflineSessionData();
       return;
     }
-    if (searchParams.get("error") === "suspended") {
+    const errorParam = searchParams.get("error");
+    const errorDescription = searchParams.get("error_description");
+    if (errorParam === "suspended") {
       setError(t("auth.login.errSuspended"));
-    }
-    if (searchParams.get("error") === "google") {
-      setError(t("auth.login.errGoogle"));
+    } else if (errorParam === "google") {
+      setError(errorDescription || t("auth.login.errGoogle"));
+    } else if (errorParam) {
+      const oauthMessage = describeOAuthErrorCode(errorParam, errorDescription);
+      if (oauthMessage) setError(oauthMessage);
     }
 
     const checkSession = async () => {
@@ -199,11 +204,11 @@ export default function LoginPage() {
     try {
       const emailToUse = identifier.trim();
 
-      const { error: signInError } = await authClient.signIn.email({
-        email: emailToUse,
-        password,
-      }, {
+      const signInRes = await fetch("/api/auth/sign-in/email", {
+        method: "POST",
+        credentials: "include",
         headers: {
+          "Content-Type": "application/json",
           "x-human-verification": JSON.stringify({
             token: humanVerify?.token || "",
             answer: humanVerify?.answer || "",
@@ -212,19 +217,39 @@ export default function LoginPage() {
             honeypot: humanVerify?.honeypot || "",
           }),
         },
+        body: JSON.stringify({
+          email: emailToUse,
+          password,
+        }),
       });
 
-      if (signInError) {
+      const signInPayload = (await signInRes.json().catch(() => null)) as {
+        code?: string;
+        message?: string;
+        error?: string;
+        redirectTo?: string;
+      } | null;
+
+      if (!signInRes.ok) {
         void humanRef.current?.refresh();
+
+        if (signInPayload?.code === "ACCOUNT_NOT_FOUND" && signInPayload.redirectTo) {
+          setError(signInPayload.message || "No account found. Redirecting you to registration...");
+          router.push(signInPayload.redirectTo);
+          return;
+        }
+
+        const errMessage = String(signInPayload?.message || signInPayload?.error || "");
+        const errCode = String(signInPayload?.code || "");
         const isInvalidCreds =
-          signInError.status === 401 ||
-          signInError.code === "INVALID_CREDENTIALS" ||
-          signInError.code === "INVALID_EMAIL_OR_PASSWORD";
+          signInRes.status === 401 ||
+          errCode === "INVALID_CREDENTIALS" ||
+          errCode === "INVALID_EMAIL_OR_PASSWORD";
 
         // Handle Email Not Verified — dispatch a fresh verification code before opening /otp-verification
         if (
-          signInError.message?.toLowerCase().includes("verify") ||
-          signInError.code?.toLowerCase().includes("verify")
+          errMessage.toLowerCase().includes("verify") ||
+          errCode.toLowerCase().includes("verify")
         ) {
           const { error: otpSendErr } = await authClient.emailOtp
             .sendVerificationOtp({
@@ -241,13 +266,13 @@ export default function LoginPage() {
           }
           return;
         }
-        if (signInError.status === 502 || signInError.message?.toLowerCase().includes("bad gateway")) {
-          console.error("[LOGIN_SIGNIN_ERROR]", signInError);
+        if (signInRes.status === 502 || signInRes.status === 503 || errMessage.toLowerCase().includes("bad gateway")) {
+          console.error("[LOGIN_SIGNIN_ERROR]", { status: signInRes.status, errCode });
           setError(t("auth.login.errServiceUnavailable"));
           return;
         }
-        if (signInError.message?.toLowerCase().includes("origin")) {
-          console.error("[LOGIN_SIGNIN_ERROR]", signInError);
+        if (errMessage.toLowerCase().includes("origin")) {
+          console.error("[LOGIN_SIGNIN_ERROR]", { status: signInRes.status, errCode });
           setError("Domain configuration error: unauthorized origin. Please contact support.");
           return;
         }
@@ -255,8 +280,8 @@ export default function LoginPage() {
           setError(t("auth.login.errInvalidCredentials"));
           return;
         }
-        console.error("[LOGIN_SIGNIN_ERROR]", signInError);
-        setError(signInError.message || t("auth.login.errInvalidCredentials"));
+        console.error("[LOGIN_SIGNIN_ERROR]", { status: signInRes.status, errCode });
+        setError(errMessage || t("auth.login.errInvalidCredentials"));
       } else {
         const sessionResult = await waitForUsableSession();
 
@@ -337,26 +362,11 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setError("You are offline. Connect to the internet to sign in with Google.");
-      return;
-    }
     setIsGoogleLoading(true);
     setError("");
-
-    try {
-      const { error: signInError } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}/auth/callback`,
-        errorCallbackURL: `${window.location.origin}/login?error=google`,
-      });
-
-      if (signInError) {
-        setError(signInError.message || t("auth.login.errGoogle"));
-        setIsGoogleLoading(false);
-      }
-    } catch (err) {
-      setError(getLoginErrorMessage(err, t));
+    const result = await startGoogleOAuth({ errorPath: "/login" });
+    if (!result.ok) {
+      setError(result.error || t("auth.login.errGoogle"));
       setIsGoogleLoading(false);
     }
   };

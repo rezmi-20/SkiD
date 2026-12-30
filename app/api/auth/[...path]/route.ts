@@ -81,7 +81,7 @@ async function resolvePhoneIdentifier(value: string) {
 
   const phoneHash = createHmac("sha256", secret).update(normalizedPhone).digest("hex");
   const rows = await sql`
-    SELECT email
+    SELECT email, role
     FROM users
     WHERE regexp_replace(phone, '[^0-9]', '', 'g') ~ '^(251|0)?[0-9]{9}$'
       AND regexp_replace(regexp_replace(phone, '[^0-9]', '', 'g'), '^(251|0)', '') = ${normalizedPhone}
@@ -89,18 +89,64 @@ async function resolvePhoneIdentifier(value: string) {
   `;
 
   const email = typeof rows?.[0]?.email === "string" ? rows[0].email.trim() : "";
+  const role = typeof rows?.[0]?.role === "string" ? rows[0].role : null;
   // Old phone-only identities have no Neon Auth account. Treat them like an
   // unknown phone and keep the same generic sign-in response.
   if (email && !email.toLowerCase().startsWith("phone-")) {
-    return { email, rateLimitKey: email.toLowerCase() };
+    return { exists: true, normalizedPhone, email, rateLimitKey: email.toLowerCase(), role };
   }
 
   // A deterministic, non-routable identifier lets the existing login limit
   // apply without recording or returning the raw phone number.
   return {
+    exists: false,
+    normalizedPhone,
     email: `phone-${phoneHash}@invalid.invalid`,
     rateLimitKey: `phone-${phoneHash}@invalid.invalid`,
+    role: null,
   };
+}
+
+function accountNotFoundResponse(identifierType: "email" | "phone", normalizedIdentifier: string) {
+  const query = new URLSearchParams({ from: "login" });
+  query.set(identifierType, normalizedIdentifier);
+  return NextResponse.json(
+    {
+      code: "ACCOUNT_NOT_FOUND",
+      message:
+        identifierType === "phone"
+          ? "No DireSkill account was found for this phone number. Redirecting you to registration..."
+          : "No DireSkill account was found for this email. Redirecting you to registration...",
+      redirectTo: `/register/client?${query.toString()}`,
+      identifierType,
+      normalizedIdentifier,
+    },
+    { status: 404, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+async function shouldRedirectMissingAccount(email: string): Promise<boolean> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || normalized.endsWith("@invalid.invalid")) return true;
+  try {
+    const adminRows = await sql`
+      SELECT id FROM admin_employees WHERE lower(work_email) = ${normalized} LIMIT 1
+    `;
+    if (adminRows.length > 0) return false;
+
+    const userRows = await sql`
+      SELECT id, role FROM users WHERE lower(email) = ${normalized} LIMIT 1
+    `;
+    if (userRows.length > 0) return false;
+
+    const authRows = await sql`
+      SELECT id, "emailVerified" FROM neon_auth."user" WHERE lower(email) = ${normalized} LIMIT 1
+    `;
+    if (authRows.length > 0 && authRows[0].emailVerified) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function createRewrittenAuthRequest(req: NextRequest, body: any, email: string) {
@@ -127,6 +173,7 @@ async function proxySignInWithRateLimit(
   body: any,
   email: string,
   rateLimitKey: string,
+  missingAccountFallback?: { type: "email" | "phone"; identifier: string; missingKnown?: boolean },
 ) {
   const forwardedRequest = createRewrittenAuthRequest(req, body, email);
   const trustedProxyIp = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-real-ip");
@@ -161,8 +208,21 @@ async function proxySignInWithRateLimit(
     );
   }
 
+  if (missingAccountFallback?.missingKnown) {
+    await logLoginAttempt(rateLimitKey, false, ipAddress, userAgent);
+    return accountNotFoundResponse(missingAccountFallback.type, missingAccountFallback.identifier);
+  }
+
   const response = await handlers.POST(forwardedRequest, context);
   await logLoginAttempt(rateLimitKey, response.status >= 200 && response.status < 300, ipAddress, userAgent);
+
+  if (response.status === 401 && missingAccountFallback) {
+    const missing = await shouldRedirectMissingAccount(email);
+    if (missing) {
+      return accountNotFoundResponse(missingAccountFallback.type, missingAccountFallback.identifier);
+    }
+  }
+
   return response;
 }
 
@@ -261,13 +321,20 @@ export async function POST(req: NextRequest, context: any) {
     }
 
     if (input.includes("@")) {
-      return proxySignInWithRateLimit(req, context, body, input, input.toLowerCase());
+      return proxySignInWithRateLimit(req, context, body, input, input.toLowerCase(), {
+        type: "email",
+        identifier: input.toLowerCase(),
+      });
     }
     if (input) {
       try {
         const resolved = await resolvePhoneIdentifier(input);
         if (!resolved) return invalidCredentialsResponse();
-        return proxySignInWithRateLimit(req, context, body, resolved.email, resolved.rateLimitKey);
+        return proxySignInWithRateLimit(req, context, body, resolved.email, resolved.rateLimitKey, {
+          type: "phone",
+          identifier: resolved.normalizedPhone,
+          missingKnown: !resolved.exists,
+        });
       } catch {
         console.error("[PHONE_AUTH_LOOKUP_FAILED]");
         return NextResponse.json(
@@ -275,6 +342,41 @@ export async function POST(req: NextRequest, context: any) {
           { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } },
         );
       }
+    }
+  }
+
+  if (path.endsWith("/sign-in/social")) {
+    try {
+      const response = await handlers.POST(req, context);
+      const isHttps =
+        req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+      if (!isHttps && response.headers.getSetCookie().length > 0) {
+        const headers = new Headers(response.headers);
+        for (const sc of response.headers.getSetCookie()) {
+          const match = sc.match(/^__Secure-(neon-auth\.session_chall[ae]nge)=([^;]+)(.*)$/i);
+          if (match) {
+            const cookieName = match[1];
+            const cookieVal = match[2];
+            const attrs = match[3].replace(/;\s*Secure/gi, "");
+            headers.append("Set-Cookie", `${cookieName}=${cookieVal}${attrs}`);
+          }
+        }
+        return new NextResponse(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers,
+        });
+      }
+      return response;
+    } catch {
+      return NextResponse.json(
+        {
+          code: "OAUTH_UNAVAILABLE",
+          error: "Unable to connect to Google sign-in right now. Please try again.",
+          message: "Unable to connect to Google sign-in right now. Please try again.",
+        },
+        { status: 502, headers: { "Cache-Control": "no-store" } },
+      );
     }
   }
 

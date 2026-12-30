@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { explainRegistrationException, readRegistrationResponse } from "@/lib/auth/registration-response";
+import { describeOAuthErrorCode, startGoogleOAuth } from "@/lib/auth/google-client";
 import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import DireSkillLogo from "@/components/shell/DireSkillLogo";
 import { HumanVerificationField, type HumanVerificationHandle, type HumanVerificationState } from "@/components/security/HumanVerificationField";
@@ -31,6 +32,7 @@ export default function WorkerRegisterPage() {
   const [authAccount, setAuthAccount] = useState<{ id: string; email: string; emailVerified: boolean } | null>(null);
   const [googleSession, setGoogleSession] = useState<{ id: string; email: string; name: string; avatarUrl: string } | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [fromLoginNotice, setFromLoginNotice] = useState(false);
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -49,6 +51,25 @@ export default function WorkerRegisterPage() {
   useEffect(() => {
     setMounted(true);
     const params = new URLSearchParams(window.location.search);
+
+    const errParam = params.get("error");
+    const errDesc = params.get("error_description");
+    if (errParam) {
+      const msg = describeOAuthErrorCode(errParam, errDesc);
+      if (msg) setError(msg);
+    }
+
+    if (params.get("from") === "login") {
+      setFromLoginNotice(true);
+      const emailPrefill = (params.get("email") || "").trim();
+      const phonePrefill = (params.get("phone") || "").replace(/\D/g, "").slice(0, 10);
+      setFormData((prev) => ({
+        ...prev,
+        email: prev.email || emailPrefill,
+        phone: prev.phone || phonePrefill,
+      }));
+    }
+
     if (params.get("provider") !== "google") return;
 
     fetch("/api/auth/social-profile", { credentials: "include", cache: "no-store" })
@@ -86,25 +107,14 @@ export default function WorkerRegisterPage() {
   );
 
   const handleGoogleContinue = async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setError("You are offline. Connect to the internet to continue with Google.");
-      return;
-    }
     setIsGoogleLoading(true);
     setError("");
-    try {
-      const { authClient } = await import("@/lib/auth/client");
-      const { error: signInError } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}/auth/callback?intent=worker`,
-        errorCallbackURL: `${window.location.origin}/register/worker?error=google`,
-      });
-      if (signInError) {
-        setError(signInError.message || "Google sign-in failed.");
-        setIsGoogleLoading(false);
-      }
-    } catch (err) {
-      setError(explainRegistrationException(err));
+    const result = await startGoogleOAuth({
+      intent: "worker",
+      errorPath: "/register/worker",
+    });
+    if (!result.ok) {
+      setError(result.error);
       setIsGoogleLoading(false);
     }
   };
@@ -592,6 +602,12 @@ export default function WorkerRegisterPage() {
           <div className="w-full h-1 bg-zinc-900 rounded-full mb-8 overflow-hidden">
             <motion.div animate={{ width: `${(step / 4) * 100}%` }} className="h-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" />
           </div>
+
+          {fromLoginNotice && !error && (
+            <div className="mb-6 w-full rounded-2xl border border-green-400/25 bg-green-400/10 p-4 text-xs sm:text-sm font-medium text-green-200 leading-relaxed">
+              No DireSkill account matched your sign-in details. Complete your Skilled Worker registration below.
+            </div>
+          )}
 
           <AnimatePresence mode="wait">
             {error && (

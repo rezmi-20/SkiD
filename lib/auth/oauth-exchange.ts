@@ -13,6 +13,17 @@ function getSessionDataTtlSeconds() {
   return DEFAULT_SESSION_DATA_TTL_SECONDS;
 }
 
+function resolvePublicOrigin(req: NextRequest): string {
+  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || req.headers.get("host")?.split(",")[0]?.trim();
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || (req.nextUrl.protocol === "https:" ? "https" : "http");
+  if (host) {
+    return `${proto}://${host}`;
+  }
+  return req.nextUrl.origin;
+}
+
 function serializeSetCookie(cookie: {
   name: string;
   value: string;
@@ -42,7 +53,7 @@ function extractNeonAuthCookies(req: NextRequest) {
   return req.cookies
     .getAll()
     .filter((c) => c.name.includes("neon-auth") || c.name.includes("better-auth"))
-    .map((c) => `${c.name}=${c.value}`)
+    .map((c) => `${c.name}=${encodeURIComponent(c.value)}`)
     .join("; ");
 }
 
@@ -53,6 +64,41 @@ export function needsOAuthSessionExchange(req: NextRequest): boolean {
   return req.cookies
     .getAll()
     .some((c) => c.name.includes("session_challange") || c.name.includes("session_challenge"));
+}
+
+function expireChallengeCookies(req: NextRequest, res: NextResponse, isHttps: boolean) {
+  for (const reqCookie of req.cookies.getAll()) {
+    if (reqCookie.name.includes("session_challange") || reqCookie.name.includes("session_challenge")) {
+      res.headers.append(
+        "Set-Cookie",
+        serializeSetCookie({
+          name: reqCookie.name,
+          value: "",
+          path: "/",
+          maxAge: 0,
+          expires: new Date(0),
+          httpOnly: true,
+          secure: isHttps || reqCookie.name.startsWith("__Secure-"),
+          sameSite: "lax",
+        }),
+      );
+    }
+  }
+}
+
+function buildFailedOAuthRedirect(req: NextRequest, publicOrigin: string, isHttps: boolean, code: string) {
+  const intent = req.nextUrl.searchParams.get("intent");
+  const targetPath =
+    intent === "client"
+      ? "/register/client"
+      : intent === "worker"
+        ? "/register/worker"
+        : "/login";
+  const targetUrl = new URL(targetPath, publicOrigin);
+  targetUrl.searchParams.set("error", code);
+  const res = NextResponse.redirect(targetUrl);
+  expireChallengeCookies(req, res, isHttps);
+  return res;
 }
 
 function parseSessionPayload(json: unknown) {
@@ -85,17 +131,23 @@ async function mintSignedSessionDataCookies(
   sessionTokenCookie: string,
   baseUrl: string,
   cookieSecret: string,
+  origin: string,
   isHttps: boolean,
 ): Promise<string[]> {
-  const [name, ...valueParts] = sessionTokenCookie.split(";")[0].trim().split("=");
-  const cookieName = name?.trim();
-  const cookieValue = valueParts.join("=").trim();
+  const eqIndex = sessionTokenCookie.indexOf("=");
+  if (eqIndex <= 0) return [];
+  const cookieName = sessionTokenCookie.slice(0, eqIndex).trim();
+  const cookieValue = sessionTokenCookie.slice(eqIndex + 1).trim();
   if (!cookieName || !cookieValue || !cookieName.includes("session_token")) {
     return [];
   }
 
   const getSessionRes = await fetch(`${baseUrl}/get-session`, {
-    headers: { Cookie: `${cookieName}=${cookieValue}` },
+    headers: {
+      Origin: origin,
+      Cookie: `${cookieName}=${encodeURIComponent(cookieValue)}`,
+      "x-neon-auth-middleware": "true",
+    },
     signal: AbortSignal.timeout(4000),
   }).catch(() => null);
 
@@ -144,16 +196,15 @@ export async function exchangeNeonOAuthSession(req: NextRequest): Promise<NextRe
   const cookieSecret = process.env.NEON_AUTH_COOKIE_SECRET;
   if (!baseUrl || !cookieSecret) return null;
 
+  const publicOrigin = resolvePublicOrigin(req);
+  const isHttps = publicOrigin.startsWith("https://") || req.nextUrl.protocol === "https:";
+
   const upstreamUrl = new URL(`${baseUrl}/get-session`);
   upstreamUrl.search = req.nextUrl.search;
 
-  const origin =
-    req.headers.get("origin") ||
-    req.headers.get("referer")?.split("/").slice(0, 3).join("/") ||
-    req.nextUrl.origin;
-
+  // Always forward the app's own public origin — never an external Google/Neon referer.
   const upstreamHeaders = new Headers();
-  upstreamHeaders.set("Origin", origin);
+  upstreamHeaders.set("Origin", publicOrigin);
   upstreamHeaders.set("Cookie", extractNeonAuthCookies(req));
   upstreamHeaders.set("x-neon-auth-middleware", "true");
   const userAgent = req.headers.get("user-agent");
@@ -168,23 +219,20 @@ export async function exchangeNeonOAuthSession(req: NextRequest): Promise<NextRe
     });
   } catch (err) {
     console.error("[OAUTH_EXCHANGE_FETCH_ERROR]", err instanceof Error ? err.name : "UnknownError");
-    return null;
+    return buildFailedOAuthRedirect(req, publicOrigin, isHttps, "google_exchange");
   }
 
   if (!upstreamRes.ok) {
     console.warn("[OAUTH_EXCHANGE_UPSTREAM_REJECTED]", upstreamRes.status);
-    return null;
+    return buildFailedOAuthRedirect(req, publicOrigin, isHttps, "google_exchange");
   }
 
   const rawSetCookies = upstreamRes.headers.getSetCookie();
   if (rawSetCookies.length === 0) {
-    return null;
+    return buildFailedOAuthRedirect(req, publicOrigin, isHttps, "google_exchange");
   }
 
-  const isHttps =
-    req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
-
-  const redirectUrl = new URL(req.url);
+  const redirectUrl = new URL(`${req.nextUrl.pathname}${req.nextUrl.search}`, publicOrigin);
   redirectUrl.searchParams.delete(SESSION_VERIFIER_PARAM);
   const redirectRes = NextResponse.redirect(redirectUrl);
 
@@ -227,13 +275,14 @@ export async function exchangeNeonOAuthSession(req: NextRequest): Promise<NextRe
       sessionTokenCookieHeader,
       baseUrl,
       cookieSecret,
+      publicOrigin,
       isHttps,
     );
     for (const sc of sessionDataCookies) {
       redirectRes.headers.append("Set-Cookie", sc);
     }
   } else {
-    // Try falling back to request cookies or response body if session_token wasn't in Set-Cookie
+    // Try falling back to request cookies if session_token wasn't in Set-Cookie
     const reqCookieHeader = parseCookies(req.headers.get("cookie") || "");
     const existingToken = reqCookieHeader.get("__Secure-neon-auth.session_token") || reqCookieHeader.get("neon-auth.session_token");
     if (existingToken) {
@@ -241,6 +290,7 @@ export async function exchangeNeonOAuthSession(req: NextRequest): Promise<NextRe
         `__Secure-neon-auth.session_token=${existingToken}`,
         baseUrl,
         cookieSecret,
+        publicOrigin,
         isHttps,
       );
       for (const sc of sessionDataCookies) {
@@ -250,23 +300,7 @@ export async function exchangeNeonOAuthSession(req: NextRequest): Promise<NextRe
   }
 
   // Expire challenge cookies cleanly so auth/callback never treats them as a failed handshake
-  for (const reqCookie of req.cookies.getAll()) {
-    if (reqCookie.name.includes("session_challange") || reqCookie.name.includes("session_challenge")) {
-      redirectRes.headers.append(
-        "Set-Cookie",
-        serializeSetCookie({
-          name: reqCookie.name,
-          value: "",
-          path: "/",
-          maxAge: 0,
-          expires: new Date(0),
-          httpOnly: true,
-          secure: isHttps || reqCookie.name.startsWith("__Secure-"),
-          sameSite: "lax",
-        }),
-      );
-    }
-  }
+  expireChallengeCookies(req, redirectRes, isHttps);
 
   return redirectRes;
 }
