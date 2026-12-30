@@ -88,7 +88,8 @@ export async function GET(
 ) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
+    const admin = await getAdminPrincipal().catch(() => null);
+    if (!session?.user?.id && !admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -114,18 +115,50 @@ export async function GET(
     }
 
     const payment = rows[0];
-    const isWorkerParticipant = session.user.id === payment.worker_id;
-    const admin = session.user.role === "admin" ? await getAdminPrincipal() : null;
+    const isWorkerParticipant = Boolean(session?.user?.id && session.user.id === payment.worker_id);
     const canRead =
       (hasAdminPermission(admin, "payment_cases.read") || hasAdminPermission(admin, "reports.read")) ||
-      session.user.id === payment.client_id ||
-      (isWorkerParticipant && await isActiveVerifiedWorker(session.user.id));
+      Boolean(session?.user?.id && session.user.id === payment.client_id) ||
+      (isWorkerParticipant && Boolean(session?.user?.id) && await isActiveVerifiedWorker(session!.user.id));
 
     if (!canRead) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    if (payment.status !== "released" || String(payment.chapa_status || "").toLowerCase() !== "success") {
+    if (payment.status !== "released") {
+      return NextResponse.json(
+        { error: "Official receipt is available only after verified payment release." },
+        { status: 409 },
+      );
+    }
+
+    if (String(payment.chapa_status || "").toLowerCase() === "manual_verified") {
+      const verifRows = await sql`
+        SELECT id
+        FROM payment_verification_requests
+        WHERE payment_id = ${payment.payment_id}
+          AND status = 'approved'
+        ORDER BY created_at DESC
+        LIMIT 1
+      `;
+      const verifId = verifRows[0]?.id;
+      if (verifId) {
+        const localReceiptPath = `/api/payments/verifications/${verifId}/receipt`;
+        if (req.nextUrl.searchParams.get("format") === "json") {
+          return NextResponse.json({
+            success: true,
+            provider: "manual_verified",
+            txRef: payment.chapa_ref,
+            reference: payment.chapa_reference || payment.chapa_ref,
+            receiptUrl: localReceiptPath,
+            reachableOnChapa: false,
+          });
+        }
+        return NextResponse.redirect(new URL(localReceiptPath, req.url), 307);
+      }
+    }
+
+    if (String(payment.chapa_status || "").toLowerCase() !== "success") {
       return NextResponse.json(
         { error: "Official Chapa receipt is available only after verified Chapa settlement." },
         { status: 409 },

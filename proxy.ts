@@ -127,6 +127,7 @@ const ADMIN_SHARED_API_PREFIXES = [
   "/api/clients",
   "/api/contracts",
   "/api/disputes",
+  "/api/payments",
   "/api/private-upload",
   "/api/support",
   "/api/workers",

@@ -21,6 +21,8 @@ export async function GET(
     SELECT
       id,
       client_id,
+      worker_id,
+      status,
       receipt_file_url,
       receipt_mime_type,
       receipt_file_name
@@ -35,8 +37,9 @@ export async function GET(
   }
 
   const isClientOwner = session?.user?.id === row.client_id;
+  const isApprovedWorker = row.status === "approved" && session?.user?.id === row.worker_id;
   const isPaymentAdmin = Boolean(admin && hasAdminPermission(admin, "payment_cases.read"));
-  if (!isClientOwner && !isPaymentAdmin) {
+  if (!isClientOwner && !isApprovedWorker && !isPaymentAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

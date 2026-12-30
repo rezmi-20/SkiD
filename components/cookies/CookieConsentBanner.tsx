@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Cookie, Shield, Check, X, Sliders, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -15,6 +16,7 @@ interface CookieConsent {
 const STORAGE_KEY = "skid_cookie_consent";
 
 export default function CookieConsentBanner() {
+  const pathname = usePathname();
   const { t } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -71,7 +73,7 @@ export default function CookieConsentBanner() {
   const handleAcceptAll = () => savePreferences(true, true);
   const handleEssentialOnly = () => savePreferences(false, false);
 
-  if (!mounted) return null;
+  if (!mounted || pathname?.startsWith("/admin")) return null;
 
   return (
     <>
