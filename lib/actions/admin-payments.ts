@@ -15,6 +15,8 @@ export interface AdminPaymentReportRow {
   paymentId: string;
   jobId: string;
   contractId: string | null;
+  clientId: string;
+  workerId: string;
   jobTitle: string;
   clientName: string;
   workerName: string;
@@ -24,6 +26,7 @@ export interface AdminPaymentReportRow {
   status: string;
   chapaStatus: string | null;
   chapaRef: string | null;
+  chapaReference: string | null;
   createdAt: string;
   updatedAt: string | null;
 }
@@ -110,12 +113,15 @@ export async function getAdminPaymentReport(
         p.id as payment_id,
         p.job_id,
         c.id as contract_id,
+        j.client_id,
+        j.worker_id,
         p.amount,
         p.commission_amount,
         p.net_amount,
         p.status,
         p.chapa_status,
         p.chapa_ref,
+        p.chapa_reference,
         p.created_at,
         p.updated_at,
         j.title as job_title,
@@ -201,6 +207,8 @@ export async function getAdminPaymentReport(
       paymentId: row.payment_id,
       jobId: row.job_id,
       contractId: row.contract_id ?? null,
+      clientId: row.client_id,
+      workerId: row.worker_id,
       jobTitle: row.job_title,
       clientName: row.client_name,
       workerName: row.worker_name,
@@ -210,6 +218,7 @@ export async function getAdminPaymentReport(
       status: row.status,
       chapaStatus: row.chapa_status,
       chapaRef: row.chapa_ref,
+      chapaReference: row.chapa_reference ?? null,
       createdAt: row.created_at?.toISOString?.() ?? String(row.created_at),
       updatedAt: row.updated_at?.toISOString?.() ?? (row.updated_at ? String(row.updated_at) : null),
     })),

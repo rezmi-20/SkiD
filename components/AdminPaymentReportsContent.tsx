@@ -590,14 +590,27 @@ export default function AdminPaymentReportsContent({
 
                   {/* Action */}
                   <td className="py-3 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDrawer(p)}
-                      className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground font-semibold border border-border transition cursor-pointer"
-                    >
-                      <Eye className="w-3 h-3 text-muted-foreground" />
-                      <span>{t("admin.payments.inspect")}</span>
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      {p.status === "released" && (
+                        <a
+                          href={`/api/payments/${p.paymentId}/receipt`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold transition"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Receipt</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDrawer(p)}
+                        className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground font-semibold border border-border transition cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3 text-muted-foreground" />
+                        <span>{t("admin.payments.inspect")}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

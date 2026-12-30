@@ -94,6 +94,8 @@ export function PaymentDetailDrawer({
 
   const statusInfo = statusBadge(payment.status);
   const StatusIcon = statusInfo.icon;
+  const commissionPct =
+    payment.amount > 0 ? Math.round((payment.commissionAmount / payment.amount) * 100) : 0;
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex justify-end">
@@ -120,7 +122,7 @@ export function PaymentDetailDrawer({
               </span>
             </div>
             <h2 className="text-base font-bold text-foreground line-clamp-1">
-              {payment.jobTitle || "Escrow Transaction"}
+              {payment.jobTitle || "Payment Transaction"}
             </h2>
           </div>
           <button
@@ -147,7 +149,7 @@ export function PaymentDetailDrawer({
             <div className="text-right">
               <span className="text-[11px] text-muted-foreground">{t("adminExtra.payDrawer.commissionRetained")}</span>
               <p className="text-xs font-bold text-accent mt-0.5 font-mono">
-                ETB {payment.commissionAmount.toLocaleString()} (10%)
+                ETB {payment.commissionAmount.toLocaleString()} ({commissionPct}%)
               </p>
             </div>
           </div>
@@ -197,7 +199,7 @@ export function PaymentDetailDrawer({
                   </div>
                 </div>
                 <Link
-                  href="/admin/clients"
+                  href={payment.clientId ? `/admin/clients/${payment.clientId}` : "/admin/clients"}
                   className="text-xs text-accent hover:underline font-semibold"
                 >
                   {t("adminExtra.payDrawer.viewProfile")}
@@ -216,7 +218,7 @@ export function PaymentDetailDrawer({
                   </div>
                 </div>
                 <Link
-                  href="/admin/workers"
+                  href={payment.workerId ? `/admin/workers/${payment.workerId}` : "/admin/workers"}
                   className="text-xs text-accent hover:underline font-semibold"
                 >
                   {t("adminExtra.payDrawer.viewProfile")}
@@ -241,6 +243,14 @@ export function PaymentDetailDrawer({
                   {payment.chapaRef || "chapa_live_ref_on_file"}
                 </span>
               </div>
+              {payment.chapaReference && (
+                <div className="flex justify-between py-1 border-b border-border/40">
+                  <span className="text-muted-foreground">Gateway Receipt Ref:</span>
+                  <span className="font-mono font-bold text-foreground truncate max-w-[220px]">
+                    {payment.chapaReference}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between py-1 border-b border-border/40">
                 <span className="text-muted-foreground">{t("adminExtra.payDrawer.gatewayState")}</span>
                 <span className="font-mono font-semibold text-accent capitalize">
@@ -299,21 +309,34 @@ export function PaymentDetailDrawer({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-border flex items-center justify-between gap-3">
+        <div className="p-4 border-t border-border flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition cursor-pointer"
+            className="px-3.5 py-2 rounded-lg border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition cursor-pointer"
           >
             {t("adminExtra.payDrawer.closeDrawer")}
           </button>
-          <Link
-            href={payment.contractId ? `/admin/contracts/${payment.contractId}` : "/admin/contracts"}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:opacity-90 text-xs font-bold transition shadow-xs"
-          >
-            <span>{t("adminExtra.payDrawer.viewContract")}</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-2 ml-auto">
+            {payment.status === "released" && (
+              <a
+                href={`/api/payments/${payment.paymentId}/receipt`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition"
+              >
+                <span>View Chapa Receipt</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+            <Link
+              href={payment.contractId ? `/admin/contracts/${payment.contractId}` : "/admin/contracts"}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent text-accent-foreground hover:opacity-90 text-xs font-bold transition shadow-xs"
+            >
+              <span>{t("adminExtra.payDrawer.viewContract")}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>,
