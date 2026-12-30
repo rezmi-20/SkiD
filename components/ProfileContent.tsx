@@ -42,6 +42,8 @@ interface ProfileContentProps {
     bio?: string | null;
     hourlyRate?: number | string | null;
     availability?: string | null;
+    chapaConnected?: boolean;
+    chapaBankName?: string | null;
   };
   stats?: {
     label: string;
@@ -95,6 +97,70 @@ export default function ProfileContent({ user, stats = [], skills = [] }: Profil
       </div>
 
       <div className="space-y-6 px-3.5 sm:px-0">
+          {/* Explicit Viewing Profile Summary Card */}
+          <div className="rounded-[2rem] border border-slate-200/80 dark:border-zinc-800 bg-background-primary-default p-5 sm:p-6 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-separator-border pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                  Profile Details
+                </span>
+                <span className="rounded-full border border-border-button-default bg-background-secondary-default px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Viewing
+                </span>
+              </div>
+              <Link
+                href={settingsHref}
+                className="inline-flex items-center gap-1 rounded-full bg-[#134e27] px-3.5 py-1.5 text-[11px] font-bold text-[#a4fe47] hover:opacity-90 transition"
+              >
+                <span>{t("profile.menu.editProfile") || "Update Profile"}</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Role</p>
+                <p className="font-bold text-text-primary mt-0.5">{isWorker ? "Worker" : "Client"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Email</p>
+                <p className="font-semibold text-text-primary mt-0.5 break-all">{user.email}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Phone</p>
+                <p className="font-mono font-semibold text-text-primary mt-0.5">
+                  {user.phone ? `+251 ${user.phone}` : "Not set"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">District</p>
+                <p className="font-semibold text-text-primary mt-0.5">{user.district || "Dire Dawa"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Fayda Verification</p>
+                <p className="font-semibold text-text-primary mt-0.5 capitalize">
+                  {user.is_verified ? "Verified" : (user.verificationStatus || "Not verified").replace(/_/g, " ")}
+                  {user.maskedFin ? ` (FIN ${user.maskedFin})` : ""}
+                </p>
+              </div>
+              {isWorker ? (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Chapa Payout</p>
+                  <p className="font-semibold text-text-primary mt-0.5">
+                    {user.chapaConnected
+                      ? `Connected${user.chapaBankName ? ` (${user.chapaBankName})` : ""}`
+                      : "Not configured"}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Date of Birth</p>
+                  <p className="font-semibold text-text-primary mt-0.5">{user.dateOfBirth || "Not set"}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
           {isWorker && (user.bio || skills.length > 0 || user.district || user.hourlyRate) && (
             <div className="rounded-[2rem] border border-slate-200/80 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900/80 p-5 space-y-3 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">

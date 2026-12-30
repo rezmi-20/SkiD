@@ -555,3 +555,84 @@ export async function resubmitVerification(faydaDocUrl: string, faydaFinNumber?:
   }
 }
 
+export async function deleteMyAccount(confirmationText: string) {
+  const session = await auth();
+  if (!session?.user?.id || (session.user.role !== "client" && session.user.role !== "worker")) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  if (String(confirmationText || "").trim().toUpperCase() !== "DELETE") {
+    return { success: false, error: 'Type DELETE to confirm closing your account.' };
+  }
+
+  const userId = session.user.id;
+  try {
+    const [activeJobs, activeContracts, openDisputes, heldPayments] = await Promise.all([
+      sql`
+        SELECT COUNT(*)::int AS count
+        FROM jobs
+        WHERE (client_id = ${userId} OR worker_id = ${userId})
+          AND status IN ('pending', 'accepted', 'active', 'in_progress', 'completion_requested', 'payment_pending', 'disputed')
+      `,
+      sql`
+        SELECT COUNT(*)::int AS count
+        FROM contracts c
+        JOIN jobs j ON j.id = c.job_id
+        WHERE (j.client_id = ${userId} OR j.worker_id = ${userId})
+          AND c.status IN ('DRAFT', 'READY_FOR_SIGNATURE', 'CLIENT_SIGNED', 'WORKER_SIGNED', 'ACTIVE', 'DISPUTED')
+      `,
+      sql`
+        SELECT COUNT(*)::int AS count
+        FROM disputes d
+        JOIN jobs j ON j.id = d.job_id
+        WHERE (j.client_id = ${userId} OR j.worker_id = ${userId})
+          AND d.status NOT IN ('resolved', 'closed', 'dismissed')
+      `,
+      sql`
+        SELECT COUNT(*)::int AS count
+        FROM payments p
+        JOIN jobs j ON j.id = p.job_id
+        WHERE (j.client_id = ${userId} OR j.worker_id = ${userId})
+          AND p.status = 'held'
+      `,
+    ]);
+
+    if (
+      Number(activeJobs[0]?.count || 0) > 0 ||
+      Number(activeContracts[0]?.count || 0) > 0 ||
+      Number(openDisputes[0]?.count || 0) > 0 ||
+      Number(heldPayments[0]?.count || 0) > 0
+    ) {
+      return {
+        success: false,
+        error: "You cannot close your account while you have active jobs, active contracts, pending payments, or open disputes.",
+      };
+    }
+
+    // Revoke all active Neon Auth sessions and suspend/anonymize the account safely while preserving any historical financial/contract ledger integrity.
+    await sql.transaction([
+      sql`DELETE FROM neon_auth.session WHERE "userId" = ${userId}`,
+      sql`DELETE FROM neon_auth.account WHERE "userId" = ${userId}`,
+      sql`
+        UPDATE users
+        SET is_suspended = true,
+            email = ${`closed-${userId}@closed.direskill.invalid`},
+            phone = NULL
+        WHERE id = ${userId}
+      `,
+      sql`
+        UPDATE worker_profiles
+        SET availability = 'offline'
+        WHERE user_id = ${userId}
+      `,
+      sql`DELETE FROM neon_auth."user" WHERE id = ${userId}`,
+    ]);
+
+    return { success: true };
+  } catch (error) {
+    console.error("[DELETE_MY_ACCOUNT_ERROR]", error instanceof Error ? error.message : "UnknownError");
+    return { success: false, error: "Could not close your account right now. Please try again." };
+  }
+}
+
+

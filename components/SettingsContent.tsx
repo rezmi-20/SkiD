@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { submitClientIdentityVerification, updateProfile } from "@/lib/actions/profile";
+import { deleteMyAccount, submitClientIdentityVerification, updateProfile } from "@/lib/actions/profile";
+import { handleAppSignOut } from "@/lib/auth/sign-out-client";
 import { prepareFaydaDocumentUpload } from "@/lib/fayda-client-upload";
 import { DIRE_DAWA_DISTRICTS } from "@/lib/dire-dawa-districts";
 import { requestWorkerAvatarChange } from "@/lib/actions/worker-avatar";
@@ -105,6 +106,10 @@ export default function SettingsContent({ initialData, role }: Props) {
   const [banks, setBanks] = useState<ChapaBank[]>([]);
   const [banksLoading, setBanksLoading] = useState(false);
   const [banksError, setBanksError] = useState("");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [receivingMethod, setReceivingMethod] = useState<ReceivingMethod>(() => {
     const existingName = String(initialData.bank_name || "");
     if (!existingName) return "all";
@@ -518,29 +523,45 @@ export default function SettingsContent({ initialData, role }: Props) {
            >
               <ArrowLeft className="h-4 w-4" />
            </button>
-           <button 
-             form="settings-form"
-             type="submit"
-             disabled={isPending}
-             className={`px-5 sm:px-7 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2 cursor-pointer shadow-md ${
-               success 
-                 ? "bg-emerald-600 text-white" 
-                 : "bg-[#134e27] hover:bg-[#1a6834] text-[#a4fe47] shadow-[0_4px_16px_rgba(19,78,39,0.3)]"
-             }`}
-           >
-              {isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : success ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : (
-                t("settings.saveChanges")
-              )}
-           </button>
+           <div className="flex items-center gap-2">
+             <button
+               type="button"
+               onClick={() => router.push(`/${role}/profile`)}
+               className="px-4 py-2 rounded-full border border-border-button-default bg-background-secondary-default hover:bg-background-tertiary-default text-xs font-bold text-text-primary transition cursor-pointer"
+             >
+               View Profile
+             </button>
+             {(activeSection === "personal" || activeSection === "professional") && (
+               <button 
+                 form="settings-form"
+                 type="submit"
+                 disabled={isPending}
+                 className={`px-5 sm:px-7 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2 cursor-pointer shadow-md ${
+                   success 
+                     ? "bg-emerald-600 text-white" 
+                     : "bg-[#134e27] hover:bg-[#1a6834] text-[#a4fe47] shadow-[0_4px_16px_rgba(19,78,39,0.3)]"
+                 }`}
+               >
+                  {isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : success ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    t("settings.saveChanges")
+                  )}
+               </button>
+             )}
+           </div>
         </div>
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-text-primary tracking-tight">
-          {t("settings.titleProfile")}{" "}
-          <span className="text-[#45BA50] italic">{t("settings.titleSettings")}</span>
-        </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-text-primary tracking-tight">
+            {t("settings.titleProfile")}{" "}
+            <span className="text-[#45BA50] italic">{t("settings.titleSettings")}</span>
+          </h1>
+          <span className="rounded-full border border-[#45BA50]/30 bg-[#45BA50]/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#45BA50]">
+            Updating Mode
+          </span>
+        </div>
         {verificationReason && (
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm font-semibold text-text-primary">
             {verificationReason}
@@ -1390,14 +1411,62 @@ export default function SettingsContent({ initialData, role }: Props) {
                      </div>
                   </div>
 
-                  <div className="p-8 bg-rose-500/10 border border-rose-500/30 rounded-[3rem] flex items-center justify-between">
-                     <div className="space-y-1">
-                        <h3 className="text-sm font-black text-rose-500 uppercase tracking-widest">{t("settings.dangerZone")}</h3>
-                        <p className="text-xs text-rose-500 opacity-60">{t("settings.deleteAccountDesc")}</p>
+                  <div className="p-6 sm:p-8 bg-rose-500/10 border border-rose-500/30 rounded-[2rem] space-y-4">
+                     <div className="flex flex-wrap items-center justify-between gap-4">
+                       <div className="space-y-1">
+                          <h3 className="text-sm font-black text-rose-500 uppercase tracking-widest">{t("settings.dangerZone")}</h3>
+                          <p className="text-xs text-rose-500 opacity-75">{t("settings.deleteAccountDesc")}</p>
+                       </div>
+                       <button
+                         type="button"
+                         onClick={() => {
+                           setShowDeleteConfirm((v) => !v);
+                           setDeleteError("");
+                           setDeleteConfirmText("");
+                         }}
+                         className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all cursor-pointer"
+                       >
+                          {showDeleteConfirm ? t("settings.cancel") : t("settings.deleteAccount")}
+                       </button>
                      </div>
-                     <button type="button" className="px-6 py-3 bg-rose-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:shadow-lg hover:shadow-error/20 active:scale-95 transition-all">
-                        {t("settings.deleteAccount")}
-                     </button>
+
+                     {showDeleteConfirm && (
+                       <div className="rounded-2xl border border-rose-500/30 bg-background-primary-default p-4 space-y-3">
+                         <p className="text-xs font-semibold text-text-primary">
+                           Accounts with active jobs, active contracts, pending payments, or open disputes cannot be closed. Type <span className="font-mono font-black">DELETE</span> to permanently close your account.
+                         </p>
+                         {deleteError && (
+                           <p className="text-xs font-semibold text-rose-500">{deleteError}</p>
+                         )}
+                         <div className="flex flex-wrap items-center gap-2">
+                           <input
+                             type="text"
+                             value={deleteConfirmText}
+                             onChange={(e) => setDeleteConfirmText(e.target.value)}
+                             placeholder="Type DELETE"
+                             className="h-10 flex-1 min-w-[160px] rounded-xl border border-border-button-default bg-background-secondary-default px-3.5 text-xs font-mono text-text-primary outline-none focus:border-rose-500"
+                           />
+                           <button
+                             type="button"
+                             disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                             onClick={async () => {
+                               setDeleteError("");
+                               setIsDeletingAccount(true);
+                               const res = await deleteMyAccount(deleteConfirmText);
+                               if (!res.success) {
+                                 setDeleteError(res.error || "Could not close account.");
+                                 setIsDeletingAccount(false);
+                                 return;
+                               }
+                               handleAppSignOut();
+                             }}
+                             className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                           >
+                             {isDeletingAccount ? "Closing..." : "Confirm Close Account"}
+                           </button>
+                         </div>
+                       </div>
+                     )}
                   </div>
                 </motion.section>
               )}
@@ -1479,29 +1548,15 @@ export default function SettingsContent({ initialData, role }: Props) {
                      </div>
                   </div>
 
-                  {/* 3. Push Notifications */}
-                  <div className="p-5 sm:p-7 rounded-3xl border border-border-button-default bg-background-primary-default shadow-sm space-y-4">
+                  {/* 3. Platform Notifications Info */}
+                  <div className="p-5 sm:p-7 rounded-3xl border border-border-button-default bg-background-primary-default shadow-sm space-y-3">
                      <div className="flex items-center gap-2">
                        <Bell className="w-5 h-5 text-[#45BA50]" />
                        <h3 className="text-sm font-black text-text-primary tracking-tight">{t("settings.pushNotifications")}</h3>
                      </div>
-                     <div className="space-y-2.5">
-                        {[
-                          { label: t("settings.notifyJobRequests"), id: "notify_requests", desc: t("settings.pref.notifyReqDesc") },
-                          { label: t("settings.notifyContractUpdates"), id: "notify_contracts", desc: t("settings.pref.notifyContractsDesc") },
-                          { label: t("settings.notifyMessages"), id: "notify_messages", desc: t("settings.pref.notifyMessagesDesc") },
-                        ].map(n => (
-                          <div key={n.id} className="flex items-center justify-between p-4 bg-background-secondary-default border border-border-button-default rounded-2xl">
-                             <div className="min-w-0 pr-4">
-                               <span className="text-xs font-bold text-text-primary block">{n.label}</span>
-                               <span className="text-[10px] text-text-tertiary block mt-0.5">{n.desc}</span>
-                             </div>
-                             <div className="w-11 h-6 bg-[#134e27]/40 rounded-full relative p-0.5 cursor-pointer shrink-0">
-                                <div className="w-5 h-5 bg-[#45BA50] rounded-full translate-x-5 shadow-xs transition-transform" />
-                             </div>
-                          </div>
-                        ))}
-                     </div>
+                     <p className="text-xs text-text-secondary leading-relaxed">
+                       Real-time notifications for job requests, contract milestones, messages, and dispute updates are active automatically for your account.
+                     </p>
                   </div>
                 </motion.section>
               )}

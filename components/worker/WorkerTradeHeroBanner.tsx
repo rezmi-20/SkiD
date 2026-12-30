@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   WORKER_TRADE_BANNERS,
-  ALL_TRADE_BANNERS,
   WorkerTradeKey,
   TradeBannerMeta,
   resolveTradeBanner,
@@ -13,11 +11,8 @@ import {
 import {
   RiSettings4Line,
   RiPieChartLine,
-  RiShareForwardLine,
-  RiSparklingFill,
   RiCameraLine,
-  RiCheckLine,
-  RiCloseLine,
+  RiSparklingFill,
   RiShieldCheckFill,
 } from "@remixicon/react";
 
@@ -50,7 +45,7 @@ export default function WorkerTradeHeroBanner({
 }: WorkerTradeHeroBannerProps) {
   const { t } = useLanguage();
   const isWorker = String(user?.role || "").toLowerCase() === "worker";
-  const defaultMeta = isWorker
+  const activeTrade = isWorker
     ? (initialTradeKey
         ? WORKER_TRADE_BANNERS[initialTradeKey]
         : resolveTradeBanner(skills, bio))
@@ -66,17 +61,6 @@ export default function WorkerTradeHeroBanner({
         gradientOverlay: "from-emerald-950/80 via-zinc-950/40 to-transparent",
         keywords: [],
       };
-
-  const [activeTrade, setActiveTrade] = useState<TradeBannerMeta>(defaultMeta);
-  const [showTradeMenu, setShowTradeMenu] = useState(false);
-
-  const handleSelectTrade = (trade: TradeBannerMeta) => {
-    setActiveTrade(trade);
-    setShowTradeMenu(false);
-    if (onTradeChange) {
-      onTradeChange(trade);
-    }
-  };
 
   const settingsHref = isWorker ? "/worker/profile/settings" : "/client/profile/settings";
   const statsHref = isWorker ? "/worker/earnings" : "/client/dashboard";
@@ -94,55 +78,6 @@ export default function WorkerTradeHeroBanner({
 
         {/* Minimal Subtle Edge Vignette */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/35 pointer-events-none" />
-
-        {/* Top-Right Change Cover Photo Button (Only for workers) */}
-        {isWorker && (
-          <div className="absolute top-3.5 right-3.5 z-20">
-            <button
-              type="button"
-              onClick={() => setShowTradeMenu((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-bold border border-white/20 shadow-lg active:scale-95 transition-all cursor-pointer"
-              title={t("profile.banner.changeCoverTitle")}
-            >
-              <RiCameraLine className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline text-[11px]">{t("profile.banner.changeCoverTitle")}</span>
-            </button>
-          </div>
-        )}
-
-        {/* Dropdown to change trade banner */}
-        {showTradeMenu && (
-          <div className="absolute top-14 right-4 z-30 w-64 bg-background-primary-default/95 backdrop-blur-xl border border-border-button-default rounded-2xl p-2 shadow-2xl text-text-primary space-y-1 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-text-tertiary border-b border-separator-border">
-              <span>{t("profile.banner.selectCover")}</span>
-              <button
-                type="button"
-                onClick={() => setShowTradeMenu(false)}
-                className="text-text-tertiary hover:text-text-primary"
-              >
-                <RiCloseLine className="w-4 h-4" />
-              </button>
-            </div>
-            {ALL_TRADE_BANNERS.map((trade) => {
-              const isSelected = activeTrade.key === trade.key;
-              return (
-                <button
-                  key={trade.key}
-                  type="button"
-                  onClick={() => handleSelectTrade(trade)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                    isSelected
-                      ? "bg-accent-500/15 text-accent-700 dark:text-accent-300 font-bold"
-                      : "text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
-                  }`}
-                >
-                  <span className="truncate">{trade.shortTitle}</span>
-                  {isSelected && <RiCheckLine className="w-4 h-4 text-accent-600 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* ── 2. AVATAR & OVERLAPPING ACTION CONTROLS (Settings Cog - Avatar - Earnings Chart) ── */}
@@ -173,13 +108,14 @@ export default function WorkerTradeHeroBanner({
             )}
           </div>
 
-          {/* Small Share Badge on Avatar bottom-right */}
+          {/* Small Camera / Edit Photo Badge on Avatar bottom-right */}
           <Link
             href={settingsHref}
             className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-background-secondary-default hover:bg-background-tertiary-default text-text-primary flex items-center justify-center border-2 border-background shadow-md active:scale-90 transition-all cursor-pointer"
             title={t("profile.banner.editPhoto")}
+            aria-label={t("profile.banner.editPhoto")}
           >
-            <RiShareForwardLine className="w-4 h-4 text-text-secondary" />
+            <RiCameraLine className="w-4 h-4 text-text-secondary" />
           </Link>
         </div>
 
@@ -199,7 +135,7 @@ export default function WorkerTradeHeroBanner({
         {/* Role Pill Badge */}
         <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border border-accent-500/30 bg-accent-500/10 text-accent-700 dark:text-accent-300 text-xs font-bold uppercase tracking-wider">
           <RiSparklingFill className="w-3.5 h-3.5 text-accent-600 shrink-0" />
-          <span>{isWorker ? (activeTrade.shortTitle || t("profile.banner.certified")) : t("profile.banner.clientShort")}</span>
+          <span>{isWorker ? `Worker • ${activeTrade.shortTitle}` : "Client"}</span>
         </div>
 
         {/* Big Bold Clean Name */}

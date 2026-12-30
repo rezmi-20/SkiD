@@ -1,299 +1,117 @@
 "use client";
 
 import { useState, useTransition, useRef } from "react";
-import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useFeedback } from "@/components/ui/feedback";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   User,
-  Bell,
   Shield,
   Palette,
-  Link2,
-  Database,
-  Mail,
-  Smartphone,
   Globe,
-  Key,
   RefreshCw,
   Check,
-  ExternalLink,
-  Zap,
   AlertCircle,
   CheckCircle2,
-  QrCode,
-  Copy,
-  Trash2,
-  Sliders,
-  Radio,
+  Pencil,
+  LogOut,
+  ShieldCheck,
 } from "lucide-react";
-import { updateAdminPassword } from "@/lib/actions/admin-account";
+import { updateAdminPassword, updateAdminProfile } from "@/lib/actions/admin-account";
+import { ADMIN_TAB_SESSION_KEY } from "@/components/admin/AdminTabSessionGuard";
+import { sanitizeDigitsOnly, sanitizeTextOnlyInput } from "@/lib/input-validation";
 import { useLanguage } from "@/context/LanguageContext";
 
-interface IntegrationItem {
-  id: string;
-  name: string;
-  description: string;
-  connected: boolean;
-  lastSync: string | null;
-  configKey?: string;
+interface AdminProfileProps {
+  profile: {
+    id: string;
+    admin_employee_id?: string | null;
+    work_email?: string | null;
+    email?: string | null;
+    full_name?: string | null;
+    phone?: string | null;
+    department?: string | null;
+    admin_role?: string | null;
+    admin_status?: string | null;
+    activation_completed_at?: string | Date | null;
+    created_at?: string | Date | null;
+  };
 }
 
-const initialIntegrationsList: IntegrationItem[] = [
-  {
-    id: "chapa",
-    name: "Chapa Payment Gateway",
-    description: "Escrow settlements and merchant checkout",
-    connected: true,
-    lastSync: "2 mins ago",
-    configKey: "CHASECK_TEST-••••••••••••4892",
-  },
-  {
-    id: "fayda",
-    name: "Fayda KYC Identity Service",
-    description: "National ID verification and FIN checks",
-    connected: true,
-    lastSync: "Real-time",
-    configKey: "FAYDA-PROD-API-CLIENT-991",
-  },
-  {
-    id: "telebirr",
-    name: "Telebirr Mobile Money",
-    description: "Instant artisan mobile wallet payouts",
-    connected: true,
-    lastSync: "1 hour ago",
-    configKey: "FABRIC-APP-ID-44281",
-  },
-  {
-    id: "sms",
-    name: "Ethio Telecom SMS Gateway",
-    description: "Two-factor authentication and SMS dispatch",
-    connected: false,
-    lastSync: null,
-  },
-  {
-    id: "cbe",
-    name: "CBE Birr Settlement API",
-    description: "Direct bank transfer reconciliation",
-    connected: false,
-    lastSync: null,
-  },
-  {
-    id: "cloudflare",
-    name: "Cloudflare Evidence Vault",
-    description: "Encrypted dispute documents and photo storage",
-    connected: true,
-    lastSync: "5 mins ago",
-    configKey: "R2-BUCKET-DIRESKILL-VAULT",
-  },
-];
-
-const initialNotificationSettings = [
-  {
-    id: "dispute_updates",
-    label: "Dispute & Mediation Alerts",
-    description: "Get notified when disputes change status or require adjudication",
-    email: true,
-    push: true,
-  },
-  {
-    id: "verification_activity",
-    label: "Artisan Verification Submissions",
-    description: "Updates on new artisan KYC documents awaiting verification",
-    email: true,
-    push: false,
-  },
-  {
-    id: "escrow_alerts",
-    label: "Escrow & Payout Releases",
-    description: "Alerts for escrow releases, milestone holds, and dispute refunds",
-    email: true,
-    push: true,
-  },
-  {
-    id: "governance_updates",
-    label: "Platform Security & Governance",
-    description: "Weekly audit logs, admin actions, and risk telemetry reports",
-    email: true,
-    push: false,
-  },
-  {
-    id: "customer_health",
-    label: "Support Escalations",
-    description: "Alerts when high-priority client or artisan support tickets arrive",
-    email: false,
-    push: true,
-  },
-];
-
-interface AdminProfile {
-  email: string;
-  admin_employee_id: string;
-  work_email: string;
-  full_name: string;
-  department: string;
-  phone?: string | null;
-  admin_role: string;
-  admin_status: string;
-  activation_completed_at?: string | null;
+function formatAdminRoleTitle(role?: string | null) {
+  switch (role) {
+    case "super_admin":
+      return "Administrator (Super)";
+    case "content_verification_admin":
+      return "Verification & Content Admin";
+    case "dispute_payment_admin":
+      return "Dispute & Payment Admin";
+    case "user_support_admin":
+      return "Support Admin (Retired · AI Bot)";
+    default:
+      return "Administrator";
+  }
 }
 
-export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
-  const { toast } = useFeedback();
-  const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState("profile");
-  const [notifications, setNotifications] = useState(initialNotificationSettings);
-  const [integrations, setIntegrations] = useState(initialIntegrationsList);
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [compactView, setCompactView] = useState(false);
-
-  // Avatar state
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-
-  // Theme integration
+export function AdminProfileForm({ profile }: AdminProfileProps) {
   const { theme, setTheme } = useTheme();
-  const isDark = theme === "dark" || theme === "grayscale";
+  const { t, language, setLanguage } = useLanguage();
+  const isDark = theme === "dark";
 
-  // Password update state
+  const [activeTab, setActiveTab] = useState("profile");
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Persisted profile fields
+  const [savedName, setSavedName] = useState(profile.full_name || "Administrator");
+  const [savedPhone, setSavedPhone] = useState(profile.phone || "");
+  const [fullNameInput, setFullNameInput] = useState(profile.full_name || "Administrator");
+  const [phoneInput, setPhoneInput] = useState(profile.phone || "");
+  const [profileMessage, setProfileMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isProfilePending, startProfileTransition] = useTransition();
+
+  // Password form state
   const passwordFormRef = useRef<HTMLFormElement>(null);
+  const [isPasswordPending, startPasswordTransition] = useTransition();
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [isPasswordSuccess, setIsPasswordSuccess] = useState(false);
-  const [isPasswordPending, startPasswordTransition] = useTransition();
 
-  // 2FA Dialog state
-  const [is2FAModalOpen, setIs2FAModalOpen] = useState(false);
-  const [is2FAEnabled, setIs2FAEnabled] = useState(true);
-  const [twoFactorCode, setTwoFactorCode] = useState("");
-  const [twoFactorCopied, setTwoFactorCopied] = useState(false);
-  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
+  const workEmail = profile.work_email || profile.email || "—";
+  const employeeId = profile.admin_employee_id || "—";
+  const roleLabel = formatAdminRoleTitle(profile.admin_role);
+  const department = profile.department || "Administration";
+  const initials = savedName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2) || "AD";
 
-  // Active Sessions state
-  const [sessions, setSessions] = useState([
-    { id: "1", device: "MacBook Pro", location: "Dire Dawa, ET", current: true, time: "Now" },
-    { id: "2", device: "iPhone 15 Pro", location: "Addis Ababa, ET", current: false, time: "2 hours ago" },
-    { id: "3", device: "Chrome on Windows", location: "Dire Dawa, ET", current: false, time: "1 day ago" },
-  ]);
-
-  // Integration config modal state
-  const [selectedIntegration, setSelectedIntegration] = useState<IntegrationItem | null>(null);
-  const [integrationKeyInput, setIntegrationKeyInput] = useState("");
-  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
-  const [syncingId, setSyncingId] = useState<string | null>(null);
-
-  // Profile Form fields state
-  const nameParts = (profile.full_name || "Admin User").trim().split(" ");
-  const [firstName, setFirstName] = useState(nameParts[0] || "Admin");
-  const [lastName, setLastName] = useState(nameParts.slice(1).join(" ") || "User");
-  const [workEmail, setWorkEmail] = useState(profile.work_email || profile.email);
-  const [role, setRole] = useState(profile.admin_role || "super_admin");
-  const [timezone, setTimezone] = useState("eat");
-
-  const getInitials = () => {
-    if (firstName && lastName) {
-      return `${firstName[0]}${lastName[0]}`.toUpperCase();
-    }
-    return (profile.full_name || "AD").slice(0, 2).toUpperCase();
-  };
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        toast.error(t("adminExtra.prof.fileTooLarge"));
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMessage(null);
+    startProfileTransition(async () => {
+      const res = await updateAdminProfile({
+        fullName: fullNameInput,
+        phone: phoneInput,
+      });
+      if (!res.success) {
+        setProfileMessage({ ok: false, text: res.error || "Could not update profile." });
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setAvatarPreview(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleSaveProfile = () => {
-    setIsSaving(true);
-    setSaveSuccess(false);
-    setTimeout(() => {
-      setIsSaving(false);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-    }, 900);
-  };
-
-  const toggleNotification = (id: string, type: "email" | "push") => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, [type]: !n[type] } : n))
-    );
-  };
-
-  const handleSyncIntegration = (id: string) => {
-    setSyncingId(id);
-    setTimeout(() => {
-      setIntegrations((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, connected: true, lastSync: "Just now" } : item
-        )
-      );
-      setSyncingId(null);
-    }, 1000);
-  };
-
-  const handleOpenIntegrationConfig = (item: IntegrationItem) => {
-    setSelectedIntegration(item);
-    setIntegrationKeyInput(item.configKey || "");
-    setIsConfigModalOpen(true);
-  };
-
-  const handleSaveIntegration = () => {
-    if (!selectedIntegration) return;
-    setIntegrations((prev) =>
-      prev.map((item) =>
-        item.id === selectedIntegration.id
-          ? {
-              ...item,
-              connected: Boolean(integrationKeyInput.trim()),
-              configKey: integrationKeyInput.trim() || undefined,
-              lastSync: "Just now",
-            }
-          : item
-      )
-    );
-    setIsConfigModalOpen(false);
-  };
-
-  const handleDisconnectIntegration = (id: string) => {
-    setIntegrations((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, connected: false, lastSync: null, configKey: undefined }
-          : item
-      )
-    );
+      setSavedName(res.fullName || fullNameInput);
+      setSavedPhone(res.phone || "");
+      setFullNameInput(res.fullName || fullNameInput);
+      setPhoneInput(res.phone || "");
+      setIsEditing(false);
+      setProfileMessage({ ok: true, text: "Administrator profile saved to database." });
+    });
   };
 
   const handlePasswordSubmit = (formData: FormData) => {
@@ -309,180 +127,217 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
 
     startPasswordTransition(async () => {
       const result = await updateAdminPassword(formData);
-      setIsPasswordSuccess(!!result.success);
+      setIsPasswordSuccess(Boolean(result.success));
       setPasswordMessage(
         result.success
           ? result.message || "Password updated successfully."
           : result.error || "Failed to update password."
       );
-      if (result.success && passwordFormRef.current) {
-        passwordFormRef.current.reset();
+      if (result.success) {
+        passwordFormRef.current?.reset();
+        try {
+          window.sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
+        } catch {
+          // ignore
+        }
+        window.location.replace("/admin/login?passwordChanged=1");
       }
     });
   };
 
-  const handleVerify2FACode = () => {
-    if (twoFactorCode.trim().length !== 6) {
-      setTwoFactorError("Please enter a valid 6-digit verification code.");
-      return;
+  const handleSignOutAll = async () => {
+    try {
+      window.sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
+    } catch {
+      // ignore
     }
-    setTwoFactorError(null);
-    setIs2FAEnabled(true);
-    setIs2FAModalOpen(false);
-    setTwoFactorCode("");
-  };
-
-  const handleRevokeSession = (sessionId: string) => {
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-  };
-
-  const copySecretKey = () => {
-    navigator.clipboard.writeText("DIRE-SKILL-AUTH-9842-SEC");
-    setTwoFactorCopied(true);
-    setTimeout(() => setTwoFactorCopied(false), 2000);
+    await fetch("/api/admin/sign-out", { method: "POST", credentials: "include", cache: "no-store" }).catch(() => undefined);
+    window.location.replace("/admin/login?logout=1");
   };
 
   return (
     <div className="space-y-6">
-      {/* ── Top Header ── */}
-      <div>
-        <h2 className="text-xl font-semibold text-foreground">{t("adminExtra.prof.title")}</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("adminExtra.prof.personalInfoDesc")}
-        </p>
+      {/* Header + Clear View/Update Mode Badge */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-xl font-semibold text-foreground">{t("adminExtra.prof.title")}</h2>
+            <Badge variant="outline" className="text-[11px] font-semibold">
+              {isEditing ? "Updating Profile" : "Viewing Profile"}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground mt-1">
+            Review your assigned administrative identity, update contact details, or change your password.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant={isEditing ? "outline" : "default"}
+          size="sm"
+          onClick={() => {
+            setActiveTab("profile");
+            setProfileMessage(null);
+            if (isEditing) {
+              setFullNameInput(savedName);
+              setPhoneInput(savedPhone);
+              setIsEditing(false);
+            } else {
+              setIsEditing(true);
+            }
+          }}
+        >
+          <Pencil className="w-3.5 h-3.5 mr-1.5" />
+          {isEditing ? "Cancel Editing" : "Update Profile"}
+        </Button>
       </div>
+
+      {/* Staff Identity Summary Card (Always clear Read-Only View) */}
+      <Card className="border-border bg-card">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <Avatar className="size-16 bg-secondary border border-border shrink-0">
+              <AvatarFallback className="bg-accent text-accent-foreground text-xl font-bold">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+
+            <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Full Name</p>
+                <p className="text-sm font-bold text-foreground mt-0.5">{savedName}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Employee ID</p>
+                <p className="font-mono text-sm font-bold text-foreground mt-0.5">{employeeId}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Assigned Role</p>
+                <p className="text-sm font-semibold text-accent mt-0.5">{roleLabel}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Status</p>
+                <Badge className="mt-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 capitalize">
+                  {profile.admin_status || "active"}
+                </Badge>
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Work Email</p>
+                <p className="text-xs font-medium text-foreground mt-0.5 break-all">{workEmail}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Phone</p>
+                <p className="font-mono text-xs font-medium text-foreground mt-0.5">{savedPhone || "Not set"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">Department</p>
+                <p className="text-xs font-medium text-foreground mt-0.5">{department}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {profileMessage && (
+        <div
+          className={`p-3.5 rounded-lg border text-xs font-semibold flex items-center gap-2 ${
+            profileMessage.ok
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+              : "bg-destructive/10 border-destructive/30 text-destructive"
+          }`}
+        >
+          {profileMessage.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{profileMessage.text}</span>
+        </div>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="bg-secondary border border-border p-1">
-          <TabsTrigger
-            value="profile"
-            className="data-[state=active]:bg-card data-[state=active]:text-foreground"
-          >
+          <TabsTrigger value="profile" className="data-[state=active]:bg-card data-[state=active]:text-foreground">
             <User className="w-4 h-4 mr-2" />
-            {t("adminExtra.common.profile")}
+            {isEditing ? "Edit Details & Display" : "Profile & Display"}
           </TabsTrigger>
-          <TabsTrigger
-            value="notifications"
-            className="data-[state=active]:bg-card data-[state=active]:text-foreground"
-          >
-            <Bell className="w-4 h-4 mr-2" />
-            {t("nav.notifications")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="integrations"
-            className="data-[state=active]:bg-card data-[state=active]:text-foreground"
-          >
-            <Link2 className="w-4 h-4 mr-2" />
-            {t("adminExtra.prof.hubTitle")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="security"
-            className="data-[state=active]:bg-card data-[state=active]:text-foreground"
-          >
+          <TabsTrigger value="security" className="data-[state=active]:bg-card data-[state=active]:text-foreground">
             <Shield className="w-4 h-4 mr-2" />
             {t("adminExtra.common.security")}
           </TabsTrigger>
         </TabsList>
 
-        {/* ── 1. Profile Tab ── */}
+        {/* ── 1. Profile & Preferences Tab ── */}
         <TabsContent value="profile" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <Card className="border-border bg-card">
-            <CardHeader>
-              <CardTitle className="text-base font-medium">{t("adminExtra.prof.personalInfo")}</CardTitle>
-              <CardDescription>{t("adminExtra.prof.personalInfoDesc")}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center gap-6">
-                <Avatar className="size-20 bg-secondary border border-border">
-                  {avatarPreview ? (
-                    <AvatarImage src={avatarPreview} alt={firstName} className="object-cover" />
-                  ) : (
-                    <AvatarFallback className="bg-accent text-accent-foreground text-2xl font-semibold">
-                      {getInitials()}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-                <div className="space-y-2">
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleAvatarChange}
-                    accept="image/png, image/jpeg, image/gif"
-                    className="hidden"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {t("adminExtra.common.edit")}
-                  </Button>
-                  <p className="text-xs text-muted-foreground">{t("adminExtra.prof.avatarHint")}</p>
-                </div>
-              </div>
+          {isEditing ? (
+            <Card className="border-border bg-card">
+              <CardHeader>
+                <CardTitle className="text-base font-medium">Update Personal Details</CardTitle>
+                <CardDescription>
+                  Changes save directly to your administrator record. Role, Employee ID, and Work Email are managed by System Administration.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSaveProfile} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="adminFullName">Full Name (Letters Only)</Label>
+                      <Input
+                        id="adminFullName"
+                        required
+                        value={fullNameInput}
+                        onChange={(e) => setFullNameInput(sanitizeTextOnlyInput(e.target.value, 120))}
+                        className="bg-secondary border-border focus:border-accent"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="adminPhone">Phone Number (Digits Only)</Label>
+                      <Input
+                        id="adminPhone"
+                        type="tel"
+                        inputMode="numeric"
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(sanitizeDigitsOnly(e.target.value, 13))}
+                        placeholder="0912345678"
+                        className="bg-secondary border-border focus:border-accent"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Work Email (Read-Only)</Label>
+                      <Input value={workEmail} disabled className="bg-secondary/60 border-border opacity-75" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Assigned Role (Read-Only)</Label>
+                      <Input value={roleLabel} disabled className="bg-secondary/60 border-border opacity-75" />
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="firstName">{t("adminExtra.prof.firstName")}</Label>
-                  <Input
-                    id="firstName"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="bg-secondary border-border focus:border-accent"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lastName">{t("adminExtra.prof.lastName")}</Label>
-                  <Input
-                    id="lastName"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="bg-secondary border-border focus:border-accent"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">{t("adminExtra.prof.workEmail")}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={workEmail}
-                    onChange={(e) => setWorkEmail(e.target.value)}
-                    className="bg-secondary border-border focus:border-accent"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="role">{t("adminExtra.prof.staffRole")}</Label>
-                  <Select value={role} onValueChange={setRole}>
-                    <SelectTrigger className="bg-secondary border-border">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="super_admin">{t("adminExtra.prof.role.super")}</SelectItem>
-                      <SelectItem value="content_verification_admin">{t("adminExtra.prof.role.verif")}</SelectItem>
-                      <SelectItem value="dispute_payment_admin">{t("adminExtra.prof.role.dispute")}</SelectItem>
-                      <SelectItem value="user_support_admin">{t("adminExtra.prof.role.support")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="timezone">{t("adminExtra.prof.timezone")}</Label>
-                <Select value={timezone} onValueChange={setTimezone}>
-                  <SelectTrigger className="bg-secondary border-border w-full md:w-[320px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="eat">{t("adminExtra.prof.tz.eat")}</SelectItem>
-                    <SelectItem value="utc">{t("adminExtra.prof.tz.utc")}</SelectItem>
-                    <SelectItem value="cet">{t("adminExtra.prof.tz.cet")}</SelectItem>
-                    <SelectItem value="est">{t("adminExtra.prof.tz.est")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardContent>
-          </Card>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setFullNameInput(savedName);
+                        setPhoneInput(savedPhone);
+                        setIsEditing(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={isProfilePending}>
+                      {isProfilePending ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                          {t("adminExtra.common.savingDots")}
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4 mr-2" />
+                          {t("adminExtra.common.saveChanges")}
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card className="border-border bg-card">
             <CardHeader>
@@ -504,236 +359,42 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
                 />
               </div>
 
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between pt-2 border-t border-border/60">
                 <div className="flex items-center gap-3">
                   <Globe className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-foreground">{t("adminExtra.prof.currencyFormat")}</p>
-                    <p className="text-sm text-muted-foreground">{t("adminExtra.prof.currencyDesc")}</p>
+                    <p className="font-medium text-foreground">Workspace Language</p>
+                    <p className="text-sm text-muted-foreground">Switches admin portal display language immediately.</p>
                   </div>
                 </div>
-                <Select defaultValue="etb">
-                  <SelectTrigger className="w-[120px] bg-secondary border-border">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="etb">ETB (Br)</SelectItem>
-                    <SelectItem value="usd">USD ($)</SelectItem>
-                    <SelectItem value="eur">EUR (€)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Database className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <p className="font-medium text-foreground">{t("adminExtra.prof.compactView")}</p>
-                    <p className="text-sm text-muted-foreground">{t("adminExtra.prof.compactDesc")}</p>
-                  </div>
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { code: "en", label: "EN" },
+                      { code: "am", label: "አማ" },
+                      { code: "om", label: "ORO" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => setLanguage(item.code)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                        language === item.code
+                          ? "bg-accent text-accent-foreground border-accent"
+                          : "bg-secondary text-muted-foreground border-border hover:text-foreground"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
-                <Switch
-                  checked={compactView}
-                  onCheckedChange={setCompactView}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              onClick={handleSaveProfile}
-              className="bg-accent hover:bg-accent/90 text-accent-foreground"
-              disabled={isSaving}
-            >
-              {isSaving ? (
-                <>
-                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                  {t("adminExtra.common.savingDots")}
-                </>
-              ) : saveSuccess ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-400" />
-                  {t("adminExtra.common.changesSaved")}
-                </>
-              ) : (
-                <>
-                  <Check className="w-4 h-4 mr-2" />
-                  {t("adminExtra.common.saveChanges")}
-                </>
-              )}
-            </Button>
-          </div>
-        </TabsContent>
-
-        {/* ── 2. Notifications Tab ── */}
-        <TabsContent value="notifications" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <Card className="border-border bg-card">
-            <CardHeader>
-              <CardTitle className="text-base font-medium">{t("adminExtra.prof.notifPrefs")}</CardTitle>
-              <CardDescription>{t("adminExtra.prof.notifPrefsDesc")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <div className="grid grid-cols-[1fr,80px,80px] gap-4 pb-3 border-b border-border text-sm text-muted-foreground">
-                  <span>{t("adminExtra.prof.notifType")}</span>
-                  <span className="text-center flex items-center justify-center gap-1.5">
-                    <Mail className="w-4 h-4" />
-                    Email
-                  </span>
-                  <span className="text-center flex items-center justify-center gap-1.5">
-                    <Smartphone className="w-4 h-4" />
-                    Push
-                  </span>
-                </div>
-                {notifications.map((notification, index) => (
-                  <div
-                    key={notification.id}
-                    className="grid grid-cols-[1fr,80px,80px] gap-4 py-4 border-b border-border last:border-0 animate-in fade-in slide-in-from-left-2"
-                    style={{ animationDelay: `${index * 50}ms` }}
-                  >
-                    <div>
-                      <p className="font-medium text-foreground">{notification.label}</p>
-                      <p className="text-sm text-muted-foreground">{notification.description}</p>
-                    </div>
-                    <div className="flex items-center justify-center">
-                      <Switch
-                        checked={notification.email}
-                        onCheckedChange={() => toggleNotification(notification.id, "email")}
-                      />
-                    </div>
-                    <div className="flex items-center justify-center">
-                      <Switch
-                        checked={notification.push}
-                        onCheckedChange={() => toggleNotification(notification.id, "push")}
-                      />
-                    </div>
-                  </div>
-                ))}
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* ── 3. Integrations Tab ── */}
-        <TabsContent value="integrations" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <Card className="border-border bg-card">
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <CardTitle className="text-base font-medium">{t("adminExtra.prof.connectedTitle")}</CardTitle>
-                <CardDescription>{t("adminExtra.prof.connectedDesc")}</CardDescription>
-              </div>
-              <Link href="/admin/settings?tab=integrations">
-                <Button variant="outline" size="sm" className="gap-1.5">
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>{t("adminExtra.prof.hubTitle")}</span>
-                  <ExternalLink className="w-3 h-3 ml-0.5 opacity-60" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {integrations.map((integration, index) => (
-                  <div
-                    key={integration.id}
-                    className={`p-4 rounded-lg border transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 ${
-                      integration.connected
-                        ? "bg-secondary/50 border-border hover:border-accent/50"
-                        : "bg-secondary/20 border-border hover:border-muted-foreground/30"
-                    }`}
-                    style={{ animationDelay: `${index * 75}ms` }}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                            integration.connected ? "bg-accent/20" : "bg-muted"
-                          }`}
-                        >
-                          <Zap
-                            className={`w-5 h-5 ${
-                              integration.connected ? "text-accent" : "text-muted-foreground"
-                            }`}
-                          />
-                        </div>
-                        <div>
-                          <p className="font-medium text-foreground">{integration.name}</p>
-                          <p className="text-sm text-muted-foreground">{integration.description}</p>
-                        </div>
-                      </div>
-                      <Badge
-                        className={
-                          integration.connected
-                            ? "bg-accent/20 text-accent border-accent/30"
-                            : "bg-muted text-muted-foreground border-border"
-                        }
-                      >
-                        {integration.connected ? t("adminExtra.prof.connected") : t("adminExtra.prof.notConnected")}
-                      </Badge>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between">
-                      {integration.connected ? (
-                        <>
-                          <span className="text-xs text-muted-foreground">
-                            {integration.lastSync}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8"
-                              disabled={syncingId === integration.id}
-                              onClick={() => handleSyncIntegration(integration.id)}
-                            >
-                              <RefreshCw
-                                className={`w-3.5 h-3.5 mr-1.5 ${
-                                  syncingId === integration.id ? "animate-spin" : ""
-                                }`}
-                              />
-                              {syncingId === integration.id ? t("adminExtra.prof.syncing") : t("adminExtra.prof.sync")}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8"
-                              onClick={() => handleOpenIntegrationConfig(integration)}
-                            >
-                              {t("common.edit")}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 text-destructive hover:text-destructive"
-                              onClick={() => handleDisconnectIntegration(integration.id)}
-                            >
-                              {t("adminExtra.common.disable")}
-                            </Button>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-xs text-muted-foreground">{t("adminExtra.prof.notConfigured")}</span>
-                          <Button
-                            size="sm"
-                            className="h-8 bg-accent hover:bg-accent/90 text-accent-foreground"
-                            onClick={() => handleOpenIntegrationConfig(integration)}
-                          >
-                            {t("adminExtra.common.enable")}
-                            <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ── 4. Security Tab ── */}
+        {/* ── 2. Security Tab ── */}
         <TabsContent value="security" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <Card className="border-border bg-card">
             <CardHeader>
@@ -808,199 +469,26 @@ export function AdminProfileForm({ profile }: { profile: AdminProfile }) {
 
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base font-medium">{t("adminExtra.prof.twoFaTitle")}</CardTitle>
-              <CardDescription>{t("adminExtra.prof.twoFaDesc")}</CardDescription>
+              <CardTitle className="text-base font-medium flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-accent" />
+                <span>Tab-Bound Session Protection</span>
+              </CardTitle>
+              <CardDescription>
+                Your administrator session automatically expires when you sign out or close this browser tab.
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/50 border border-border">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-                    <Key className="w-5 h-5 text-accent" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">{t("adminExtra.prof.authApp")}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge
-                    className={
-                      is2FAEnabled
-                        ? "bg-accent/20 text-accent border-accent/30"
-                        : "bg-muted text-muted-foreground border-border"
-                    }
-                  >
-                    {is2FAEnabled ? t("adminExtra.prof.enabled") : t("adminExtra.prof.disabledStatus")}
-                  </Badge>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIs2FAModalOpen(true)}
-                  >
-                    {t("common.edit")}
-                  </Button>
-                </div>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-muted-foreground">
+                Active session for <span className="font-mono font-semibold text-foreground">{employeeId}</span>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-card">
-            <CardHeader>
-              <CardTitle className="text-base font-medium">{t("adminExtra.prof.sessionsTitle")}</CardTitle>
-              <CardDescription>{t("adminExtra.prof.sessionsDesc")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {sessions.map((session, index) => (
-                  <div
-                    key={session.id}
-                    className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 border border-border animate-in fade-in slide-in-from-left-2"
-                    style={{ animationDelay: `${index * 75}ms` }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                        <Globe className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          {session.device}
-                          {session.current && (
-                            <Badge className="ml-2 bg-accent/20 text-accent border-accent/30 text-xs">
-                              Current
-                            </Badge>
-                          )}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {session.location} • {session.time}
-                        </p>
-                      </div>
-                    </div>
-                    {!session.current && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => handleRevokeSession(session.id)}
-                      >
-                        Revoke
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <Button variant="destructive" size="sm" type="button" onClick={handleSignOutAll}>
+                <LogOut className="w-3.5 h-3.5 mr-1.5" />
+                Sign Out &amp; Invalidate Session
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* ── 2FA Management Dialog ── */}
-      <Dialog open={is2FAModalOpen} onOpenChange={setIs2FAModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("adminExtra.prof.twoFaSetup")}</DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            {/* Mock QR Visual */}
-            <div className="flex flex-col items-center justify-center p-4 bg-secondary/60 rounded-xl border border-border">
-              <div className="w-36 h-36 bg-white dark:bg-card p-2 rounded-lg border border-border flex items-center justify-center shadow-xs">
-                <QrCode className="w-32 h-32 text-foreground" />
-              </div>
-              <div className="flex items-center gap-2 mt-2">
-                <code className="text-xs font-mono font-bold text-accent bg-background px-2.5 py-1 rounded border border-border">
-                  DIRE-SKILL-AUTH-9842-SEC
-                </code>
-                <Button variant="ghost" size="icon-sm" onClick={copySecretKey} title={t("adminExtra.prof.copyKey")}>
-                  {twoFactorCopied ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </Button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="twoFactorCode">{t("adminExtra.prof.enter6Digit")}</Label>
-              <Input
-                id="twoFactorCode"
-                value={twoFactorCode}
-                onChange={(e) => setTwoFactorCode(e.target.value.slice(0, 6))}
-                placeholder="000 000"
-                maxLength={6}
-                className="text-center font-mono tracking-widest text-base"
-              />
-              {twoFactorError && (
-                <p className="text-xs text-destructive font-semibold">{twoFactorError}</p>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:justify-between">
-            {is2FAEnabled ? (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  setIs2FAEnabled(false);
-                  setIs2FAModalOpen(false);
-                }}
-              >
-                {t("adminExtra.common.disable")}
-              </Button>
-            ) : (
-              <div />
-            )}
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setIs2FAModalOpen(false)}>
-                {t("adminExtra.common.cancel")}
-              </Button>
-              <Button size="sm" onClick={handleVerify2FACode}>
-                {t("adminExtra.common.confirm")}
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Integration Config Dialog ── */}
-      <Dialog open={isConfigModalOpen} onOpenChange={setIsConfigModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{selectedIntegration?.name}</DialogTitle>
-            <DialogDescription>
-              {selectedIntegration?.description}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="apiKeyInput">{t("adminExtra.prof.apiSecret")}</Label>
-              <Input
-                id="apiKeyInput"
-                value={integrationKeyInput}
-                onChange={(e) => setIntegrationKeyInput(e.target.value)}
-                placeholder={t("adminExtra.prof.apiSecretPh")}
-                className="font-mono text-xs"
-              />
-            </div>
-
-            <div className="p-3 rounded-lg bg-secondary/50 border border-border text-xs space-y-1">
-              <p className="text-muted-foreground">
-                https://api.direskill.et/v1/gateways/{selectedIntegration?.id}
-              </p>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setIsConfigModalOpen(false)}>
-              {t("adminExtra.common.cancel")}
-            </Button>
-            <Button size="sm" onClick={handleSaveIntegration}>
-              {t("common.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

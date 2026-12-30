@@ -87,6 +87,8 @@ export default function WorkerProfileClient({
         bio: profile?.bio || null,
         hourlyRate: profile?.hourly_rate ?? null,
         availability: profile?.availability || "available",
+        chapaConnected: Boolean(profile?.chapa_subaccount_id),
+        chapaBankName: profile?.bank_name || null,
       }}
       stats={stats}
       menuGroups={menuGroups}

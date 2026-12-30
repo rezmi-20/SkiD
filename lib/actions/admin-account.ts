@@ -316,6 +316,40 @@ export async function getAdminProfile() {
   return rows[0] ?? null;
 }
 
+export async function updateAdminProfile(input: { fullName: string; phone?: string }) {
+  const admin = await requireAdmin();
+  const fullName = sanitizeTextOnlyInput(cleanText(input.fullName, 120), 120).trim();
+  if (fullName.length < 2 || !TEXT_ONLY_NAME_REGEX.test(fullName)) {
+    return { success: false, error: "Full name must be at least 2 letters and contain letters only." };
+  }
+
+  const rawPhone = cleanText(input.phone, 25);
+  let normalizedPhone: string | null = null;
+  if (rawPhone) {
+    const digits = sanitizeDigitsOnly(rawPhone, 15);
+    if (!/^(251|0)?[79]\d{8}$/.test(digits)) {
+      return { success: false, error: "Enter a valid Ethiopian phone number (e.g. 0912345678 or +251912345678)." };
+    }
+    normalizedPhone = rawPhone.startsWith("+") ? `+${digits}` : digits;
+  }
+
+  await sql`
+    UPDATE admin_employees
+    SET full_name = ${fullName},
+        phone = ${normalizedPhone},
+        updated_at = NOW()
+    WHERE id = ${admin.id}
+  `;
+
+  await writeAudit(admin.id, "admin_profile_updated", {
+    updatedFields: ["full_name", "phone"],
+    timestamp: new Date().toISOString(),
+  });
+  revalidatePath("/admin/profile");
+  revalidatePath("/admin", "layout");
+  return { success: true, fullName, phone: normalizedPhone };
+}
+
 export async function updateAdminPassword(formData: FormData) {
   const admin = await requireAdmin();
   const currentPassword = String(toFormValue(formData, "currentPassword") || "");

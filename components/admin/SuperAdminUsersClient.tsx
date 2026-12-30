@@ -74,16 +74,15 @@ interface Props {
 }
 
 const ROLE_LABELS: Record<AdminRole, string> = {
-  super_admin: "Super Admin",
-  content_verification_admin: "Content & Verification Admin",
+  super_admin: "Administrator (Super)",
+  content_verification_admin: "Verification & Content Admin",
   dispute_payment_admin: "Dispute & Payment Admin",
-  user_support_admin: "User Support Admin",
+  user_support_admin: "Support Admin (Retired · AI Bot)",
 };
 
 const DEPARTMENT_OPTIONS = [
   "Verification and Content",
   "Dispute and Payments",
-  "User Support",
   "Operations",
   "Administration",
 ] as const;
@@ -433,10 +432,10 @@ function CreateAdminDrawer({
                       <option value="dispute_payment_admin">
                         {t("adminExtra.users.roleDisputePay")}
                       </option>
-                      <option value="user_support_admin">
-                        {t("adminExtra.users.roleSupport")}
-                      </option>
                     </select>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      Platform support inquiries are handled automatically by the DireSkill Support Bot.
+                    </p>
                     <FieldError name="adminRole" />
                   </div>
 

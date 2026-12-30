@@ -23,33 +23,23 @@ interface SupportCreateFormProps {
   contracts: Array<{ id: string; status: string; payment_amount: number; job_title: string }>;
 }
 
-const DEMO_JOBS = [
-  { id: "demo-job-1", title: "Commercial Satellite Dish Alignment", status: "completed" },
-  { id: "demo-job-2", title: "Master Bathroom Plumbing & Drain Fixtures", status: "in_progress" },
-];
-
-const DEMO_CONTRACTS = [
-  { id: "demo-contract-1", status: "active", payment_amount: 4000, job_title: "Commercial Satellite Dish Alignment" },
-];
-
 export default function SupportCreateForm({ role, jobs = [], contracts = [] }: SupportCreateFormProps) {
   const { t, tEnum } = useLanguage();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const isDemo = jobs.length === 0 && contracts.length === 0;
-  const activeJobs = isDemo ? DEMO_JOBS : jobs;
-  const activeContracts = isDemo ? DEMO_CONTRACTS : contracts;
+  const activeJobs = jobs;
+  const activeContracts = contracts;
 
   // Form fields
   const [category, setCategory] = useState<string>("payment_inquiry");
   const [priority, setPriority] = useState<string>("normal");
-  const [subject, setSubject] = useState<string>("Telebirr Milestone Settlement Confirmation Delay");
-  const [description, setDescription] = useState<string>(
-    "Initiated milestone payment via Telebirr SuperApp at 2:15 PM today, but the transaction ledger status still indicates awaiting gateway verification. Transaction reference TB-994812."
+  const [subject, setSubject] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  const [relatedType, setRelatedType] = useState<"none" | "job" | "contract">(
+    activeContracts.length > 0 ? "contract" : activeJobs.length > 0 ? "job" : "none"
   );
-  const [relatedType, setRelatedType] = useState<"none" | "job" | "contract">("contract");
   const [selectedJobId, setSelectedJobId] = useState<string>(activeJobs[0]?.id || "");
   const [selectedContractId, setSelectedContractId] = useState<string>(activeContracts[0]?.id || "");
 
@@ -60,12 +50,7 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
     fileName: string;
     mimeType: string;
     fileSize: number;
-  } | null>({
-    url: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&auto=format&fit=crop&q=80",
-    fileName: "telebirr_sms_receipt_tb994812.png",
-    mimeType: "image/png",
-    fileSize: 420000,
-  });
+  } | null>(null);
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -116,14 +101,6 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
       return;
     }
 
-    if (isDemo || selectedContractId.startsWith("demo-")) {
-      startTransition(async () => {
-        await new Promise((r) => setTimeout(r, 600));
-        router.push(`/${role}/support/demo`);
-      });
-      return;
-    }
-
     startTransition(async () => {
       try {
         const result = await createSupportTicket({
@@ -158,19 +135,6 @@ export default function SupportCreateForm({ role, jobs = [], contracts = [] }: S
 
   return (
     <div className="space-y-4">
-      {isDemo && (
-        <div className="rounded-2xl border border-accent-500/30 bg-accent-500/10 p-3.5 flex items-center justify-between gap-3 text-caption-1-semibold text-text-primary">
-          <div className="flex items-center gap-2">
-            <RiInformationLine className="size-4 text-accent-600 shrink-0" />
-            <span>
-              {t("support.form.previewDesc")}
-            </span>
-          </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-600 text-white shrink-0">
-            {t("common.previewActive")}
-          </span>
-        </div>
-      )}
 
       <form
         onSubmit={handleSubmit}

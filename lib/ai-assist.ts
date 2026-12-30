@@ -159,29 +159,39 @@ interface SupportTopic {
 
 const SUPPORT_TOPICS: SupportTopic[] = [
   {
-    keywords: ["pay", "payment", "chapa", "money", "refund", "ክፍያ", "kaffaltii"],
+    keywords: ["pay", "payment", "chapa", "money", "refund", "receipt", "subaccount", "payout", "bank", "telebirr", "ክፍያ", "kaffaltii"],
     answer:
-      "Payments are made through Chapa inside SkiD. Your money is held until you confirm the work is complete, then it is released to the worker. Never pay outside the app — payments made outside SkiD cannot be protected or refunded through a dispute.",
+      "Payments are made through Chapa inside DireSkill. Your money is held until you confirm the work is complete, then it is released to the worker. Workers must first connect a Chapa payout account (Telebirr or Ethiopian bank) under Profile Settings → Payout Setup. After payment, both client and worker can download the Chapa receipt from Contracts or Payments — or submit a manual receipt verification with transaction ID and screenshot if a Chapa callback was delayed. Never pay outside the app.",
   },
   {
-    keywords: ["verify", "verification", "fayda", "identity", "ማረጋገጫ", "mirkaneessuu"],
+    keywords: ["verify", "verification", "fayda", "fin", "certificate", "rating", "identity", "ማረጋገጫ", "mirkaneessuu"],
     answer:
-      "Identity verification uses your Fayda document. Your FIN is encrypted and only the last four digits are shown. An administrator reviews verification; the assistant cannot approve or reject it. If verification is pending, check that your document photo is clear and matches your profile name.",
+      "Identity verification uses your 12-digit Fayda FIN and a clear Fayda ID document (photo or PDF). Your FIN is encrypted and only the last 4 digits are visible. Workers may upload optional training certificates during registration (workers with certificates start with a 5.0 baseline rating; without certificates, 3.5). An administrator reviews verification; if resubmission is requested, you can upload updated documents from Profile Settings.",
   },
   {
-    keywords: ["dispute", "problem", "complain", "worker did not", "ክርክር", "wal-dhabdee"],
+    keywords: ["dispute", "problem", "complain", "appeal", "evidence", "worker did not", "ክርክር", "wal-dhabdee"],
     answer:
-      "If work goes wrong, open a dispute from the contract page before confirming completion. While a dispute is open, held payment cannot be released. Add photos or messages as evidence and an administrator will review both sides.",
+      "If work goes wrong, open a dispute from the contract page before confirming completion. While a dispute is open, held payment cannot be released. Upload photos, videos, or messages as evidence; a Dispute & Payment Admin will review both sides, communicate in the dispute thread, and issue a binding ruling (or you can file an appeal if needed).",
   },
   {
-    keywords: ["contract", "agree", "sign", "ውል", "waliigaltee"],
+    keywords: ["contract", "agree", "sign", "pin", "hash", "pdf", "terms", "ውል", "waliigaltee"],
     answer:
-      "A contract is created after a worker accepts your job request. Agree the scope, price and time in the contract before work starts, and keep communication inside SkiD so there is a record if a dispute is needed.",
+      "A contract starts after a worker accepts your job request. Review or propose counter-terms, share your meeting location if needed, set up your 4-digit Contract PIN, and sign digitally. Once both client and worker sign, DireSkill locks the contract with a SHA-256 integrity hash and generates a downloadable PDF.",
   },
   {
-    keywords: ["password", "login", "sign in", "account", "መግቢያ", "seensaa"],
+    keywords: ["job", "book", "invite", "online", "offline", "availability", "location", "map", "message", "chat", "photo", "video"],
     answer:
-      "Use the forgot-password option on the login page if you cannot sign in. Never share your password or one-time code with anyone, including someone claiming to be SkiD support.",
+      "Clients search available Workers by trade and Dire Dawa district, view their profile, and send a formal job invitation first. Workers can toggle Online/Offline availability from their dashboard, accept or decline invitations, share meeting locations, and exchange text, photos, or videos inside Messages.",
+  },
+  {
+    keywords: ["profile", "edit", "update", "settings", "avatar", "photo", "language", "amharic", "oromo", "delete"],
+    answer:
+      "Open Profile to view your identity, verification status, stats, and details, and choose Update Profile & Settings to edit allowed fields (bio, skills, district, hourly rate, language, Contract PIN, or password). Verified legal names and FINs are locked after Fayda approval, and worker profile photo changes require admin review.",
+  },
+  {
+    keywords: ["password", "login", "sign in", "register", "google", "otp", "account", "መግቢያ", "seensaa"],
+    answer:
+      "Sign in with email or Ethiopian phone (+251/09...) and password, or use Continue with Google. New accounts verify their email via a 6-digit OTP code (or complete profile type selection after Google sign-in). Use Forgot Password on the login page if you cannot sign in, and never share your password or OTP code.",
   },
 ];
 

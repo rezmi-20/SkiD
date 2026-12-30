@@ -273,8 +273,13 @@ export function Sidebar({ userEmail, adminName, adminRole, permissions }: Sideba
   };
 
   const roleLabel =
-    t(`adminExtra.dash.role.${adminRole}` as any) ||
-    adminRole.replace(/_/g, " ");
+    adminRole === "super_admin"
+      ? t("adminExtra.dash.role.super_admin")
+      : adminRole === "content_verification_admin"
+        ? t("adminExtra.dash.role.verification_admin")
+        : adminRole === "dispute_payment_admin"
+          ? t("adminExtra.dash.role.dispute_admin")
+          : t("adminExtra.dash.role.support_admin");
   const displayAdminName = adminName || userEmail?.split("@")[0] || "Admin";
   const isDark = mounted ? theme === "dark" || theme === "grayscale" : false;
 
